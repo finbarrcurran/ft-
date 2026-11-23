@@ -31,8 +31,20 @@ func runCryptoTrackingImport(args []string) {
 	st, err := store.Open(cfg.DBPath)
 	must("open store", err)
 	defer st.Close()
-	must("migrate", st.Migrate())
 	ctx := context.Background()
+	// A dry run changes nothing, migrations included: it needs the table (migration 0078) to compare against,
+	// and without it reports every row as new. A live import migrates first, as every other import does.
+	hasTable := true
+	if *dry {
+		var n int
+		must("check table", st.DB.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table' AND name='crypto_tracking'`).Scan(&n))
+		hasTable = n == 1
+		if !hasTable {
+			fmt.Println("note: table crypto_tracking does not exist yet (migration 0078 not applied); every row is reported as new")
+		}
+	} else {
+		must("migrate", st.Migrate())
+	}
 
 	members, err := st.ListCryptoIndexMembers(ctx, "visser46")
 	must("index members", err)
@@ -69,7 +81,9 @@ func runCryptoTrackingImport(args []string) {
 	covered := map[string]bool{}
 	for _, t := range plan.Rows {
 		var act string
-		if *dry {
+		if *dry && !hasTable {
+			act = "new"
+		} else if *dry {
 			act, err = st.PreviewCryptoTracking(ctx, t)
 		} else {
 			act, err = st.UpsertCryptoTracking(ctx, t)
