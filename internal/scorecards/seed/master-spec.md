@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.145.3 · 2026-11-24** — latest change: Monitor alerts held overnight (§13).
+> **Current version: v1.146.0 · 2026-11-23** — latest change: Crypto-46 tracking, step 1 (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.145.3 2026-11-24 -->
+<!-- reference_reviewed: v1.146.0 2026-11-23 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -56,7 +56,7 @@ Top bar: brand · market pill (all 7 exchanges, click-to-focus) · regime pills 
 
 ## 3. Schema — every migration
 
-Latest migration `0077_visser46_partb.sql`.
+Latest migration `0078_crypto_tracking.sql`.
 
 | # | File | Adds |
 |---|------|------|
@@ -92,7 +92,7 @@ Latest migration `0077_visser46_partb.sql`.
 | 0030 | `signal_events_oge` | Spec 9k Phase B — adds 'oge' to signal_type CHECK + 'HOLD' action |
 | 0031 | `crypto_theses` | Spec 9l Phase 1 — `crypto_adapters` + `crypto_adapter_versions` + `crypto_theses` + `crypto_thesis_history` + `crypto_thesis_dependencies` + `cascade_events` + `crypto_allocation_current` + `crypto_allocation_history`. 8 adapters seeded as drafts |
 | 0032 | `crypto_theses_speculative_horizon` | Spec 9l v0.3 — BEFORE INSERT/UPDATE trigger pair on `crypto_theses`. Blocks Speculative adapter theses from locking at Never-Sell/Cycle/Multi-year horizon. Trade/Medium/TBD allowed |
-| 0033 | `crypto_theses_q5_ryr_rabr_custody_btc_ref` | Spec 9l v0.6 doctrinal + v0.7 as-built. **Five doctrinal items in single migration.** Item 1: Q5 mechanism CHECK 7→14 values (added `direct_asset_claim`, `required_for_service`, `dsr_surplus`, `burn_and_mint`, `buyback_stake`, `real_yield_staking`, `governance_with_fee_switch`). Item 2: DePIN RYR cross-pillar columns (`q4_q5_ryr`, `q5_paid_revenue_usd`, `q5_emissions_usd`, `network_age_months`). Item 3: RWA RABR cross-pillar columns (`q5_rabr`, `q5_verified_asset_value_usd`, `q5_token_supply_at_par_usd`, `q5_audit_date`, `q5_auditor`). Item 4: RWA Custody Verification Tier (`q6_custody_tier` with CHECK + `q6_custody_cadence` + `q6_custody_jurisdiction`). Item 5: BTC β CHECK 4→5 values (added `reference`). Implemented as table rebuild (SQLite CHECK replacement requires it; all column adds folded into same rebuild for clean schema). 8 indexes + 2 Speculative horizon triggers from 0032 re-created. Post-migration UPDATEs: 5 Q5 re-tags (LINK→required_for_service, AAVE→real_yield_staking, BUIDL→direct_asset_claim, LUNC→burn_and_mint, RNDR→burn_and_mint) + BTC β `low`→`reference` + RNDR RYR populate (0.35, $2.7M, $8M, 30 months) + BUIDL RABR populate (1.00, $2.45B, $2.45B, 2026-04-30, BNY Mellon) + BUIDL Custody populate (tier_1, monthly, United States). |
+| 0033 | `crypto_theses_q5_ryr_rabr_custody_btc_ref` | Spec 9l v0.6/v0.7: one table rebuild of `crypto_theses` — Q5 mechanism CHECK widened 7→14 values; DePIN RYR and RWA RABR cross-pillar columns; RWA custody tier (`q6_custody_*`); BTC β CHECK gains `reference`; the 0032 indexes and Speculative-horizon triggers re-created; seeded LINK, AAVE, BUIDL, LUNC, RNDR rows re-tagged. Column list: the migration file. |
 | 0034 | `stock_holdings_sector_adapter_subtype` | `stock_holdings.sector_adapter_subtype` (table rebuild) — stock-side sector-adapter sub-type tag |
 | 0035 | `relax_sector_adapter_subtype_check` | Loosens the 0034 CHECK so single-word adapter slugs are accepted (table rebuild) |
 | 0036 | `stock_holdings_sl_method` | SC-08 — explicit per-holding stop-loss method (`sl_method`, `sl_safety_pct`) |
@@ -110,10 +110,10 @@ Latest migration `0077_visser46_partb.sql`.
 | 0053 | `etoro_positions` | SC-50 — `etoro_closed_positions` and `etoro_dividend_rows` (keyed by eToro Position ID), `etoro_statement_periods` (whole-period Financial Summary lines per statement), and new columns on `etoro_performance_year` (refunds, other income, unclassified, net-reconciliation delta, coverage note) |
 | 0054 | `etoro_position_open` | SC-51 — `etoro_closed_positions.open_date` and `.amount_usd` (hold time and the small-position filter); NULL until a statement carrying them is imported, a re-import fills them and a dateless re-import never erases them |
 | 0055 | `ft_snapshots` | SC-46 (P5) — `ft_snapshots` (one row per ISO week, `week_start` = Monday UNIQUE, `payload_json`); the same week is replaced, earlier weeks are kept |
-| 0056 | `video_digest_regime_fields` | SC-52 P0 — `video_digests` gains `extraction_version`, `regime_narrative`, `catalysts`, `proposed_regime/_confidence/_quote/_quote_ts` (FT states, evidence quote grounded in the transcript), `cross_asset_tilt` (+quote), `accumulation_stance` (+quote); `suggested_regime` is LEGACY (kept, never written by v2, never shown) |
+| 0056 | `video_digest_regime_fields` | SC-52 P0 — `video_digests` gains `extraction_version`, `regime_narrative`, `catalysts`, `proposed_regime/_confidence/_quote/_quote_ts` (evidence quote grounded in the transcript), `cross_asset_tilt` (+quote), `accumulation_stance` (+quote); `suggested_regime` is LEGACY (kept, never written, never shown) |
 | 0057 | `video_transcripts` | SC-52 P2 — `video_transcripts` (one row per video: id, source, title, date, captions text with `[NNNs]` markers, sha) + `video_transcripts_fts` (FTS5 external-content index kept by triggers); free of LLM spend, carried by any DB backup |
-| 0058 | `etoro_capital_flows` | SC-52 P4 — `etoro_capital_flows` (dated deposits, transfers to/from eToro Money, withdrawals, reversals and FX conversion fees from the statements' Account Activity; idempotent on a hash of the activity row; `manual = 1` rows are the deletable fallback) and `etoro_statement_periods.flows_summary_json` (the Account Summary vs rows reconciliation of each statement) |
-| 0059 | `regime_history_seed_flag` | SC-52 P6 — `regime_history.seed_excluded` (rows kept, but skipped when the weekly snapshot seeds its history); the four 2026-05-16 smoke-test / reset rows are flagged by the migration; the June 2026 Jordi flips wait for Fin's confirmation (`ft regime-history flag --ids …`) |
+| 0058 | `etoro_capital_flows` | SC-52 P4 — `etoro_capital_flows` (dated deposits, transfers, withdrawals, reversals and FX fees from Account Activity; idempotent on a row hash; `manual = 1` rows are the deletable fallback) and `etoro_statement_periods.flows_summary_json` (Account Summary vs rows reconciliation) |
+| 0059 | `regime_history_seed_flag` | SC-52 P6 — `regime_history.seed_excluded` (rows kept, skipped when the weekly snapshot seeds history); the four 2026-05-16 smoke-test rows are flagged; the June 2026 Jordi flips wait for Fin (`ft regime-history flag --ids …`) |
 | 0064 | `crypto_index_exchanges` | Jordi-46 follow-up — records the exchange of COIN and HOOD (Nasdaq) and CRCL (NYSE) in `crypto_index_members`, checked against Finnhub and Yahoo responses |
 | 0065 | `theses_archive` | SC-55 P1 — `theses_index` gains `archived_at`, `archive_reason` (status `archived`); `thesis_delete_unlock` + trigger `theses_index_no_delete` block any DELETE unless an admin inserts an unlock row |
 | 0066 | `thesis_reconcile` | SC-55 P2 — `thesis_reconcile_runs`: one row per repo-vs-database reconciliation (after every sync and nightly; latest 90 kept; `detail` is a JSON list of issues) |
@@ -124,6 +124,7 @@ Latest migration `0077_visser46_partb.sql`.
 | 0071 | `ticker_market_stats` | SC-57 — `ticker_market_stats` (52-week range, all-time high + history range, market cap, as-of, last error) |
 | 0072 | `ticker_stats_price` | FT-082 — price columns |
 | 0073 | `portfolio_cash` | FT-110 — `cash_value_usd` on `portfolio_value_history` |
+| 0078 | `crypto_tracking` | Crypto-46 tracking step 1 — Fin's dated chart-read levels per coin, one row per user, symbol and source; read only by `/api/crypto-tracking` and the crypto screener |
 | 0077 | `visser46_partb` | Jordi-46 Part B — `coingecko_calls`, `crypto_index_snapshot`; prefs `coingecko_partb_enabled` (kill switch, ships `off`), `coingecko_partb_soft_stop` |
 | 0076 | `video_links` | FT-146 — `video_links` (mention or v5 ticker item → ticker FT holds, watches or tracks; kind, method, gate class; rebuilt in full nightly) |
 | 0075 | `cash_source_pulls` | FT-142 — `portfolio_value_history.cash_source` (etoro_api:nightly, etoro_api:balances/history, manual) and `etoro_cash_pulls` (one row per cash pull: component, source, status, USD, error) |
@@ -222,7 +223,7 @@ Cookie auth unless marked **T** (cookie or bearer token). About 190 routes; grou
 
 **Regime (9b) + macro (9p):** `GET /api/regime` **T**, `POST /api/regime/{jordi,cowen/manual,cowen/auto}`, `GET /api/regime/history`. `GET /api/macro/regime` **T**, `POST /api/macro/{refresh,ism}`, `GET/POST /api/macro/playbook`, `DELETE /api/macro/playbook/{id}`, `GET /api/macro`
 
-**Screeners:** `GET /api/screener`, `GET /api/crypto-screener` (SC-21; rows carry `visser46`, `vertical`, `outsideTop250`), `GET /api/crypto-index/visser46` (Jordi-46 Phase 1: the reference list of the 46 members with verticals and ids; read-only, no portfolio data), `GET /api/crypto-index/visser46/breadth` (Part B: breadth from stored closes; no CoinGecko call); Diagnostics `coingecko` block (keyed calls, per endpoint, projection)
+**Screeners:** `GET /api/screener`, `GET /api/crypto-screener` (SC-21; rows carry `visser46`, `vertical`, `outsideTop250`), `GET /api/crypto-index/visser46` (Jordi-46 Phase 1: the reference list of the 46 members with verticals and ids; read-only, no portfolio data), `GET /api/crypto-index/visser46/breadth` (Part B: breadth from stored closes; no CoinGecko call), `GET /api/crypto-tracking` (the 46 plus holdings outside it: Fin's dated levels, stop, verdict, distances from the live price; hidden in demo mode; screener rows carry the same block); Diagnostics `coingecko` block (keyed calls, per endpoint, projection)
 
 **Percoco levels + risk (9c, SC-35):** `GET /api/holdings/{stocks,crypto}/{id}/levels` **T**, `POST .../autoscore`, `GET /api/risk/dashboard` **T**, `POST /api/risk/snapshot` **T**
 
@@ -386,6 +387,7 @@ ft token list                             list tokens (no plaintext)
 ft token revoke --id N [--user-id N]      revoke a service token
 ft snapshot [--now] [--dry-run] [--week-start YYYY-MM-DD]   SC-46: take the weekly FT snapshot now (build, compare, save to ft_snapshots, write the Drive file, Telegram note); --dry-run prints the Markdown and saves nothing
 ft etoro-import [--user-id N] [--dry-run] FILE.xlsx...   import eToro statements (merged by Position ID, SC-50; capital flows reconciled to the Account Summary, SC-52 P4); --dry-run only parses and prints the reconciliations
+ft crypto-tracking-import [--user-id N] [--dry-run] FILE.xlsx   import Fin's Crypto Register into `crypto_tracking` (idempotent; the dry run lists new/updated/unchanged and unmatched names; no LLM, no alert)
 ft oauth status | revoke-all | revoke-client --id ID | create-client [--name N] [--redirect URI] [--secret]   SC-41b OAuth sign-ins
 ft help
 ```
@@ -421,6 +423,10 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 ## 13. Recent changes and the archive
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
+
+### v1.146.0 · 2026-11-23 · pass 164 · Crypto-46 tracking step 1
+
+**Crypto-46 tracking, step 1.** New `crypto_tracking` (migration 0078): Fin's dated chart-read levels, verdict, trigger and stop for the 46 plus the 7 holdings outside it, source and date on every value. `ft crypto-tracking-import` (idempotent, `--dry-run`), `GET /api/crypto-tracking`, screener "Tracked (levels)" view with distances from the live price. No alerts, no LLM. Supersedes v1.145.0.
 
 ### v1.145.3 · 2026-11-24 · pass 163 · FT-170
 
@@ -458,12 +464,8 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 **Note rows link to the real mention.** Supersedes v1.139.0.
 
-### v1.139.0 · 2026-11-14 · pass 154 · SC-86
-
-**Commentary panel fixes.** Supersedes v1.138.0.
-
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.145.3 -->
+<!-- END FT-master-spec v1.146.0 -->

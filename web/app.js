@@ -7085,6 +7085,27 @@ function pctCell(v) {
   return `<td class="num ${cls}">${v >= 0 ? '+' : ''}${fmtNum2.format(v)}%</td>`;
 }
 
+// Crypto-46 tracking step 1: the level cells for one screener row (blank-not-zero; every value carries its source and date).
+function trackingCells(r) {
+  const t = r.tracking;
+  const dash = '<span class="dim">—</span>';
+  if (!t) return `<td class="num">${dash}</td><td class="num">${dash}</td><td>${dash}</td><td class="num">${dash}</td><td class="num">${dash}</td><td>${dash}</td>`;
+  const lv = t.levels, st = t.stop, vd = t.verdict;
+  const lvTitle = lv ? `${lv.source} · as of ${lv.asOf} · not live` : '';
+  const sup = lv && lv.support.length ? lv.support.map(fmtCryptoPrice).join(' / ') : dash;
+  const res = lv && lv.resistance.length ? lv.resistance.map(fmtCryptoPrice).join(' / ') : dash;
+  const vTitle = vd ? `${vd.source} · as of ${vd.asOf}` : '';
+  const trig = [vd && vd.trigger ? vd.trigger : '', st && st.text ? 'Stop: ' + st.text : ''].filter(Boolean).join(' · ');
+  const trigTitle = [vd ? `${vd.source} · ${vd.asOf}` : '', st ? `stop: ${st.source} · ${st.asOf}` : ''].filter(Boolean).join(' | ');
+  const flag = t.flags ? ` <span class="screener-tag" title="${escapeHTML(t.flags)}">${escapeHTML(t.flags.replace(/_/g, ' '))}</span>` : '';
+  return `<td class="num" title="${escapeHTML(lvTitle)}">${sup}</td>
+        <td class="num" title="${escapeHTML(lvTitle)}">${res}</td>
+        <td title="${escapeHTML(vTitle)}">${vd && vd.verdict ? escapeHTML(vd.verdict) : dash}${flag}</td>
+        ${pctCell(r.trkToSupport)}
+        ${pctCell(r.trkToStop)}
+        <td class="dim" title="${escapeHTML(trigTitle)}" style="max-width:22rem; white-space:normal">${trig ? escapeHTML(trig) : dash}</td>`;
+}
+
 async function renderCryptoScreener() {
   // Fetch once and cache; sorting/filtering is all client-side. Re-fetch only
   // when the cache is empty or the user hits Refresh.
@@ -7117,10 +7138,19 @@ async function renderCryptoScreener() {
     if (f.tag === 'watchlist' && !r.onWatchlist) return false;
     if (f.tag === 'untagged' && (r.held || r.onWatchlist)) return false;
     if (f.tag === 'visser46' && !r.visser46) return false;
+    if (f.tag === 'tracked' && !r.tracking) return false;
     if (f.vertical && r.vertical !== f.vertical) return false;
-    if (f.topN && r.rank > f.topN && !(f.tag === 'visser46' && r.visser46)) return false; // members outside the top 250 still show
+    if (f.topN && r.rank > f.topN && !(f.tag === 'visser46' && r.visser46) && !(f.tag === 'tracked' && r.tracking)) return false; // members outside the top 250 still show
     return true;
   });
+
+  // Crypto-46 tracking (step 1): Fin's dated chart-read levels, shown only in the Visser 46 / Tracked views. The
+  // distances come from the server, computed from this row's live price; the levels are NOT live.
+  const showTrk = f.tag === 'visser46' || f.tag === 'tracked';
+  rows = rows.map(r => Object.assign({}, r, {
+    trkToSupport: r.tracking && r.tracking.toSupport1 != null ? r.tracking.toSupport1 * 100 : null,
+    trkToStop: r.tracking && r.tracking.toStop != null ? r.tracking.toStop * 100 : null,
+  }));
 
   // Sort client-side; nulls always sort last regardless of direction.
   const { col, dir } = state.cryptoScreenerSort;
@@ -7136,7 +7166,7 @@ async function renderCryptoScreener() {
   const catOpts = ['<option value="">All categories</option>']
     .concat(meta.categories.map(c => `<option value="${escapeHTML(c)}" ${f.category === c ? 'selected' : ''}>${escapeHTML(c)}</option>`))
     .join('');
-  const tagOpts = [['', 'All coins'], ['held', 'Held'], ['watchlist', 'Watchlist'], ['untagged', 'Untagged'], ['visser46', 'Visser 46']]
+  const tagOpts = [['', 'All coins'], ['held', 'Held'], ['watchlist', 'Watchlist'], ['untagged', 'Untagged'], ['visser46', 'Visser 46'], ['tracked', 'Tracked (levels)']]
     .map(([v, l]) => `<option value="${v}" ${f.tag === v ? 'selected' : ''}>${l}</option>`).join('');
   const verticals = [...new Set(state.cryptoScreenerRows.filter(r => r.visser46).map(r => r.vertical))].sort();
   const vertOpts = ['<option value="">All verticals</option>']
@@ -7160,6 +7190,7 @@ async function renderCryptoScreener() {
         <td class="dim">${escapeHTML(r.category)}</td>
         <td class="dim">${escapeHTML(r.vertical || '')}</td>
         <td class="num">${fmtCryptoPrice(r.priceUsd)}</td>
+        ${showTrk ? trackingCells(r) : ''}
         <td class="num">${fmtUsdB(r.marketCap)}</td>
         ${pctCell(r.change24h)}
         ${pctCell(r.change7d)}
@@ -7172,7 +7203,7 @@ async function renderCryptoScreener() {
           ? '<span class="dim">on watchlist</span>'
           : '<button class="btn-ghost" data-cadd="' + escapeHTML(r.symbol) + '">+ watchlist</button>'}</td>
       </tr>`;
-  }).join('') || `<tr><td colspan="14" class="dim" style="text-align:center; padding:1rem">No matches.</td></tr>`;
+  }).join('') || `<tr><td colspan="${showTrk ? 20 : 14}" class="dim" style="text-align:center; padding:1rem">No matches.</td></tr>`;
 
   const fetchedLabel = meta.fetchedAt
     ? new Date(meta.fetchedAt).toLocaleString('en-IE', { dateStyle: 'medium', timeStyle: 'short' })
@@ -7183,6 +7214,7 @@ async function renderCryptoScreener() {
   $('#content').innerHTML = `
     ${screenerAssetToggle()}
     ${f.tag === 'visser46' ? '<div id="v46-breadth" class="screener-summary dim">Loading Visser 46 breadth…</div>' : ''}
+    ${showTrk ? '<div class="screener-summary dim">Support, resistance, verdict, trigger and stop are Fin\'s own dated chart reads (source and date on hover), not live and not a recommendation. Distances use the live price. No alert uses them.</div>' : ''}
     <div class="screener-filters">
       <div class="screener-filter-row">
         <strong>Category</strong>
@@ -7208,6 +7240,7 @@ async function renderCryptoScreener() {
           <th data-sort="category">Category${sortIcon('category')}</th>
           <th data-sort="vertical">Vertical (V46)${sortIcon('vertical')}</th>
           <th class="num" data-sort="priceUsd">Price${sortIcon('priceUsd')}</th>
+          ${showTrk ? `<th class="num" title="Fin's chart-read support (dated, not live)">Support</th><th class="num" title="Fin's chart-read resistance (dated, not live)">Resist.</th><th>Verdict</th><th class="num" data-sort="trkToSupport" title="(price - support) / price, from the live price">To supp.${sortIcon('trkToSupport')}</th><th class="num" data-sort="trkToStop" title="(price - stop) / price, from the live price">To stop${sortIcon('trkToStop')}</th><th title="Entry trigger and stop, as written">Trigger / stop</th>` : ''}
           <th class="num" data-sort="marketCap">Mkt Cap${sortIcon('marketCap')}</th>
           <th class="num" data-sort="change24h">24h${sortIcon('change24h')}</th>
           <th class="num" data-sort="change7d">7d${sortIcon('change7d')}</th>

@@ -198,6 +198,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/screener", s.requireUser(s.handleScreener))
 	// SC-21: crypto market screener — CoinGecko top-250 + DefiLlama TVL.
 	s.mux.HandleFunc("GET /api/crypto-screener", s.requireUser(s.handleCryptoScreener))
+	s.mux.HandleFunc("GET /api/crypto-tracking", s.requireUser(s.handleCryptoTracking)) // Crypto-46 tracking step 1
 	s.mux.HandleFunc("GET /api/crypto-index/{key}", s.requireUser(s.handleCryptoIndex)) // Jordi-46 Phase 1: reference list
 	s.mux.HandleFunc("GET /api/crypto-index/{key}/breadth", s.requireUser(s.handleCryptoIndexBreadth)) // Jordi-46 Part B
 
