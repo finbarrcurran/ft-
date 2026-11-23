@@ -61,4 +61,14 @@ func TestCryptoTrackingUpsertIdempotentAndViews(t *testing.T) {
 	if v.Verdict == nil || v.Verdict.Verdict != "Wait" || v.Verdict.AsOf != "2026-11-01" || v.Verdict.Source != "Fin register 2026-11-01" {
 		t.Errorf("verdict = %+v", v.Verdict)
 	}
+	// the newer read has an add-trigger of its own: the trigger comes from it, the verdict still from the older read
+	newer.EntryTrigger = "Add: daily close above 75000"
+	if _, err := st.UpsertCryptoTracking(ctx, newer); err != nil {
+		t.Fatal(err)
+	}
+	reads, _ = st.ListCryptoTracking(ctx, 1)
+	v = BuildTrackingViews(reads)["BTC"]
+	if v.Trigger == nil || v.Trigger.AsOf != "2026-11-13" || v.Verdict == nil || v.Verdict.AsOf != "2026-11-01" {
+		t.Errorf("trigger %+v verdict %+v", v.Trigger, v.Verdict)
+	}
 }

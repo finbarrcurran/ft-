@@ -118,7 +118,7 @@ func (s *Store) ListCryptoTracking(ctx context.Context, userID int64) ([]CryptoT
 	return out, rows.Err()
 }
 
-// TrackingView is what one coin shows: levels, stop and verdict, each from the NEWEST read that has it, with that
+// TrackingView is what one coin shows: levels, stop, verdict and entry trigger, each from the NEWEST read that has it, with that
 // read's own source and date (a newer levels-only read does not hide an older verdict, and does not pretend to be one).
 type TrackingView struct {
 	Symbol string `json:"symbol"`
@@ -140,11 +140,15 @@ type TrackingView struct {
 		AsOf   string   `json:"asOf"`
 	} `json:"stop,omitempty"`
 	Verdict *struct {
-		Verdict string `json:"verdict,omitempty"`
-		Trigger string `json:"trigger,omitempty"`
+		Verdict string `json:"verdict"`
 		Source  string `json:"source"`
 		AsOf    string `json:"asOf"`
 	} `json:"verdict,omitempty"`
+	Trigger *struct {
+		Text   string `json:"text"`
+		Source string `json:"source"`
+		AsOf   string `json:"asOf"`
+	} `json:"trigger,omitempty"`
 	Note string `json:"note,omitempty"`
 }
 
@@ -193,13 +197,19 @@ func BuildTrackingViews(reads []CryptoTracking) map[string]*TrackingView {
 					AsOf   string   `json:"asOf"`
 				}{r.StopText, r.StopPrice, r.Source, r.AsOf}
 			}
-			if v.Verdict == nil && (r.Verdict != "" || r.EntryTrigger != "") {
+			if v.Verdict == nil && r.Verdict != "" {
 				v.Verdict = &struct {
-					Verdict string `json:"verdict,omitempty"`
-					Trigger string `json:"trigger,omitempty"`
+					Verdict string `json:"verdict"`
 					Source  string `json:"source"`
 					AsOf    string `json:"asOf"`
-				}{r.Verdict, r.EntryTrigger, r.Source, r.AsOf}
+				}{r.Verdict, r.Source, r.AsOf}
+			}
+			if v.Trigger == nil && r.EntryTrigger != "" {
+				v.Trigger = &struct {
+					Text   string `json:"text"`
+					Source string `json:"source"`
+					AsOf   string `json:"asOf"`
+				}{r.EntryTrigger, r.Source, r.AsOf}
 			}
 			if v.Note == "" && r.Note != "" {
 				v.Note = r.Note

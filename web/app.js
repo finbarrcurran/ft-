@@ -7086,24 +7086,30 @@ function pctCell(v) {
 }
 
 // Crypto-46 tracking step 1: the level cells for one screener row (blank-not-zero; every value carries its source and date).
+function fmtLevel(p) {
+  if (p == null) return '';
+  if (p >= 1000) return Math.round(p).toLocaleString('en-US');
+  if (p >= 1) return String(Math.round(p * 100) / 100);
+  return String(Number(p.toPrecision(3)));
+}
 function trackingCells(r) {
   const t = r.tracking;
   const dash = '<span class="dim">—</span>';
   if (!t) return `<td class="num">${dash}</td><td class="num">${dash}</td><td>${dash}</td><td class="num">${dash}</td><td class="num">${dash}</td><td>${dash}</td>`;
-  const lv = t.levels, st = t.stop, vd = t.verdict;
-  const lvTitle = lv ? `${lv.source} · as of ${lv.asOf} · not live` : '';
-  const sup = lv && lv.support.length ? lv.support.map(fmtCryptoPrice).join(' / ') : dash;
-  const res = lv && lv.resistance.length ? lv.resistance.map(fmtCryptoPrice).join(' / ') : dash;
-  const vTitle = vd ? `${vd.source} · as of ${vd.asOf}` : '';
-  const trig = [vd && vd.trigger ? vd.trigger : '', st && st.text ? 'Stop: ' + st.text : ''].filter(Boolean).join(' · ');
-  const trigTitle = [vd ? `${vd.source} · ${vd.asOf}` : '', st ? `stop: ${st.source} · ${st.asOf}` : ''].filter(Boolean).join(' | ');
+  const lv = t.levels, st = t.stop, vd = t.verdict, tg = t.trigger;
+  const lvTitle = lv ? `${lv.source} · not live` : '';
+  const sup = lv && lv.support.length ? lv.support.map(fmtLevel).join(' / ') : dash;
+  const res = lv && lv.resistance.length ? lv.resistance.map(fmtLevel).join(' / ') : dash;
+  const vTitle = vd ? vd.source : '';
+  const trig = [tg ? tg.text : '', st && st.text ? 'Stop: ' + st.text : ''].filter(Boolean).join(' · ');
+  const trigTitle = [tg ? `trigger: ${tg.source}` : '', st ? `stop: ${st.source}` : ''].filter(Boolean).join(' | ');
   const flag = t.flags ? ` <span class="screener-tag" title="${escapeHTML(t.flags)}">${escapeHTML(t.flags.replace(/_/g, ' '))}</span>` : '';
   return `<td class="num" title="${escapeHTML(lvTitle)}">${sup}</td>
         <td class="num" title="${escapeHTML(lvTitle)}">${res}</td>
-        <td title="${escapeHTML(vTitle)}">${vd && vd.verdict ? escapeHTML(vd.verdict) : dash}${flag}</td>
+        <td title="${escapeHTML(vTitle)}">${vd ? escapeHTML(vd.verdict) : dash}${flag}</td>
         ${pctCell(r.trkToSupport)}
         ${pctCell(r.trkToStop)}
-        <td class="dim" title="${escapeHTML(trigTitle)}" style="max-width:22rem; white-space:normal">${trig ? escapeHTML(trig) : dash}</td>`;
+        <td class="dim" title="${escapeHTML(trigTitle)}" style="min-width:19rem; white-space:normal; font-size:0.8rem">${trig ? escapeHTML(trig) : dash}</td>`;
 }
 
 async function renderCryptoScreener() {
