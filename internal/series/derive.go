@@ -1,0 +1,180 @@
+package series
+
+import (
+	"fmt"
+	"sort"
+	"time"
+)
+
+// Derive runs a transform over date-sorted input series. Every op is causal: the output at date D uses only input
+// observations dated on or before D, and nothing is normalised against the whole series. (The expanding percentile
+// ranks a value against the observations up to and including its own date, never against later ones.)
+// in maps series id to observations sorted by date ascending.
+func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
+	get := func(i int) ([]Obs, error) {
+		if i >= len(spec.Inputs) {
+			return nil, fmt.Errorf("%s needs %d input(s)", spec.Op, i+1)
+		}
+		return in[spec.Inputs[i]], nil
+	}
+	a, err := get(0)
+	if err != nil {
+		return nil, err
+	}
+	switch spec.Op {
+	case "ratio", "difference", "product":
+		if spec.Op == "product" && spec.Const != nil {
+			out := make([]Obs, len(a))
+			for i, o := range a {
+				out[i] = Obs{o.Date, o.Value * *spec.Const}
+			}
+			return out, nil
+		}
+		b, err := get(1)
+		if err != nil {
+			return nil, err
+		}
+		return join(a, b, spec.Op), nil
+	case "yoy":
+		return lookback(a, spec.Mode, func(d time.Time) time.Time { return d.AddDate(-1, 0, 0) }, 45), nil
+	case "change":
+		if spec.N <= 0 {
+			return nil, fmt.Errorf("change needs n > 0 (days)")
+		}
+		n := spec.N
+		return lookback(a, spec.Mode, func(d time.Time) time.Time { return d.AddDate(0, 0, -n) }, 0), nil
+	case "rolling_mean":
+		if spec.N <= 0 {
+			return nil, fmt.Errorf("rolling_mean needs n > 0 (observations)")
+		}
+		var out []Obs
+		sum := 0.0
+		for i, o := range a {
+			sum += o.Value
+			if i >= spec.N {
+				sum -= a[i-spec.N].Value
+			}
+			if i >= spec.N-1 {
+				out = append(out, Obs{o.Date, sum / float64(spec.N)})
+			}
+		}
+		return out, nil
+	case "expanding_percentile":
+		min := spec.MinObs
+		if min <= 0 {
+			min = 30
+		}
+		var sorted []float64
+		var out []Obs
+		for i, o := range a {
+			j := sort.SearchFloat64s(sorted, o.Value)
+			sorted = append(sorted, 0)
+			copy(sorted[j+1:], sorted[j:])
+			sorted[j] = o.Value
+			if i+1 < min {
+				continue
+			}
+			// fraction of observations up to and including this date that are <= the value
+			le := sort.Search(len(sorted), func(k int) bool { return sorted[k] > o.Value })
+			out = append(out, Obs{o.Date, float64(le) / float64(len(sorted))})
+		}
+		return out, nil
+	case "running_sum":
+		out := make([]Obs, len(a))
+		sum := 0.0
+		for i, o := range a {
+			sum += o.Value
+			out[i] = Obs{o.Date, sum}
+		}
+		return out, nil
+	}
+	return nil, fmt.Errorf("unknown op %q", spec.Op)
+}
+
+// join combines two series on identical dates.
+func join(a, b []Obs, op string) []Obs {
+	bm := make(map[string]float64, len(b))
+	for _, o := range b {
+		bm[o.Date] = o.Value
+	}
+	var out []Obs
+	for _, o := range a {
+		bv, ok := bm[o.Date]
+		if !ok {
+			continue
+		}
+		switch op {
+		case "ratio":
+			if bv == 0 {
+				continue
+			}
+			out = append(out, Obs{o.Date, o.Value / bv})
+		case "difference":
+			out = append(out, Obs{o.Date, o.Value - bv})
+		case "product":
+			out = append(out, Obs{o.Date, o.Value * bv})
+		}
+	}
+	return out
+}
+
+// lookback compares each value with the latest observation dated on or before target(date). maxGap (days) limits
+// how stale that earlier observation may be (0 = any); mode "abs" gives the difference, otherwise percent change.
+func lookback(a []Obs, mode string, target func(time.Time) time.Time, maxGap int) []Obs {
+	var out []Obs
+	j := 0
+	for i, o := range a {
+		d, err := day(o.Date)
+		if err != nil {
+			continue
+		}
+		t := target(d).Format("2006-01-02")
+		for j+1 <= i && a[j+1].Date <= t {
+			j++
+		}
+		if a[j].Date > t {
+			continue // nothing old enough
+		}
+		if maxGap > 0 {
+			pd, _ := day(a[j].Date)
+			if target(d).Sub(pd) > time.Duration(maxGap)*24*time.Hour {
+				continue
+			}
+		}
+		prev := a[j].Value
+		if mode == "abs" {
+			out = append(out, Obs{o.Date, o.Value - prev})
+		} else if prev != 0 {
+			out = append(out, Obs{o.Date, (o.Value/prev - 1) * 100})
+		}
+	}
+	return out
+}
+
+// Validate checks a transform spec without running it.
+func (s *DeriveSpec) Validate(id string) error {
+	need := 1
+	switch s.Op {
+	case "ratio", "difference":
+		need = 2
+	case "product":
+		if s.Const == nil {
+			need = 2
+		}
+	case "yoy", "running_sum":
+	case "change", "rolling_mean":
+		if s.N <= 0 {
+			return fmt.Errorf("series %s: %s needs n > 0", id, s.Op)
+		}
+	case "expanding_percentile":
+	default:
+		return fmt.Errorf("series %s: unknown derive op %q", id, s.Op)
+	}
+	if len(s.Inputs) != need {
+		return fmt.Errorf("series %s: %s needs %d input(s), has %d", id, s.Op, need, len(s.Inputs))
+	}
+	if s.Mode != "" && s.Mode != "pct" && s.Mode != "abs" {
+		return fmt.Errorf("series %s: mode must be pct or abs", id)
+	}
+	return nil
+}

@@ -36,6 +36,7 @@ import (
 	"ft/internal/performance"
 	"ft/internal/refresh"
 	"ft/internal/scorecards"
+	"ft/internal/series"
 	"ft/internal/sector_rotation"
 	"ft/internal/server"
 	"ft/internal/signals"
@@ -101,6 +102,10 @@ func main() {
 		runVisser46Backfill(os.Args[2:])
 	case "visser46-report":
 		runVisser46Report(os.Args[2:])
+	case "series-backfill":
+		runSeriesBackfill(os.Args[2:])
+	case "series-report":
+		runSeriesReport(os.Args[2:])
 	case "token":
 		runToken(os.Args[2:])
 	case "backfill-bars":
@@ -354,6 +359,8 @@ USAGE
   ft video-digest-reground                     re-ground video-digest quotes against transcripts (SC-43)
   ft visser46-backfill [--dry-run]            Jordi-46 Part B: one-off year of daily closes for the 46-name index (keyed CoinGecko + Yahoo); --dry-run makes no call; needs coingecko_partb_enabled=on
   ft visser46-report                           Jordi-46 Part B: CoinGecko calls this month per endpoint and feature, keyed total, projection
+  ft series-backfill [--only ID,ID] [--dry-run] [--refetch]   ITC Phase 0: fetch full history for the shared series (resumable: skips series that already have rows unless --refetch); needs series_shadow_enabled=on
+  ft series-report                             ITC Phase 0: every shared series with rows, first/last date, state and last error (reads the store only)
   ft token revoke --id N [--user-id N]         revoke a service token
   ft oauth status | revoke-all | revoke-client --id ID | create-client --name N --redirect URI [--secret]
                                                manage the claude.ai connector's OAuth sign-ins (SC-41b)
@@ -448,7 +455,15 @@ func runServe() {
 
 	// SC-47 — connectivity monitor: one Telegram alert when an external source
 	// goes stale, a reminder every 24 h, and one when it recovers.
-	go (&monitor.Monitor{DB: st.DB, Checks: monitor.DefaultChecks(st.DB), Notify: &monitor.Telegram{}}).Run(bgCtx)
+	// ITC Phase 0: the shared series definitions (seed JSON) are synced into series_def before the monitor is built, so
+	// the per-series freshness checks exist. They are Optional: shown in Diagnostics, never a Telegram alert.
+	seriesRunner := series.NewRunner(st.DB, cfg.FREDApiKey)
+	if defs, err := series.ParseSeed(cryptoindicators.SeriesSeedJSON); err != nil {
+		slog.Error("series: seed file invalid", "err", err)
+	} else if err := seriesRunner.SyncDefs(context.Background(), defs); err != nil {
+		slog.Error("series: sync definitions", "err", err)
+	}
+	go (&monitor.Monitor{DB: st.DB, Checks: append(monitor.DefaultChecks(st.DB), series.Checks(st.DB)...), Notify: &monitor.Telegram{}}).Run(bgCtx)
 
 	// SC-48 — daily warm-up of the request-driven feeds (CNN F&G, news) so they are always fresh.
 	go srv.ScheduleWarmup(bgCtx, 6, 30)
@@ -732,6 +747,17 @@ func runServe() {
 			}
 		})
 	}()
+
+	// ITC Phase 0 — the shadow series job at 00:45 UTC, after the 00:30 crypto-indicator snapshot and the 00:35 Part B close.
+	// Own goroutine, own 15-minute timeout, writes only the series_* and shadow_snapshots tables; a failure here cannot
+	// reach the 00:30 job. Does nothing while the preference series_shadow_enabled is off.
+	scheduleAt(bgCtx, 0, 45, func() {
+		ctx, cancel := context.WithTimeout(bgCtx, 15*time.Minute)
+		defer cancel()
+		if err := seriesRunner.RunDaily(ctx); err != nil {
+			slog.Error("series: daily shadow job", "err", err)
+		}
+	})
 
 	// Spec 9p — daily Macro Regime refresh + snapshot at 01:00 UTC, plus a
 	// startup refresh after a 45s warm-up so the macro band has a regime read

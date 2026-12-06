@@ -1,0 +1,339 @@
+{
+  "version": 1,
+  "series": [
+    {
+      "id": "fred_wm2ns",
+      "name": "US M2 money supply (weekly, not seasonally adjusted)",
+      "family": "M03",
+      "provider": "fred",
+      "provider_key": "WM2NS",
+      "frequency": "weekly",
+      "unit": "USD bn",
+      "note": "FRED WM2NS; already used by the macro regime table",
+      "class": "A",
+      "enabled": true,
+      "stale_after_days": 14
+    },
+    {
+      "id": "fred_fedfunds",
+      "name": "Effective federal funds rate (monthly)",
+      "family": "M01",
+      "provider": "fred",
+      "provider_key": "FEDFUNDS",
+      "frequency": "monthly",
+      "unit": "%",
+      "note": "",
+      "class": "A",
+      "enabled": true,
+      "stale_after_days": 100
+    },
+    {
+      "id": "fred_t10y2y",
+      "name": "10-year minus 2-year Treasury spread",
+      "family": "M01",
+      "provider": "fred",
+      "provider_key": "T10Y2Y",
+      "frequency": "daily",
+      "unit": "pct pts",
+      "note": "",
+      "class": "A",
+      "enabled": true,
+      "stale_after_days": 6
+    },
+    {
+      "id": "fred_t10y3m",
+      "name": "10-year minus 3-month Treasury spread",
+      "family": "M01",
+      "provider": "fred",
+      "provider_key": "T10Y3M",
+      "frequency": "daily",
+      "unit": "pct pts",
+      "note": "ID not verified against the FRED catalog before the first Jarvis run",
+      "class": "A",
+      "enabled": true,
+      "stale_after_days": 6
+    },
+    {
+      "id": "fred_cpiaucsl",
+      "name": "CPI all items, urban consumers (monthly index)",
+      "family": "M09",
+      "provider": "fred",
+      "provider_key": "CPIAUCSL",
+      "frequency": "monthly",
+      "unit": "index",
+      "note": "",
+      "class": "A",
+      "enabled": true,
+      "stale_after_days": 100
+    },
+    {
+      "id": "cm_btc_mvrv",
+      "name": "BTC MVRV (market cap / realized cap)",
+      "family": "C12",
+      "provider": "coinmetrics",
+      "provider_key": "btc:CapMVRVCur",
+      "frequency": "daily",
+      "unit": "ratio",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "cm_btc_mcap_usd",
+      "name": "BTC market cap",
+      "family": "C01",
+      "provider": "coinmetrics",
+      "provider_key": "btc:CapMrktCurUSD",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "cm_btc_hashrate",
+      "name": "BTC hash rate (mean)",
+      "family": "C18",
+      "provider": "coinmetrics",
+      "provider_key": "btc:HashRate",
+      "frequency": "daily",
+      "unit": "H/s",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "cm_btc_issuance_usd",
+      "name": "BTC issuance (USD)",
+      "family": "C14",
+      "provider": "coinmetrics",
+      "provider_key": "btc:IssTotUSD",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "cm_btc_exch_inflow_usd",
+      "name": "BTC flow into exchanges (USD)",
+      "family": "C20",
+      "provider": "coinmetrics",
+      "provider_key": "btc:FlowInExUSD",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "off HOLD by decision 6 (2026-12-06), licence CC BY-NC",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "cm_btc_exch_outflow_usd",
+      "name": "BTC flow out of exchanges (USD)",
+      "family": "C20",
+      "provider": "coinmetrics",
+      "provider_key": "btc:FlowOutExUSD",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "cm_btc_exch_supply_usd",
+      "name": "BTC supply held by exchanges (USD)",
+      "family": "C20",
+      "provider": "coinmetrics",
+      "provider_key": "btc:SplyExUSD",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "yh_spx",
+      "name": "S&P 500 index",
+      "family": "T01",
+      "provider": "yahoo",
+      "provider_key": "^GSPC",
+      "frequency": "daily",
+      "unit": "index",
+      "stale_after_days": 6,
+      "note": "Yahoo, close; from 1970",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "yh_ndx",
+      "name": "Nasdaq-100 index",
+      "family": "T01",
+      "provider": "yahoo",
+      "provider_key": "^NDX",
+      "frequency": "daily",
+      "unit": "index",
+      "stale_after_days": 6,
+      "note": "from 1985",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "yh_rut",
+      "name": "Russell 2000 index",
+      "family": "T01",
+      "provider": "yahoo",
+      "provider_key": "^RUT",
+      "frequency": "daily",
+      "unit": "index",
+      "stale_after_days": 6,
+      "note": "from 1987",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "yh_gold",
+      "name": "Gold futures (continuous, GC=F)",
+      "family": "T05",
+      "provider": "yahoo",
+      "provider_key": "GC=F",
+      "frequency": "daily",
+      "unit": "USD/oz",
+      "stale_after_days": 6,
+      "note": "continuous contract: roll gaps possible",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "yh_wti",
+      "name": "WTI crude futures (continuous, CL=F)",
+      "family": "T05",
+      "provider": "yahoo",
+      "provider_key": "CL=F",
+      "frequency": "daily",
+      "unit": "USD/bbl",
+      "stale_after_days": 6,
+      "note": "continuous contract: roll gaps; negative close 2020-04-20",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "yh_dxy",
+      "name": "US Dollar Index (ICE DX-Y.NYB)",
+      "family": "T05",
+      "provider": "yahoo",
+      "provider_key": "DX-Y.NYB",
+      "frequency": "daily",
+      "unit": "index",
+      "stale_after_days": 6,
+      "note": "same symbol the live DXY indicator uses",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "yh_us10y",
+      "name": "US 10-year Treasury yield (^TNX)",
+      "family": "T05",
+      "provider": "yahoo",
+      "provider_key": "^TNX",
+      "frequency": "daily",
+      "unit": "%",
+      "stale_after_days": 6,
+      "note": "Yahoo quotes the yield in percent",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_realized_cap_usd",
+      "name": "BTC realized cap (market cap / MVRV)",
+      "family": "C12",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "USD",
+      "derive": {
+        "op": "ratio",
+        "inputs": [
+          "cm_btc_mcap_usd",
+          "cm_btc_mvrv"
+        ]
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "CapRealUSD is not in the free catalog; derived",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_mvrv_pctile",
+      "name": "BTC MVRV expanding-window percentile",
+      "family": "C12",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "cm_btc_mvrv"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "rank among MVRV values up to that date only (no look-ahead)",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_exch_netflow_usd",
+      "name": "BTC net exchange flow (inflow minus outflow)",
+      "family": "C20",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "USD",
+      "derive": {
+        "op": "difference",
+        "inputs": [
+          "cm_btc_exch_inflow_usd",
+          "cm_btc_exch_outflow_usd"
+        ]
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cpi_yoy_pct",
+      "name": "US CPI year over year",
+      "family": "M09",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "yoy",
+        "inputs": [
+          "fred_cpiaucsl"
+        ],
+        "mode": "pct"
+      },
+      "stale_after_days": 100,
+      "attribution": "",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    }
+  ]
+}
