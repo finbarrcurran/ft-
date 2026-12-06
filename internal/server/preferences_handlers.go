@@ -103,6 +103,9 @@ func validPreferenceValue(key, value string) bool {
 	case "alerts_snooze_until":
 		// Backlog polish — unix-seconds timestamp as a string. "0" clears.
 		return len(value) > 0 && len(value) <= 16
+	case "series_shadow_enabled":
+		// ITC Phase 0: the shared-series shadow job's kill switch. Ships off; Fin turns it on with the deploy.
+		return value == "on" || value == "off"
 	case "coingecko_partb_enabled":
 		// Jordi-46 Part B kill switch. Ships off; Fin turns it on after the dry run.
 		return value == "on" || value == "off"

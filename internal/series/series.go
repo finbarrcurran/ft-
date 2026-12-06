@@ -1,0 +1,149 @@
+// Package series is the shared data layer of the ITC indicator expansion (Phase 0): a registry of series
+// (series_def), one narrow observation table (series_obs), providers that fetch history (FRED, Coin Metrics
+// Community, Yahoo), a JSON-defined derived-series engine, per-series freshness (series_state) and a daily
+// SHADOW snapshot (shadow_snapshots).
+//
+// Isolation is the point of the design: nothing here writes crypto_indicators, crypto_indicator_snapshots or
+// crypto_composite_snapshots, and nothing in the composite or the scoring code reads these tables. A source-level
+// test (isolation_test.go) holds that line.
+package series
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+)
+
+// Provider names as stored in series_def.provider.
+const (
+	ProviderFRED        = "fred"
+	ProviderCoinMetrics = "coinmetrics"
+	ProviderYahoo       = "yahoo"
+	ProviderDerived     = "derived"
+)
+
+// PrefKey is the kill switch in user_preferences ("on" | "off").
+const PrefKey = "series_shadow_enabled"
+
+// Def is one series definition. For a fetched series ProviderKey names the thing to ask the provider for;
+// for a derived series Derive says how to compute it from other series.
+type Def struct {
+	ID             string      `json:"id"`
+	Name           string      `json:"name"`
+	Family         string      `json:"family"` // scope-doc id: C12, M03, T05, ...
+	Provider       string      `json:"provider"`
+	ProviderKey    string      `json:"provider_key,omitempty"`
+	Frequency      string      `json:"frequency"`
+	Unit           string      `json:"unit,omitempty"`
+	Class          string      `json:"class,omitempty"` // "A" (default) or "A?"
+	Enabled        bool        `json:"enabled"`
+	Derive         *DeriveSpec `json:"derive,omitempty"`
+	StaleAfterDays int         `json:"stale_after_days,omitempty"`
+	Attribution    string      `json:"attribution,omitempty"`
+	Note           string      `json:"note,omitempty"`
+}
+
+// DeriveSpec is a JSON transform. Op is one of ratio, difference, product, yoy, change, rolling_mean,
+// expanding_percentile, running_sum. Every op uses only observations dated on or before the output date.
+type DeriveSpec struct {
+	Op     string   `json:"op"`
+	Inputs []string `json:"inputs"`
+	N      int      `json:"n,omitempty"`       // change: calendar days; rolling_mean: observations
+	Mode   string   `json:"mode,omitempty"`    // yoy, change: "pct" (default) or "abs"
+	MinObs int      `json:"min_obs,omitempty"` // expanding_percentile: observations needed first (default 30)
+	Const  *float64 `json:"const,omitempty"`   // product: multiply by a constant instead of a second input
+}
+
+// Obs is one observation.
+type Obs struct {
+	Date  string // YYYY-MM-DD
+	Value float64
+}
+
+// SeedFile is the JSON definitions file (internal/cryptoindicators/definitions/series_seed.json).
+type SeedFile struct {
+	Version int   `json:"version"`
+	Series  []Def `json:"series"`
+}
+
+// ParseSeed reads and validates the definitions file.
+func ParseSeed(b []byte) ([]Def, error) {
+	var f SeedFile
+	if err := json.Unmarshal(b, &f); err != nil {
+		return nil, fmt.Errorf("series seed: %w", err)
+	}
+	seen := map[string]bool{}
+	for i := range f.Series {
+		d := &f.Series[i]
+		if err := d.Validate(); err != nil {
+			return nil, err
+		}
+		if seen[d.ID] {
+			return nil, fmt.Errorf("series seed: duplicate id %q", d.ID)
+		}
+		seen[d.ID] = true
+	}
+	return f.Series, nil
+}
+
+// Validate checks one definition (the same checks the database enforces, with clearer messages).
+func (d *Def) Validate() error {
+	if d.ID == "" || strings.ContainsAny(d.ID, " \t,;'\"") {
+		return fmt.Errorf("series %q: bad id", d.ID)
+	}
+	if d.Name == "" {
+		return fmt.Errorf("series %s: name required", d.ID)
+	}
+	if d.Family == "" || !strings.ContainsAny(d.Family[:1], "CMTX") {
+		return fmt.Errorf("series %s: family must start with C, M, T or X", d.ID)
+	}
+	switch d.Frequency {
+	case "daily", "weekly", "monthly", "quarterly":
+	default:
+		return fmt.Errorf("series %s: bad frequency %q", d.ID, d.Frequency)
+	}
+	if d.Class == "" {
+		d.Class = "A"
+	}
+	if d.Class != "A" && d.Class != "A?" {
+		return fmt.Errorf("series %s: class must be A or A?", d.ID)
+	}
+	if d.StaleAfterDays <= 0 {
+		d.StaleAfterDays = DefaultStaleDays(d.Frequency)
+	}
+	switch d.Provider {
+	case ProviderFRED, ProviderCoinMetrics, ProviderYahoo:
+		if d.ProviderKey == "" {
+			return fmt.Errorf("series %s: provider_key required for %s", d.ID, d.Provider)
+		}
+		if d.Derive != nil {
+			return fmt.Errorf("series %s: a fetched series cannot carry derive", d.ID)
+		}
+	case ProviderDerived:
+		if d.Derive == nil {
+			return fmt.Errorf("series %s: derived series needs derive", d.ID)
+		}
+		return d.Derive.Validate(d.ID)
+	default:
+		return fmt.Errorf("series %s: unknown provider %q", d.ID, d.Provider)
+	}
+	return nil
+}
+
+// DefaultStaleDays is the age (days since the newest observation) beyond which a series is stale, by frequency.
+// Daily covers a long weekend plus a one-day provider lag; monthly series are dated the 1st and published weeks later.
+func DefaultStaleDays(freq string) int {
+	switch freq {
+	case "weekly":
+		return 12
+	case "monthly":
+		return 100
+	case "quarterly":
+		return 130
+	}
+	return 6
+}
+
+// day parses YYYY-MM-DD.
+func day(s string) (time.Time, error) { return time.Parse("2006-01-02", s) }

@@ -15,6 +15,7 @@
 package server
 
 import (
+	"ft/internal/series"
 	"context"
 	"database/sql"
 	"ft/internal/monitor"
@@ -40,7 +41,7 @@ func (s *Server) handleDiagnostics(w http.ResponseWriter, r *http.Request) {
 
 	// SC-47 — connectivity monitor: live freshness per external source, recent
 	// transitions, and whether Telegram delivery is configured.
-	mon := &monitor.Monitor{DB: s.store.DB, Checks: monitor.DefaultChecks(s.store.DB)}
+	mon := &monitor.Monitor{DB: s.store.DB, Checks: append(monitor.DefaultChecks(s.store.DB), series.Checks(s.store.DB)...)}
 	snap := mon.Snapshot(r.Context())
 	events := recentMonitorEvents(r.Context(), s.store.DB)
 	if s.demoModeOn(r.Context()) {
@@ -140,6 +141,11 @@ func (s *Server) handleDiagnostics(w http.ResponseWriter, r *http.Request) {
 
 	// Backups — scan /var/backups/ft for the latest .db file.
 	out["backups"] = scanBackups("/var/backups/ft")
+
+	// ITC Phase 0 — shared series: rows, newest observation, state (ok / stale / error / never) per series. Shadow only.
+	if sts, err := series.Statuses(r.Context(), s.store.DB, time.Now()); err == nil {
+		out["series"] = sts
+	}
 
 	// Frameworks.
 	fws := frameworks.All()
