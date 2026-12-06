@@ -55,7 +55,20 @@ bars=$(sqlite3 "$RDB" "SELECT COUNT(*) FROM daily_bars;")
 asof=$(sqlite3 "$RDB" "SELECT COALESCE(MAX(as_of),'') FROM nexus_technical;")
 [ -n "$asof" ] || fail "rowcount" "nexus_technical has no as_of"
 
+# Phase 0 — the shadow series layer (migration 0079) must survive a restore: all four tables exist, and when the
+# live DB holds rows the restore must too (series_obs within 5% of live; the restore is the nightly backup).
+for t in series_def series_obs series_state shadow_snapshots; do
+  sqlite3 "$RDB" "SELECT COUNT(*) FROM $t;" >/dev/null 2>&1 || fail "series" "table $t missing in the restore"
+done
+if [ -r "$LIVE_DB" ] && sqlite3 -readonly "$LIVE_DB" "SELECT COUNT(*) FROM series_def;" >/dev/null 2>&1; then
+  sdefs=$(sqlite3 "$RDB" "SELECT COUNT(*) FROM series_def;"); lsdefs=$(sqlite3 -readonly "$LIVE_DB" "SELECT COUNT(*) FROM series_def;")
+  sobs=$(sqlite3 "$RDB" "SELECT COUNT(*) FROM series_obs;");  lsobs=$(sqlite3 -readonly "$LIVE_DB" "SELECT COUNT(*) FROM series_obs;")
+  [ "${lsdefs:-0}" -eq 0 ] || [ "${sdefs:-0}" -gt 0 ] || fail "series" "series_def empty in the restore (live=$lsdefs)"
+  stol=$(( lsobs / 20 )); [ "$(absdiff "${sobs:-0}" "${lsobs:-0}")" -le "$stol" ] || fail "series" "series_obs restored=$sobs live=$lsobs (tolerance $stol)"
+fi
+sobs=${sobs:-0}
+
 if ! restic check; then fail "repo" "restic check failed"; fi
 
 rm -rf "$RDIR"
-echo "ft-restore-verify OK $(date -u +%FT%TZ): theses locked=$locked superseded=$sup archived=$arch daily_bars=$bars nexus_asof=$asof"
+echo "ft-restore-verify OK $(date -u +%FT%TZ): theses locked=$locked superseded=$sup archived=$arch daily_bars=$bars nexus_asof=$asof series_obs=$sobs"
