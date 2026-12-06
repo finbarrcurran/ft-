@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.147.0 · 2026-12-06** — latest change: Shared series layer and shadow snapshots (§13).
+> **Current version: v1.147.1 · 2026-12-06** — latest change: Original paragraphs archived (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.147.0 2026-12-06 -->
+<!-- reference_reviewed: v1.147.1 2026-12-06 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -264,7 +264,7 @@ Cookie auth unless marked **T** (cookie or bearer token). About 190 routes; grou
 ft video-digest-preview --video-id ID [--prior with|without|both]` runs an extraction without storing it.
   **v5 items (SC-53, v1.95.0):** after each ingest (and its vote) the sweep makes a separate Haiku 5.5 call (thinking off, no regime block, feature `video_items`, output cap 8,000; transcripts over 60 min are read in 60-min chunks with a 60 s overlap) that extracts EVERY causal claim, analogue, seasonality pattern, key level, indicator, named ticker/company/token, prediction and self-correction, each with a 15 to 30 s cited span and no quote field. The **grounding gate** (`internal/videoitems`) checks every ticker, number and year against the passage 30 s before to 45 s after the cited span (at most 300 words; SC-69): `grounded`, `wrong_place` (in the transcript within 120 s), `far`, `invented` or `name_mapping`. Failing items are stored and shown with their flag, never deleted; only `invented` and `name_mapping` stay out of signals. Numbers only a chart can show are marked "from chart, unverified". Named companies are resolved after extraction (alias file `internal/videoitems/ticker_aliases.tsv`, then edit-distance-2 match for ASR spellings, then Yahoo symbol search); unresolved names stay shown as unresolved. A second cheap call (`video_direction`) flags causal claims, predictions and ticker stances whose direction contradicts the speaker's net view, showing that view beside the flag. `GET /api/video-digest/{id}/items`; `ft video-digest-items --video-id ID[,ID] [--force] [--dry-run] [--show]`; the Video Digest tab shows an "Items (v5)" section per card. Items are re-extracted when a digest is re-ingested.
   **Majority vote for the newest Jordi digest (SC-52, v1.94.0):** the regime state of one extraction is not perfectly stable, so the sweep extracts the newest Jordi digest (the one behind the login card) three times (the stored run plus two that are not stored) and keeps the majority state; a split (2 of 3, or three different states, where the more cautious state wins) forces confidence to `low` and the card shows "2 OF 3 RUNS"; a unanimous result shows "3 OF 3 RUNS". Never applied to the backfill or to `ft video-digest-extract` (about $0.06 extra per new video). `ft video-digest-vote --video-id ID [--runs 3]` does it by hand. **Backfill (SC-52 P3, v1.93.0):** `ops/video_digest/video_digest.py` gained a range mode (`--from/--to`, `--no-frames`, `--transcripts-only`, `--captions-only`, `--max-videos`, `--sleep`; metadata cache; stops and reports on a YouTube rate limit). A transcript-only package carries `meta.extract = false`: the daily sweep stores and indexes its transcript but never sends it to the LLM. `ft video-digest-extract --source jordi|cowen [--flagship-only] [--newest-first] [--from D] [--to D] [--max-videos N] [--max-cost USD] [--daily-cap USD] [--dry-run]` digests packages that have no digest, newest or oldest first, never twice, stops at the ceiling (a margin of one more video under it), and with `--daily-cap` lifts `llm_budget_daily_usd` for the run and always restores the previous value (also on Ctrl-C or SIGTERM); the monthly cap is never touched.
-  **Login regime proposal (SC-52 P1, v1.92.0, Jordi only):** `GET /api/regime/proposal` says whether to show a card; `POST /api/regime/proposal/{approve,set,dismiss}`. It shows when the newest Jordi digest (extraction v3) has a proposed state Fin has not approved, set, dismissed or superseded (a later manual set supersedes it), or when the Jordi regime is past the 14-day stale flag and the newest digest is unhandled. The card shows the narrative, the proposed state with confidence, the evidence passage ("closest passage" when snapped) with a timestamped link, the current state and age, FT's own macro suggestion (Spec 9p) beside it, a consequence preview from the live alert logic, and the catalysts. Buttons: Approve (the server applies the digest's own state), Set a different state, Dismiss until the next video, or x (hide for the session). Approval writes through the manual regime path (`regime_jordi*`, source `video-suggestion`, a `regime_history` row with source `manual` naming the digest, quote, match type, confidence and prior state). No LLM call at login; nothing automatic; no Cowen card; hidden in demo mode.
+  **Login regime proposal (SC-52 P1, v1.92.0, Jordi only):** `GET /api/regime/proposal` says whether to show a card; `POST /api/regime/proposal/{approve,set,dismiss}`. It shows when the newest Jordi digest (extraction v3) has a proposed state Fin has not approved, set, dismissed or superseded (a later manual set supersedes it), or when the Jordi regime is past the 14-day stale flag and the newest digest is unhandled. The card shows the narrative, the proposed state with confidence, the evidence passage ("closest passage" when snapped) with a timestamped link, the current state and age, FT's own macro suggestion (Spec 9p) beside it, a consequence preview from the live alert logic, and the catalysts. Buttons: Approve (the server applies the digest's own state), Set a different state, Dismiss until the next video, or x (hide for the session). Approval writes through the manual regime path (`regime_jordi*`, source `video-suggestion`, a `regime_history` row with source `manual` whose note and `inputs_json` name the digest, quote, match type, confidence and prior state). No LLM call at login; nothing automatic; no Cowen card; hidden in demo mode.
 ft video-links rebuild|review-queue [--out F]   FT-146: link commentator mentions/items to holdings and watchlist (no LLM); review-queue exports the unresolved names as CSV
 ft cash-backfill [--apply]   FT-142: fill the history cash column from eToro's end-of-day balances (read-only; dry run unless --apply)
 ft video-items-regate [--apply] [--list]   SC-69: re-run the gate over stored v5 items, no LLM; dry run unless --apply
@@ -347,12 +347,12 @@ Standalone Node 22 daemon at `/opt/ft-bot/`, system user `ft-bot`. Bearer-token 
 
 Daily SHADOW snapshots of free indicators; the locked composite, weights and bands are untouched. Package `internal/series`, migration 0079, seed list `internal/cryptoindicators/definitions/series_seed.json` (23 series: 5 FRED, 7 Coin Metrics BTC, 7 Yahoo, 4 derived). 
 
-- **Tables:** `series_def` (registry), `series_obs` (raw and derived, PK series+date, upsert on revision), `series_state` (last observation, last fetch, last error, `stale_after_days`), `shadow_snapshots` (latest value per enabled series per day, `score` NULL). Existing stores are not migrated.
+- **Tables:** `series_def` (registry), `series_obs` (raw and derived, PK series+date, upsert on revision), `series_state` (freshness, last error), `shadow_snapshots` (latest value per enabled series per day, `score` NULL).
 - **A series is a definition:** the seed syncs into `series_def` at boot (never deletes; a hand-inserted row is picked up). Derived series are JSON transforms (ratio, difference, product, yoy, change, rolling mean, expanding percentile, running sum), causal: the value at D never changes when later data arrives.
-- **Job 00:45 UTC**, switch `series_shadow_enabled` (ships off), 7-day overlap on incremental fetch, 500-row write batches. One failing series sets only its own `last_error`.
+- **Job 00:45 UTC**, switch `series_shadow_enabled` (ships off). One failing series sets only its own `last_error`.
 - **Freshness:** ok / stale / error / never in Diagnostics (`series[]`); Optional monitor checks, so **no Telegram alert**.
 - **Isolation:** nothing writes the crypto indicator, snapshot or composite tables; tests scan the code both ways (`isolation_test.go`).
-- **CLI:** `ft series-backfill`, `ft series-report` (§11). Not in this phase: tabs, charts, alerts, Risk v2, scoring.
+- **CLI:** `ft series-backfill`, `ft series-report` (§11). Not in this phase: tabs, charts, alerts, scoring.
 
 ## 9. Environment variables
 
@@ -441,13 +441,18 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.147.1 · 2026-12-06 · pass 166 · Spec housekeeping
+
+**Original paragraphs archived.** The eight paragraphs condensed in v1.147.0 are kept word for word in the archive (`changelog-08.md`); the login regime proposal's `inputs_json` mention is restored. No behaviour change. Supersedes v1.147.0.
+
 ### v1.147.0 · 2026-12-06 · pass 165 · ITC Phase 0
 
-**Shared series layer and shadow snapshots.** `internal/series` + migration 0079: `series_def`, `series_obs`, `series_state`, `shadow_snapshots`; FRED, Coin Metrics Community and Yahoo providers (health.Record, `provider_daily`, FRED 120/min); JSON derived-series engine (no look-ahead); 23 seed series; job 00:45 UTC, kill switch `series_shadow_enabled` (ships off); freshness in Diagnostics, no alert; `ft series-backfill`, `ft series-report`. Composite untouched. New §8a. Supersedes v1.146.0.
+**Shared series layer and shadow snapshots (§8a).** `internal/series`, migration 0079: `series_def`, `series_obs`, `series_state`, `shadow_snapshots`; FRED, Coin Metrics and Yahoo providers through `health.Record`; causal derived series; 23 seed series; 00:45 UTC job behind `series_shadow_enabled` (ships off); freshness in Diagnostics, no alert; `ft series-backfill`, `ft series-report`. Composite untouched. Supersedes v1.146.0.
 
 ### v1.146.0 · 2026-11-23 · pass 164 · Crypto-46 tracking step 1
 
 **Crypto-46 tracking, step 1.** New `crypto_tracking` (migration 0078): Fin's dated chart-read levels, verdict, trigger and stop for the 46 plus the 7 holdings outside it, source and date on every value. `ft crypto-tracking-import` (idempotent, `--dry-run`), `GET /api/crypto-tracking`, screener "Tracked (levels)" view with distances from the live price. No alerts, no LLM. Supersedes v1.145.3. Each level cell shows its read's date, marked stale past 14 days; a levels sheet's Method text rides on its rows' note.
+
 
 
 ### v1.145.3 · 2026-11-24 · pass 163 · FT-170
@@ -455,9 +460,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 **Monitor alerts held overnight.** Monitor Telegram alerts raised 22:00-10:00 UTC are held and sent as one message from 10:00 UTC. Stop-loss, price alerts, direct sends unchanged. No migration. Supersedes v1.145.2.
 
 
+
 ### v1.145.2 · 2026-11-24 · pass 162 · FT-165
 
 **04:00 job is the only writer for held coins.** Part B skips the six held coins and held stocks, and inserts only when no row exists (never overwrites). Backfill plan: 36 calls. Supersedes v1.145.1.
+
 
 
 ### v1.145.1 · 2026-11-24 · pass 161 · Jordi-46 Part B
@@ -465,9 +472,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 **Exempt daily-close call.** Above the soft stop the close may make ONE keyed `/coins/markets` call per UTC day; switch and key still apply. Supersedes v1.145.0.
 
 
+
 ### v1.145.0 · 2026-11-15 · pass 160 · Jordi-46 Part B
 
 **Visser 46 data, switch off.** 30-min `/coins/markets`, backfill, daily close, breadth; kill switch, 7,000 soft stop. Migration 0077. Supersedes v1.143.0.
+
 
 
 ### v1.144.0 · 2026-11-22 · pass 159 · SC-91
@@ -475,9 +484,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 **22v brain MCP tools.** Loopback `brain_*` tools; daily digest timer. Supersedes v1.143.0.
 
 
+
 ### v1.143.0 · 2026-11-15 · pass 158 · SC-90
 
 **Commentary chips and drawer.** Off until `video_links_chips` = on. Supersedes v1.142.0.
+
 
 
 ### v1.142.0 · 2026-11-15 · pass 157 · SC-89
@@ -485,13 +496,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 **Commentary API for watchlist/universe.** `/api/commentary`, off. Supersedes v1.141.0.
 
 
-### v1.141.0 · 2026-11-15 · pass 156 · SC-88
-
-**Second batch of approved aliases.** 13 alias lines. Supersedes v1.140.0.
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.147.0 -->
+<!-- END FT-master-spec v1.147.1 -->
