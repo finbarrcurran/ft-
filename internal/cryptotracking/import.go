@@ -218,6 +218,20 @@ func Parse(r io.Reader, userID int64, indexSymbols, holdingSymbols []string) (*P
 		if err != nil {
 			return nil, err
 		}
+		// The sheet's "Method" row says how the levels were read (data, swing rule, clustering); it rides on every row of this sheet.
+		method := ""
+		for _, row := range ls.rows {
+			if strings.EqualFold(ls.get(row, "Asset"), "method") {
+				var parts []string
+				for _, c := range row[1:] {
+					if c = strings.TrimSpace(c); c != "" {
+						parts = append(parts, c)
+					}
+				}
+				method = strings.Join(parts, " ")
+			}
+		}
+		firstRow := len(p.Rows)
 		for i, row := range ls.rows {
 			sym := strings.ToUpper(ls.get(row, "Asset"))
 			if sym == "" {
@@ -225,7 +239,9 @@ func Parse(r io.Reader, userID int64, indexSymbols, holdingSymbols []string) (*P
 			}
 			set := setOf(sym)
 			if set == "" {
-				if len(sym) > 8 || strings.Contains(sym, " ") || strings.EqualFold(sym, "method") {
+				if strings.EqualFold(sym, "method") {
+					p.Warnings = append(p.Warnings, fmt.Sprintf("sheet %q row %d: the \"Method\" note is attached to every row read from this sheet", name, i+2))
+				} else if len(sym) > 8 || strings.Contains(sym, " ") {
 					p.Warnings = append(p.Warnings, fmt.Sprintf("sheet %q row %d: %q is a note row, not a ticker, skipped", name, i+2, ls.get(row, "Asset")))
 				} else {
 					unmatched[sym] = true
@@ -245,6 +261,14 @@ func Parse(r io.Reader, userID int64, indexSymbols, holdingSymbols []string) (*P
 				t.EntryTrigger = "Add: daily close above " + fmtNum(*add)
 			}
 			p.Rows = append(p.Rows, t)
+		}
+		if method != "" {
+			for k := firstRow; k < len(p.Rows); k++ {
+				if p.Rows[k].Note != "" {
+					p.Rows[k].Note += " · "
+				}
+				p.Rows[k].Note += "Method: " + method
+			}
 		}
 	}
 	// The History sheet repeats the 1 Nov levels against later prices; it carries no new level, so it is not imported.

@@ -426,7 +426,7 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 ### v1.146.0 · 2026-11-23 · pass 164 · Crypto-46 tracking step 1
 
-**Crypto-46 tracking, step 1.** New `crypto_tracking` (migration 0078): Fin's dated chart-read levels, verdict, trigger and stop for the 46 plus the 7 holdings outside it, source and date on every value. `ft crypto-tracking-import` (idempotent, `--dry-run`), `GET /api/crypto-tracking`, screener "Tracked (levels)" view with distances from the live price. No alerts, no LLM. Supersedes v1.145.0.
+**Crypto-46 tracking, step 1.** New `crypto_tracking` (migration 0078): Fin's dated chart-read levels, verdict, trigger and stop for the 46 plus the 7 holdings outside it, source and date on every value. `ft crypto-tracking-import` (idempotent, `--dry-run`), `GET /api/crypto-tracking`, screener "Tracked (levels)" view with distances from the live price. No alerts, no LLM. Supersedes v1.145.3. Each level cell shows its read's date, marked stale past 14 days; a levels sheet's Method text rides on its rows' note.
 
 ### v1.145.3 · 2026-11-24 · pass 163 · FT-170
 

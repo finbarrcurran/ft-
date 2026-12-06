@@ -5751,3 +5751,7 @@ a.score-badge { display: inline-block; }
 /* Demo mode: the file exports serve real holdings, so the server refuses them (403) and the buttons are hidden. */
 body.demo-active #export,
 body.demo-active a[href^="/api/export.csv"] { display: none !important; }
+
+/* Crypto-46 tracking: the as-of date under each dated level cell; "stale" past 14 days. */
+.trk-asof { display: block; font-size: 0.7rem; color: rgb(var(--color-dim)); font-weight: 400; }
+.trk-asof.stale { font-weight: 600; font-style: italic; }

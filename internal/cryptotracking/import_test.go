@@ -71,6 +71,9 @@ func TestParseRegisterAndLevels(t *testing.T) {
 			if *r.Support2 != 62340 || r.Support3 != nil || *r.StopPrice != 62000 || r.EntryTrigger != "Add: daily close above 75000" || r.DCAZone1 != "67,500-69,300" {
 				t.Errorf("BTC levels row = %+v", r)
 			}
+			if r.Note != "lost the range · Method: text about how levels were read" {
+				t.Errorf("BTC levels note = %q (its own note, then the sheet's Method text)", r.Note)
+			}
 		}
 	}
 	// the sheet's holdings column is cross-checked, never imported
@@ -78,6 +81,6 @@ func TestParseRegisterAndLevels(t *testing.T) {
 		t.Errorf("cross-check: notInFT %v notOnSheet %v", p.NotInFT, p.NotOnSheet)
 	}
 	if len(p.Warnings) != 1 {
-		t.Errorf("warnings = %v (the Method row should be skipped with one warning)", p.Warnings)
+		t.Errorf("warnings = %v (the Method row is reported once, as attached to the sheet's rows)", p.Warnings)
 	}
 }

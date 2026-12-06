@@ -7092,6 +7092,17 @@ function fmtLevel(p) {
   if (p >= 1) return String(Math.round(p * 100) / 100);
   return String(Number(p.toPrecision(3)));
 }
+// "13 Nov" under a level cell, plus "stale" when the read is more than 14 days old (the level is dated, not live).
+const TRK_STALE_DAYS = 14;
+function trkAsOf(asOf) {
+  if (!asOf) return '';
+  const d = new Date(asOf + 'T00:00:00Z');
+  if (isNaN(d)) return '';
+  const age = Math.floor((Date.now() - d.getTime()) / 86400000);
+  const stale = age > TRK_STALE_DAYS;
+  const label = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  return `<span class="trk-asof${stale ? ' stale' : ''}" title="${stale ? `read is ${age} days old` : `read is ${Math.max(age, 0)} days old`}">${label}${stale ? ' · stale' : ''}</span>`;
+}
 function trackingCells(r) {
   const t = r.tracking;
   const dash = '<span class="dim">—</span>';
@@ -7104,12 +7115,12 @@ function trackingCells(r) {
   const trig = [tg ? tg.text : '', st && st.text ? 'Stop: ' + st.text : ''].filter(Boolean).join(' · ');
   const trigTitle = [tg ? `trigger: ${tg.source}` : '', st ? `stop: ${st.source}` : ''].filter(Boolean).join(' | ');
   const flag = t.flags ? ` <span class="screener-tag" title="${escapeHTML(t.flags)}">${escapeHTML(t.flags.replace(/_/g, ' '))}</span>` : '';
-  return `<td class="num" title="${escapeHTML(lvTitle)}">${sup}</td>
-        <td class="num" title="${escapeHTML(lvTitle)}">${res}</td>
-        <td title="${escapeHTML(vTitle)}">${vd ? escapeHTML(vd.verdict) : dash}${flag}</td>
+  return `<td class="num" title="${escapeHTML(lvTitle)}">${sup}${lv ? trkAsOf(lv.asOf) : ''}</td>
+        <td class="num" title="${escapeHTML(lvTitle)}">${res}${lv ? trkAsOf(lv.asOf) : ''}</td>
+        <td title="${escapeHTML(vTitle)}">${vd ? escapeHTML(vd.verdict) : dash}${flag}${vd ? trkAsOf(vd.asOf) : ''}</td>
         ${pctCell(r.trkToSupport)}
         ${pctCell(r.trkToStop)}
-        <td class="dim" title="${escapeHTML(trigTitle)}" style="min-width:19rem; white-space:normal; font-size:0.8rem">${trig ? escapeHTML(trig) : dash}</td>`;
+        <td class="dim" title="${escapeHTML(trigTitle)}" style="min-width:19rem; white-space:normal; font-size:0.8rem">${trig ? escapeHTML(trig) : dash}${tg ? trkAsOf(tg.asOf) : (st ? trkAsOf(st.asOf) : '')}</td>`;
 }
 
 async function renderCryptoScreener() {
