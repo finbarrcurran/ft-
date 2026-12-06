@@ -18,6 +18,7 @@ import (
 	"strings"
 
 	"ft/internal/cryptoscreener"
+	"ft/internal/store"
 )
 
 // cryptoScreenerRow is the API shape — the service Row plus the per-user
@@ -26,6 +27,8 @@ type cryptoScreenerRow struct {
 	cryptoscreener.Row
 	Held        bool `json:"held"`
 	OnWatchlist bool `json:"onWatchlist"`
+	// Crypto-46 tracking step 1: Fin's dated chart-read levels with distances from this row's live price (not in demo mode).
+	Tracking *trackingOnRow `json:"tracking,omitempty"`
 }
 
 func (s *Server) handleCryptoScreener(w http.ResponseWriter, r *http.Request) {
@@ -65,6 +68,11 @@ func (s *Server) handleCryptoScreener(w http.ResponseWriter, r *http.Request) {
 	}
 
 	out, catSet := overlayCryptoRows(rows, held, onWatch)
+	if !demo {
+		if reads, err := s.store.ListCryptoTracking(r.Context(), userID); err == nil && len(reads) > 0 {
+			attachTracking(out, store.BuildTrackingViews(reads), extraSymbols(held, rows))
+		}
+	}
 
 	categories := make([]string, 0, len(catSet))
 	for c := range catSet {
@@ -123,4 +131,21 @@ func overlayCryptoRows(rows []cryptoscreener.Row, held, onWatch map[string]bool)
 		out = append(out, cryptoScreenerRow{Row: row, Held: held[row.Symbol], OnWatchlist: onWatch[row.Symbol]})
 	}
 	return out, catSet
+}
+
+// extraSymbols = held crypto symbols that are not Visser-46 rows in this snapshot (the "extra" tracked set).
+func extraSymbols(held map[string]bool, rows []cryptoscreener.Row) map[string]bool {
+	v46 := map[string]bool{}
+	for _, r := range rows {
+		if r.Visser46 {
+			v46[r.Symbol] = true
+		}
+	}
+	out := map[string]bool{}
+	for sym := range held {
+		if !v46[sym] {
+			out[sym] = true
+		}
+	}
+	return out
 }

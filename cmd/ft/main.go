@@ -133,6 +133,8 @@ func main() {
 		runSnapshot(os.Args[2:])
 	case "etoro-import":
 		runEtoroImport(os.Args[2:])
+	case "crypto-tracking-import":
+		runCryptoTrackingImport(os.Args[2:])
 	case "video-digest-vote":
 		runVideoDigestVote(os.Args[2:])
 	case "video-digest-frames":
@@ -358,6 +360,7 @@ USAGE
   ft snapshot [--now] [--dry-run] [--week-start YYYY-MM-DD]   SC-46 weekly FT snapshot: build, compare with earlier weeks, save, write the Drive file
   ft llm-alert-test                            send one TEST budget alert through Telegram (delivery check, no spend)
   ft etoro-import [--user-id N] [--dry-run] FILE.xlsx...   import eToro statements (merged by Position ID; SC-50)
+  ft crypto-tracking-import [--user-id N] [--dry-run] FILE.xlsx   import Fin's Crypto Register levels into crypto_tracking (idempotent; no LLM, no alerts)
   ft help                  print this usage
 
 ENVIRONMENT
