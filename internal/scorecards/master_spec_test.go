@@ -17,8 +17,25 @@ func TestMasterSpecStructure(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := string(b)
-	if n := len([]rune(s)); n > 90000 {
-		t.Errorf("working spec is %d characters (max 90,000): move history to docs/spec-archive/", n)
+	// The Drive mirror carries the spec as two documents cut at the PART 2 marker (before section 5): part 1 is
+	// sections 1-4 plus 13, part 2 is sections 5-12 (see tools/spec_archive.py compose_parts). Each part must be
+	// readable in one Drive read.
+	const partMark = "\n<!-- PART 2 -->\n"
+	if strings.Count(s, partMark) != 1 {
+		t.Fatal("the `<!-- PART 2 -->` marker must appear exactly once, on its own line")
+	}
+	mi, s4, s5, s13 := strings.Index(s, partMark), strings.Index(s, "\n## 4."), strings.Index(s, "\n## 5."), strings.Index(s, "\n## 13.")
+	if !(s4 > 0 && s4 < mi && mi < s5 && s5 < s13) {
+		t.Fatal("the `<!-- PART 2 -->` marker must sit between section 4 and section 5")
+	}
+	trimmed := strings.TrimRight(s, "\n")
+	cut := strings.LastIndex(trimmed, "\n") + 1
+	part1 := s[:mi+1] + strings.TrimRight(s[s13+1:cut], "\n") + "\n\n<!-- END FT-master-spec-part-1 -->\n"
+	part2 := strings.TrimRight(s[mi+1:s13+1], "\n") + "\n\n" + trimmed[cut:] + "\n"
+	for n, part := range []string{part1, part2} {
+		if c := len([]rune(part)); c > 90000 {
+			t.Errorf("working spec part %d is %d characters (max 90,000): move history to docs/spec-archive/", n+1, c)
+		}
 	}
 
 	lines := strings.Split(strings.TrimRight(s, "\n"), "\n")

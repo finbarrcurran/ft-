@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.147.1 · 2026-12-06** — latest change: Original paragraphs archived (§13).
+> **Current version: v1.148.0 · 2026-12-07** — latest change: The spec mirrors to Drive as two parts (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.147.1 2026-12-06 -->
+<!-- reference_reviewed: v1.148.0 2026-12-07 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -178,7 +178,7 @@ Latest migration `0078_crypto_tracking.sql`.
 
 | Job | Schedule | What |
 |-----|----------|------|
-| `ft-bridge-spec.timer` | every 10 min | SC-45: exports the working spec (live DB row) and the archive (`docs/spec-archive/`) to Google Drive (`FT-Bridge/spec`, `FT-Bridge/spec/archive`) when either changes. Source and installer in `ops/bridge/` (`sudo ops/bridge/install.sh`) |
+| `ft-bridge-spec.timer` | every 10 min | SC-45: exports the working spec (live DB row) and the archive (`docs/spec-archive/`) to Google Drive (`FT-Bridge/spec`, `FT-Bridge/spec/archive`) when either changes (spec as two documents, §7; `ft-bridge-spec [--force] [--dry-run]`, dry run uploads nothing). Source and installer in `ops/bridge/` (`sudo ops/bridge/install.sh`) |
 | `ft-bridge-snapshot.timer` | every 10 min | SC-46: pushes `/var/lib/ft/data/bridge/snapshot/ft-snapshot.md` to `FT-Bridge/reports/ft-snapshot.md` (same Drive file, replaced in place through `ft_bridge_push.sh`) only when it changed and only if it ends with its `<!-- END ft-snapshot vN -->` marker; touches `snapshot.ok` (monitor `drive_snapshot`, 2 h) |
 | `ft-bridge-library.timer` | every 10 min | SC-47: mirrors the research library to Google Drive `FT-Bridge/library/` (one-way, Claude reads only): `specs/` (repo `ft_specs/`), `handovers/`, `theses/<adapter>/` (per-ticker locked stock theses, added v1.79.1), `scoring/` (stock + crypto logs, methodology registry, and the GENERATED `scoring_log_live` / `crypto_scoring_log_live` tallies built from `theses_index` / `crypto_theses`), `crypto/` (log, `adapters/`, `theses/`) and `FT-library-INDEX` (per-file last-updated + source commit + repo HEAD). Uploads only documents whose content changed (so a thesis lock/upload or a DB change shows within 10 min); `flock` prevents overlap. Source `ops/bridge/ft-bridge-library`; both bridge exporters touch `/var/lib/ft/data/bridge/{spec,library}.ok` on success, which the connectivity monitor watches (stale > 2 h → Telegram) |
 | `video-digest.timer` | daily 05:25 Europe/Dublin | SC-43 P0: fetches new Jordi/Cowen videos into `/var/lib/video_digest` |
@@ -190,6 +190,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | Farside ETF-flow fetch (cron, user `curran`) | 00:25 daily | Playwright scraper → `/var/lib/ft/data/farside/etf-flow.json` (the Crypto Indicators ETF-flow chart reads it; the card falls back to a live fetch when it is older than 36 h). **Working again since 2026-10-11.** Logs to `~curran/logs/ft-farside-fetch.log`. Scripts, cron entries and installer in `ops/scrapers/` |
 | FT Telegram bot | see §6 | Proactive alert crons |
 
+<!-- PART 2 -->
 ## 5. Endpoints — by area
 
 Cookie auth unless marked **T** (cookie or bearer token). About 190 routes; grouped, not exhaustive per verb.
@@ -309,7 +310,7 @@ Standalone Node 22 daemon at `/opt/ft-bot/`, system user `ft-bot`. Bearer-token 
 - **Methodology-notes registry is the canonical note list** — the numbered notes live in `cross_sector_research/theses/_methodology_notes_registry.md`, version-stamped, and integrity-checked by `tools/check_registry.sh`. Cite a note ONLY by its exact registry number + name; a `candidate` note is never citable as established. After editing the registry, bump its `REGISTRY v<N>` stamp or `check_registry.sh` fails.
 - **Registry + doctrine drop-ins are re-exported on change** (set 2026-06-10) so the ai-side reads the fresh, stamped copy.
 - **Master Spec is bumped on every completed section or spec** (set 2026-05-19). Versioning: patch for polish batches, minor for new specs/features, major for breaking architecture. **Each bump (rule changed 2026-10-10, v1.77.0):** (a) run `tools/spec_archive.py bump --version X.Y.Z --full FULL.md --short SHORT.md` — it appends the *full* entry (one `> **Overhaul:** …` line, no length limit) to the archive, puts the *short* entry (≤800 characters: what and why in two sentences, behaviour change yes/no, migrations/endpoints, binding rulings, `Supersedes vX`) at the top of §13, drops the oldest beyond ten, and refreshes the current-version line, the END marker and `docs/spec-archive/INDEX.md`; (b) **the affected parts of sections 1–12 are updated in the same commit** and the `reference_reviewed` marker is set to the new version (a bump that only adds an entry leaves the reference stale — how these sections drifted from v1.5x to v1.75); (c) `tools/spec_archive.py check` and `go test ./internal/scorecards/` must pass; (d) the commit includes the spec and the archive; (e) the live DB row is updated after deploy. Anything that must stay true goes in sections 1–12, not in a change entry. Archive text is **never edited** — a correction is a new entry.
-- **The spec is mirrored to Google Drive** (`FT-Bridge/spec`, SC-45): `FT-master-spec` is the whole working spec from the live DB row ending with `<!-- END FT-master-spec vX.Y.Z -->` so a reader can tell it got everything (the Drive copy adds one tail line after it) — `FT-spec-current` is the index and freshness page, and `spec/archive/` carries the archive. Claude's Drive read stops near 100,000 characters, so no file may be larger than that. The mirror marks the reference STALE when `reference_reviewed` is behind the spec version or the live schema is ahead of §3.
+- **The spec is mirrored to Google Drive** (`FT-Bridge/spec`, SC-45): the working spec (live DB row) is mirrored as TWO documents, cut at the `<!-- PART 2 -->` marker before §5 (v1.148.0): `FT-master-spec` is part 1 (header, §1–4, §13), ending `<!-- END FT-master-spec-part-1 vX.Y.Z -->`; `FT-master-spec-part-2` is §5–12, ending `<!-- END FT-master-spec vX.Y.Z -->` (the Drive copy adds one tail line after each). A row without the marker is mirrored as one document. `spec_archive.py check` and `go test ./internal/scorecards/` hold each part to 90,000 characters, and the marker must appear once, between §4 and §5. `FT-spec-current` is the index and freshness page, and `spec/archive/` carries the archive. Claude's Drive read stops near 100,000 characters, so no file may be larger than that (the 90,000 limit now applies per part, not to the whole spec). The mirror marks the reference STALE when `reference_reviewed` is behind the spec version or the live schema is ahead of §3.
 
 ## 8. Provider chain
 
@@ -441,17 +442,24 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.148.0 · 2026-12-07 · pass 167 · Spec split
+
+**The spec mirrors to Drive as two parts.** A `<!-- PART 2 -->` marker before §5 cuts it: `FT-master-spec` = header, §1–4, §13 (ends `END FT-master-spec-part-1`); `FT-master-spec-part-2` = §5–12 (ends the existing END marker). 90,000-character check per part. No behaviour change, no migration. Supersedes v1.147.1.
+
 ### v1.147.1 · 2026-12-06 · pass 166 · Spec housekeeping
 
 **Original paragraphs archived.** The eight paragraphs condensed in v1.147.0 are kept word for word in the archive (`changelog-08.md`); the login regime proposal's `inputs_json` mention is restored. No behaviour change. Supersedes v1.147.0.
+
 
 ### v1.147.0 · 2026-12-06 · pass 165 · ITC Phase 0
 
 **Shared series layer and shadow snapshots (§8a).** `internal/series`, migration 0079: `series_def`, `series_obs`, `series_state`, `shadow_snapshots`; FRED, Coin Metrics and Yahoo providers through `health.Record`; causal derived series; 23 seed series; 00:45 UTC job behind `series_shadow_enabled` (ships off); freshness in Diagnostics, no alert; `ft series-backfill`, `ft series-report`. Composite untouched. Supersedes v1.146.0.
 
+
 ### v1.146.0 · 2026-11-23 · pass 164 · Crypto-46 tracking step 1
 
 **Crypto-46 tracking, step 1.** New `crypto_tracking` (migration 0078): Fin's dated chart-read levels, verdict, trigger and stop for the 46 plus the 7 holdings outside it, source and date on every value. `ft crypto-tracking-import` (idempotent, `--dry-run`), `GET /api/crypto-tracking`, screener "Tracked (levels)" view with distances from the live price. No alerts, no LLM. Supersedes v1.145.3. Each level cell shows its read's date, marked stale past 14 days; a levels sheet's Method text rides on its rows' note.
+
 
 
 
@@ -461,9 +469,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.145.2 · 2026-11-24 · pass 162 · FT-165
 
 **04:00 job is the only writer for held coins.** Part B skips the six held coins and held stocks, and inserts only when no row exists (never overwrites). Backfill plan: 36 calls. Supersedes v1.145.1.
+
 
 
 
@@ -473,9 +483,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.145.0 · 2026-11-15 · pass 160 · Jordi-46 Part B
 
 **Visser 46 data, switch off.** 30-min `/coins/markets`, backfill, daily close, breadth; kill switch, 7,000 soft stop. Migration 0077. Supersedes v1.143.0.
+
 
 
 
@@ -485,15 +497,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.143.0 · 2026-11-15 · pass 158 · SC-90
 
 **Commentary chips and drawer.** Off until `video_links_chips` = on. Supersedes v1.142.0.
 
-
-
-### v1.142.0 · 2026-11-15 · pass 157 · SC-89
-
-**Commentary API for watchlist/universe.** `/api/commentary`, off. Supersedes v1.141.0.
 
 
 
@@ -501,4 +509,4 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.147.1 -->
+<!-- END FT-master-spec v1.148.0 -->
