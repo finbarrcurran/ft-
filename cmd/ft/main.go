@@ -62,7 +62,7 @@ import (
 // FT_ALLOW_NEW_DB=1 overrides for any other command.
 func requireExistingDB(cmd string) {
 	switch cmd {
-	case "serve", "seed", "help", "-h", "--help":
+	case "serve", "seed", "help", "-h", "--help", "mstr-watch-report": // mstr-watch-report reads filings only, no DB
 		return
 	}
 	if os.Getenv("FT_ALLOW_NEW_DB") == "1" {
@@ -140,6 +140,8 @@ func main() {
 		runEtoroImport(os.Args[2:])
 	case "crypto-tracking-import":
 		runCryptoTrackingImport(os.Args[2:])
+	case "mstr-watch-report":
+		runMstrWatch(os.Args[2:])
 	case "video-digest-vote":
 		runVideoDigestVote(os.Args[2:])
 	case "video-digest-frames":

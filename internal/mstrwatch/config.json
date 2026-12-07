@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "note": "Edit thresholds, group and description here; no code change needed. Proposals from FT_Build_Handover_MSTR_Watch_Thresholds_Phase4_2026-12-07 section 3, pending Fin's confirmation. Bands are evaluated top to bottom; the first that matches wins; the last band has no test.",
+  "rollup": {
+    "gate_red": "review now",
+    "two_or_more_ambers": "review this week",
+    "action_on_red": ""
+  },
+  "metrics": [
+    {"id": 1, "key": "reserve_coverage_months", "name": "USD reserve coverage, months", "group": "gate", "unit": "months",
+     "bands": [{"status": "green", "op": ">=", "value": 24}, {"status": "amber", "op": ">=", "value": 12}, {"status": "red"}],
+     "rule_text": "green >= 24; amber 12 to 24; red < 12",
+     "description": "How long Strategy can keep paying the dividends on its preferred shares and the interest on its debt out of its cash pile alone, without raising new money or selling any Bitcoin. More months means more breathing room."},
+    {"id": 2, "key": "strc_vs_par", "name": "STRC price vs $100 par", "group": "stress", "unit": "usd",
+     "bands": [{"status": "green", "op": ">=", "value": 98}, {"status": "amber", "op": ">=", "value": 92}, {"status": "red"}],
+     "rule_text": "green >= $98; amber $92 to 98; red < $92",
+     "description": "STRC is a Strategy preferred share designed to trade near $100. Near $100 means investors are happy to lend to Strategy at the stated rate. Well below $100 means they want more reward for the risk, and raising new money this way gets harder."},
+    {"id": 3, "key": "mnav_ev", "name": "mNAV, enterprise-value basis (old definition)", "group": "stress", "unit": "x",
+     "bands": [{"status": "green", "op": ">", "value": 1.2}, {"status": "amber", "op": ">=", "value": 1.0}, {"status": "red"}],
+     "rule_text": "green > 1.2x; amber 1.0 to 1.2x; red < 1.0x",
+     "description": "Compares what the market values the whole company at with the value of the Bitcoin it holds. Above 1x you are paying a premium over the Bitcoin. Around 1x you are paying about the Bitcoin's value. Below 1x you are paying less than the Bitcoin is worth. Strategy's plan to grow Bitcoin per share by selling new shares works best when this is clearly above 1x."},
+    {"id": 4, "key": "btc_over_senior", "name": "BTC value / senior stack", "group": "gate", "unit": "x",
+     "bands": [{"status": "green", "op": ">=", "value": 2.0}, {"status": "amber", "op": ">=", "value": 1.5}, {"status": "red"}],
+     "rule_text": "green >= 2.0x; amber 1.5 to 2.0x; red < 1.5x",
+     "description": "How many times over the Bitcoin held would cover everything owed to lenders and preferred shareholders, who are paid before ordinary shareholders. At 2x, Bitcoin could halve before they were no longer covered."},
+    {"id": 5, "key": "btc_sold_90d_pct", "name": "BTC sold, rolling 90 days, % of holdings", "group": "gate", "unit": "pct",
+     "bands": [{"status": "green", "op": "<=", "value": 0}, {"status": "amber", "op": "<=", "value": 0.5}, {"status": "red"}],
+     "rule_text": "green 0; amber > 0 to 0.5%; red > 0.5%",
+     "description": "Strategy's whole story is that it buys and holds. Any selling, especially to pay dividends, suggests pressure on the cash pile. Shown as a share of all the Bitcoin held, over the last 90 days."},
+    {"id": 6, "key": "dividend_events", "name": "Preferred dividend events", "group": "gate", "unit": "event",
+     "bands": [],
+     "rule_text": "green none; amber rate raised; red skipped, deferred or cut",
+     "description": "Whether a preferred dividend has been skipped, delayed or cut, or whether Strategy has had to raise the rate it pays. A skipped dividend is the clearest sign of trouble. A raised rate means it is paying more to keep investors.",
+     "rate_raise_window_days": 90},
+    {"id": 7, "key": "reserve_change_wow_pct", "name": "USD reserve change, week on week, excluding scheduled dividends", "group": "gate", "unit": "pct",
+     "bands": [{"status": "green", "op": ">", "value": -10}, {"status": "amber", "op": ">=", "value": -20}, {"status": "red"}],
+     "rule_text": "green > -10%; amber -10% to -20%; red < -20%",
+     "description": "How much the cash pile moved in a week, apart from the scheduled dividends. A sharp fall means cash is being used for something else, such as buying back STRC."},
+    {"id": 8, "key": "weeks_since_issuance", "name": "Weeks since last MSTR or preferred issuance", "group": "stress", "unit": "weeks",
+     "bands": [{"status": "green", "op": "<=", "value": 4}, {"status": "amber", "op": "<=", "value": 8}, {"status": "red"}],
+     "rule_text": "green <= 4; amber 5 to 8; red > 8",
+     "description": "How recently Strategy raised new money by selling shares or preferred shares. Long gaps can mean the market isn't willing to buy at prices Strategy will accept."}
+  ],
+  "info": [
+    {"key": "btc_spot_vs_cost", "name": "BTC spot vs average cost basis", "description": "Strategy's average buying price. Below it the holdings show a paper loss. It does not force any selling by itself."},
+    {"key": "breakeven_btc_price", "name": "Break-even BTC price on the senior stack", "description": "The Bitcoin price at which the Bitcoin held would only just cover debt and preferred shares. Below it, ordinary shareholders have nothing left on this measure."},
+    {"key": "mnav_other_bases", "name": "mNAV on market-cap basis and new Net-BTC basis", "description": "Other ways of measuring the same premium or discount. They differ because they count debt, preferred shares and share numbers differently."},
+    {"key": "cebe_sats_per_share", "name": "CEBE sats per share", "description": "Bitcoin left for ordinary shareholders, per share, after setting aside enough to cover debt and preferred shares. A sat is one hundred-millionth of a Bitcoin."},
+    {"key": "btc_held", "name": "BTC held", "description": "Total Bitcoin held."}
+  ]
+}

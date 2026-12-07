@@ -1,0 +1,22 @@
+{
+  "note": "Hand-extracted from the 10-Q for the quarter ended 2026-09-30 (filed 2026-11-02). Weekly 8-K flows are rolled forward from anchor_date. Every value carries its source.",
+  "anchor_date": "2026-10-25",
+  "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000105044626000060/mstr-20260930.htm",
+  "source_filed": "2026-11-02",
+  "basic_shares": 422354607,
+  "basic_shares_note": "10-Q cover: 402,714,357 class A + 19,640,250 class B as of 2026-10-25",
+  "debt_principal_usd_m": 6713.75,
+  "debt_note": "10-Q Q3 2026 note 6, convertible senior notes principal at 2026-09-30",
+  "debt_annual_interest_usd_m": 34.6,
+  "debt_interest_note": "principal x coupon: 2028 $1,010M 0.625%; 2030A $800M 0.625%; 2031 $603.75M 0.875%; 2032 $800M 2.25%; 2029 and 2030B are 0%",
+  "secured_debt_annual_interest_usd_m": 4.0,
+  "secured_debt_note": "Phase 3 pack section 1 (about $4M; 10-Q cash interest line not found)",
+  "preferred": {
+    "STRF": {"notional_usd_m": 1283.969, "rate_pct": 10.0},
+    "STRC": {"notional_usd_m": 8390.0, "rate_pct": 12.0, "note": "10-Q: about 83.9 million shares, $8.39 billion at 2026-10-25 after repurchases executed but unsettled"},
+    "STRK": {"notional_usd_m": 1402.074, "rate_pct": 8.0},
+    "STRD": {"notional_usd_m": 1402.422, "rate_pct": 10.0}
+  },
+  "stre_eur_m": 775.0,
+  "stre_rate_pct": 10.0
+}
