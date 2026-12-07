@@ -199,7 +199,12 @@ func (f *secFetcher) fetch(ctx context.Context, dir string) (added int, err erro
 		}
 		// In US holiday weeks the 8-K is a cover note and the tables are in
 		// Exhibit 99.1, so append it to the cached filing.
-		ex := coverExhibit(doc)
+		ex, cover := coverExhibit(doc)
+		if cover && ex == "" { // some covers do not link the exhibit
+			if ex, err = f.listedExhibit(ctx, folder); err != nil {
+				return added, err
+			}
+		}
 		if ex != "" {
 			body, err := f.get(ctx, folder+ex)
 			if err != nil {
@@ -221,24 +226,49 @@ func (f *secFetcher) fetch(ctx context.Context, dir string) (added int, err erro
 const exhibitMarker = "<!-- ft: exhibit 99.1 appended -->"
 
 var (
-	coverRe   = regexp.MustCompile(`press release announcing (?:updates with respect to its at-the-market|certain capital markets and capital management updates)`)
-	exhibitRe = regexp.MustCompile(`(?i)href="([A-Za-z0-9_.-]*ex[_-]?99[_.-]?1[A-Za-z0-9_-]*\.htm)"`)
+	coverRe       = regexp.MustCompile(`press release announcing (?:updates with respect to its at-the-market|certain capital markets and capital management updates)`)
+	exhibitNameRe = regexp.MustCompile(`(?i)^[A-Za-z0-9_.-]*ex[_-]?99[_.-]?1[A-Za-z0-9_-]*\.htm$`)
+	exhibitRe     = regexp.MustCompile(`(?i)href="([A-Za-z0-9_.-]*ex[_-]?99[_.-]?1[A-Za-z0-9_-]*\.htm)"`)
 )
 
-// coverExhibit returns the Exhibit 99.1 file name when doc is a weekly cover
-// note whose figures have not been appended yet, else "".
-func coverExhibit(doc []byte) string {
+// coverExhibit reports whether doc is a weekly cover note whose figures have
+// not been appended yet, and the Exhibit 99.1 file name if the note links it.
+func coverExhibit(doc []byte) (name string, cover bool) {
 	if bytes.Contains(doc, []byte(exhibitMarker)) {
-		return ""
+		return "", false
 	}
 	text := HTMLToText(doc)
 	if strings.Contains(text, "During Period") || !coverRe.MatchString(text) {
-		return ""
+		return "", false
 	}
 	if m := exhibitRe.FindSubmatch(doc); m != nil {
-		return string(m[1])
+		name = string(m[1])
 	}
-	return ""
+	return name, true
+}
+
+// listedExhibit finds Exhibit 99.1 in the filing's folder listing.
+func (f *secFetcher) listedExhibit(ctx context.Context, folder string) (string, error) {
+	b, err := f.get(ctx, folder+"index.json")
+	if err != nil {
+		return "", err
+	}
+	var idx struct {
+		Directory struct {
+			Item []struct {
+				Name string `json:"name"`
+			} `json:"item"`
+		} `json:"directory"`
+	}
+	if err := json.Unmarshal(b, &idx); err != nil {
+		return "", fmt.Errorf("SEC folder listing: %w", err)
+	}
+	for _, it := range idx.Directory.Item {
+		if exhibitNameRe.MatchString(it.Name) {
+			return it.Name, nil
+		}
+	}
+	return "", nil
 }
 
 // writeAtomic writes to a temp file in the same directory and renames it, so a

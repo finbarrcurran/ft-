@@ -137,6 +137,13 @@ const holidayExhibit = `<p>ATM Update On October 12, 2026, Strategy announced an
 const holidayCover = `<html><p>Item 8.01 Other Events. On October 12, 2026, Strategy Inc issued a press release announcing certain capital markets and capital management updates. A copy is filed as <a href="mstr-ex99_1.htm">Exhibit 99.1</a>.</p></html>`
 
 func TestHolidayWeekExhibitIsFetchedOnce(t *testing.T) {
+	t.Run("linked", func(t *testing.T) { holidayWeek(t, holidayCover) })
+	t.Run("not linked", func(t *testing.T) {
+		holidayWeek(t, strings.Replace(holidayCover, ` href="mstr-ex99_1.htm"`, "", 1))
+	})
+}
+
+func holidayWeek(t *testing.T, cover string) {
 	var exhibits int32
 	f := testFetcher(t, func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -145,8 +152,10 @@ func TestHolidayWeekExhibitIsFetchedOnce(t *testing.T) {
 		case strings.HasSuffix(r.URL.Path, "mstr-ex99_1.htm"):
 			atomic.AddInt32(&exhibits, 1)
 			w.Write([]byte(holidayExhibit))
+		case strings.HasSuffix(r.URL.Path, "index.json"):
+			w.Write([]byte(`{"directory":{"item":[{"name":"cover.htm"},{"name":"mstr-ex99_1.htm"}]}}`))
 		default:
-			w.Write([]byte(holidayCover))
+			w.Write([]byte(cover))
 		}
 	})
 	dir := t.TempDir()
