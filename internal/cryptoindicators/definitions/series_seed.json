@@ -12,7 +12,7 @@
       "note": "FRED WM2NS; already used by the macro regime table",
       "class": "A",
       "enabled": true,
-      "stale_after_days": 14
+      "stale_after_days": 50
     },
     {
       "id": "fred_fedfunds",
