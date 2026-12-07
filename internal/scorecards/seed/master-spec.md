@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.156.0 · 2026-12-07** — latest change: Growth & Labor sub-tab (§13).
+> **Current version: v1.157.0 · 2026-12-07** — latest change: Crypto Indicators gets sub-tabs (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.156.0 2026-12-07 -->
+<!-- reference_reviewed: v1.157.0 2026-12-07 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -35,7 +35,7 @@ Nineteen tabs, in nav order:
 | 1 | Summary | 2, SC-22 | KPIs, donuts, stale-score / stale-thesis banners, regime pills, market pill, demo-mode toggle, AI Nexus summary card |
 | 2 | Stocks & ETFs | 3, 9c, 12, SC-35, SC-42, SC-44 | Holdings table with alerts, proposed SL/TP, eToro's own SL/TP shown as a second line (`⚠ no eToro SL` when none), 12m vol, score, sector-flow pill, HOLD/TRADE class. **"eToro changes need your approval" panel** at the top (SC-44). Toolbar: Add stock, Reconcile with eToro statement (manual fallback), Download CSV |
 | 3 | Crypto | 3, 9c, 12, SC-29 | Crypto holdings by wallet with classification (Core/Alt), current location, 12m vol, score; XLSX export |
-| 4 | Crypto Indicators | 9e, SC-20 | BTC-primary regime layer — Cowen 4-phase, Pal macro, ETF flows, F&G, stablecoin supply; indicator explainers |
+| 4 | Crypto Indicators | 9e, SC-20, ITC 1D | BTC-primary regime layer — Cowen 4-phase, Pal macro, ETF flows, F&G, stablecoin supply; indicator explainers. Sub-tabs (remembered per browser): **Composite** (this page, unchanged), **Price & Risk** and **On-chain** (shadow series from the shared series layer: price with 200-day average and drawdown, MVRV and MVRV Z-score, NUPL, Puell, market and realized cap; active addresses, transactions, fees, hash rate, exchange flows, issuance, supply), all labelled `shadow: not in the composite` |
 | 5 | Crypto Theses | 9l | 12-adapter repository + per-coin scored theses with lock / fork / cascade acknowledgement, and the crypto allocation table |
 | 6 | Signals | 9k, SC-23, SC-24 | Insider (SEC Form 4), Congress (Bargo feed, with a visible attribution line), executive-order, OGE 278-T, named political-figure tracker, 13F institutional tracker. Tab badge on alarms |
 | 7 | Performance | 9d, SC-17, SC-26, SC-30 | Leads with real eToro realised history (annual + YTD from statement imports), copy-vs-systematic split; closed-trade retrospective below. Hosts "Upload statement" and "Reconcile holdings". **SC-51:** a "Statement data through <date>" label (amber chip after 35 days) and a trade-statistics panel (win rate, payoff, profit factor, expectancy, median hold by scope/year). **One scope control (Discretionary default / Copy-CFD / All, v1.84.1)** drives the year tables and the statistics panel together; in the filtered views only realised P&L and trade counts are scoped, dividends/fees/interest/refunds show once as an "Account-level (not split by strategy)" row and no Net is computed; Net exists only in All and on the YTD card ("YTD <year> · realised"). Browser test: `tools/e2e/performance_scope.js` (Playwright) |
@@ -447,13 +447,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.157.0 · 2026-12-07 · pass 177 · Crypto Indicators: Price & Risk and On-chain sub-tabs
+
+**Crypto Indicators gets sub-tabs.** Composite (the existing page, unchanged), Price & Risk (price with 200-day average, drawdown, MVRV and MVRV Z-score, NUPL, Puell, market and realized cap) and On-chain (active addresses, transactions, fees, hash rate, exchange flows and supply, issuance, coins in circulation); all shadow, all labelled. Supersedes v1.156.0.
+
 ### v1.156.0 · 2026-12-07 · pass 176 · Macro & Markets: Growth & Labor sub-tab
 
 **Growth & Labor sub-tab.** Eight charts: unemployment, Sahm rule with smoothed recession probability, payroll change, jobless claims, real GDP growth, industrial production, consumer sentiment, advance retail sales. With this the four planned data pages and the Macro Regime sub-tab are in place. Supersedes v1.155.0.
 
+
 ### v1.155.0 · 2026-12-07 · pass 175 · Macro & Markets: Inflation sub-tab
 
 **Inflation sub-tab.** Six charts: CPI and core CPI, PCE and core PCE and PPI all commodities year over year, price levels (log), PPI long history, 10-year breakeven. Charts show a button for the initial range (20Y) too. Supersedes v1.154.0.
+
 
 
 ### v1.154.0 · 2026-12-07 · pass 174 · Macro & Markets: Rates & Liquidity sub-tab
@@ -462,9 +468,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.153.0 · 2026-12-07 · pass 173 · ITC Phase 1D-1 Macro & Markets host + TradFi
 
 **New tab Macro & Markets (replaces the Macro Regime tab; still 19 tabs).** Sub-nav helper, a series table and charts per page, the TradFi sub-tab (indices, 200-day average, drawdown, gold, WTI, dollar, Shiller CAPE and excess CAPE yield) and the old Macro Regime & Sector Rotation page as the last sub-tab, unchanged. Shadow labels everywhere; no alert, no scoring, no migration. Includes the shared chart (1C). Supersedes v1.152.0.
+
 
 
 
@@ -477,9 +485,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.151.0 · 2026-12-07 · pass 171 · ITC Phase 1A Stage 2 batch B
 
 **New derive ops, Shiller provider, 10 series (78 in all).** Expanding standard deviation, expanding z-score and linear combination (causal, tested); Shiller CAPE and related monthly series from `ie_data.xls` (layout-checked, fails loudly; provisional month left out of percentiles); MVRV Z-score (expanding-window definition), net liquidity. Migration 0080 allows the `shiller` provider. Composite untouched. Supersedes v1.150.0.
+
 
 
 
@@ -496,9 +506,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.149.0 · 2026-12-07 · pass 169 · ITC Phase 1A Stage 1 + 1B
 
 **19 more shadow series and a read API.** Stage 1: 5 Coin Metrics BTC, 3 derived (fees USD, Puell), 11 FRED rates/liquidity series (42 in all). `GET /api/series` (latest, absolute 4-week change, expanding-window percentile, freshness) and `/api/series/{id}/history`; Diagnostics table; the cache hash covers every `.js`/`.css`. No migration, no alert, composite untouched. Supersedes v1.148.1.
+
 
 
 
@@ -519,21 +531,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.148.0 · 2026-12-07 · pass 167 · Spec split
-
-**The spec mirrors to Drive as two parts.** A `<!-- PART 2 -->` marker before §5 cuts it: `FT-master-spec` = header, §1–4, §13 (ends `END FT-master-spec-part-1`); `FT-master-spec-part-2` = §5–12 (ends the existing END marker). 90,000-character check per part. No behaviour change, no migration. Supersedes v1.147.1.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.156.0 -->
+<!-- END FT-master-spec v1.157.0 -->

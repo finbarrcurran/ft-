@@ -60,4 +60,32 @@ export const MACRO_PAGES = [
   },
 ];
 
-export const CRYPTO_PAGES = [];
+// Crypto sub-tabs (all BTC, Coin Metrics Community). No recession shading: it is a macro overlay.
+export const CRYPTO_PAGES = [
+  {
+    id: 'price-risk',
+    label: 'Price & Risk',
+    panels: [
+      { title: 'BTC price with 200-day average (USD, log scale)', log: true, recessions: false, range: '5y', series: [{ id: 'cm_btc_price_usd' }, { id: 'cm_btc_price_usd', transform: 'ma:200', label: 'BTC, 200-day average' }] },
+      { title: 'BTC drawdown from its running high (%)', recessions: false, range: 'max', series: [{ id: 'cm_btc_price_usd', transform: 'drawdown', label: 'BTC drawdown %' }] },
+      { title: 'MVRV (left) and MVRV Z-score (right)', recessions: false, range: '10y', series: [{ id: 'cm_btc_mvrv' }, { id: 'd_btc_mvrv_z', axis: 'right' }], note: 'MVRV Z-score = (market cap - realized cap) / expanding-window standard deviation of market cap, using only data up to each date; the published version uses the whole history.' },
+      { title: 'NUPL: net unrealized profit/loss (below zero = holders in aggregate at a loss)', recessions: false, range: 'max', series: [{ id: 'd_btc_nupl' }], bands: [{ from: -5, to: 0, label: 'below zero', color: 'rgba(245,80,110,0.10)' }] },
+      { title: 'Puell multiple: daily issuance value over its 365-day average (log scale)', log: true, recessions: false, range: 'max', series: [{ id: 'd_btc_puell' }] },
+      { title: 'Market cap and realized cap (USD, log scale)', log: true, recessions: false, range: 'max', series: [{ id: 'cm_btc_mcap_usd' }, { id: 'd_btc_realized_cap_usd' }] },
+    ],
+  },
+  {
+    id: 'onchain',
+    label: 'On-chain',
+    panels: [
+      { title: 'Active addresses per day', recessions: false, range: '5y', series: [{ id: 'cm_btc_adractive' }] },
+      { title: 'Transactions per day', recessions: false, range: '5y', series: [{ id: 'cm_btc_txcount' }] },
+      { title: 'Fees paid per day (USD)', recessions: false, range: '5y', series: [{ id: 'd_btc_fees_usd' }] },
+      { title: 'Hash rate (log scale)', log: true, recessions: false, range: 'max', series: [{ id: 'cm_btc_hashrate' }] },
+      { title: 'Exchange net flow (USD per day; positive = coins moving onto exchanges)', recessions: false, range: '5y', series: [{ id: 'd_btc_exch_netflow_usd' }] },
+      { title: 'Supply held on exchanges (USD)', recessions: false, range: '10y', series: [{ id: 'cm_btc_exch_supply_usd' }] },
+      { title: 'Issuance value per day and its 365-day average (USD)', recessions: false, range: '10y', series: [{ id: 'cm_btc_issuance_usd' }, { id: 'd_btc_issuance_365dma' }] },
+      { title: 'BTC in circulation', recessions: false, range: 'max', series: [{ id: 'cm_btc_supply' }] },
+    ],
+  },
+];

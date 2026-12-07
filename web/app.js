@@ -3,7 +3,7 @@
 // On load: call /api/auth/state, branch to setup / login / dashboard.
 // Dashboard renders a tab nav (Stocks / Crypto) with real tables.
 
-import { renderMacroHost } from '/macro.js';
+import { renderMacroHost, renderCryptoHost } from '/macro.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -2121,7 +2121,8 @@ async function loadActiveTab() {
       }
       renderCrypto();
     } else if (state.tab === 'crypto-indicators') {
-      await renderCryptoIndicators();
+      // Composite (the existing page, unchanged) plus the shadow Price & Risk and On-chain sub-tabs.
+      await renderCryptoHost(content, { composite: (body) => renderCryptoIndicators(body) });
     } else if (state.tab === 'crypto-theses') {
       await renderCryptoTheses();
     } else if (state.tab === 'signals') {
@@ -10153,8 +10154,12 @@ function ciRangeDays() {
   return opt ? opt.days : 90;
 }
 
-async function renderCryptoIndicators() {
-  const content = $('#content');
+async function renderCryptoIndicators(target) {
+  // Hosted under the Composite sub-tab it draws into the sub-tab body; its own re-renders find that body too.
+  const hosted = $('#sub-body');
+  // A delayed re-render (after Refresh or a range change) must not paint over another sub-tab the user has moved to.
+  if (!target && hosted && hosted.dataset.token !== 'composite') return;
+  const content = target || hosted || $('#content');
   content.innerHTML = `<div class="empty"><div>Loading crypto indicators…</div></div>`;
 
   // v1.17 — every time-series call now parameterised by the selected range.
