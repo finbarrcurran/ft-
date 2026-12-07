@@ -1,0 +1,268 @@
+package series
+
+import (
+	"context"
+	"database/sql"
+	"math"
+	"strings"
+	"time"
+)
+
+// ShadowLabel is shown with every shadow value, in every view.
+const ShadowLabel = "shadow: not in the composite"
+
+// Item is one series as the read-only API shows it: definition, latest value, change, percentile and freshness.
+type Item struct {
+	ID          string  `json:"id"`
+	Name        string  `json:"name"`
+	Family      string  `json:"family"`
+	Group       string  `json:"group"` // crypto | macro | tradfi | other
+	Provider    string  `json:"provider"`
+	Derived     bool    `json:"derived"`
+	Frequency   string  `json:"frequency"`
+	Unit        string  `json:"unit"`
+	Class       string  `json:"class"`
+	Note        string  `json:"note,omitempty"`
+	Attribution string  `json:"attribution,omitempty"`
+	Shadow      bool    `json:"shadow"`
+	Label       string  `json:"label"`
+	Latest      *Point  `json:"latest,omitempty"`
+	Change      *Change `json:"change,omitempty"`
+	// Percentile is the share of observations dated on or before the latest one that are at or below it
+	// (an expanding window: nothing after the latest date is used). Nil with fewer than MinPercentileObs observations.
+	Percentile    *float64 `json:"percentile,omitempty"`
+	PercentileObs int      `json:"percentileObs"`
+	Freshness     Status   `json:"freshness"`
+}
+
+// Point is a dated value.
+type Point struct {
+	Date  string  `json:"date"`
+	Value float64 `json:"value"`
+}
+
+// Change is the move over the last four weeks: always absolute, in the series' own unit. A percent change is
+// given only when it means something: the series has never been zero or negative and is not itself a rate.
+type Change struct {
+	Abs      float64  `json:"abs"`
+	From     string   `json:"from"`  // date of the value compared against
+	Basis    string   `json:"basis"` // "4w" (value on or before latest - 28 days) or "prev_obs" (monthly and quarterly series)
+	Pct      *float64 `json:"pct,omitempty"`
+	PctNote  string   `json:"pctNote,omitempty"`
+	FromDate string   `json:"-"`
+}
+
+// MinPercentileObs is how many observations a series needs before a percentile is shown.
+const MinPercentileObs = 30
+
+func groupOf(family string) string {
+	switch strings.ToUpper(family[:1]) {
+	case "C":
+		return "crypto"
+	case "M":
+		return "macro"
+	case "T":
+		return "tradfi"
+	}
+	return "other"
+}
+
+// rateUnits are units where a percent change of the value itself is meaningless (it is already a rate, a level
+// that crosses zero, or a flag).
+func rateUnit(u string) bool {
+	switch strings.ToLower(strings.TrimSpace(u)) {
+	case "%", "pct pts", "0/1", "0-1", "ratio", "pct", "percentage points":
+		return true
+	}
+	return false
+}
+
+// List returns every enabled series with its latest value, four-week change, expanding-window percentile and freshness.
+func List(ctx context.Context, db *sql.DB, now time.Time) ([]Item, error) {
+	sts, err := Statuses(ctx, db, now)
+	if err != nil {
+		return nil, err
+	}
+	state := map[string]Status{}
+	for _, s := range sts {
+		state[s.ID] = s
+	}
+	rows, err := db.QueryContext(ctx, `SELECT id, name, family, provider, frequency, unit, class, note, attribution,
+	       derive_json IS NOT NULL FROM series_def WHERE enabled = 1 ORDER BY family, id`)
+	if err != nil {
+		return nil, err
+	}
+	var items []Item
+	for rows.Next() {
+		var it Item
+		var derived int
+		if err := rows.Scan(&it.ID, &it.Name, &it.Family, &it.Provider, &it.Frequency, &it.Unit, &it.Class, &it.Note, &it.Attribution, &derived); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		it.Derived = derived == 1
+		it.Group = groupOf(it.Family)
+		it.Shadow, it.Label = true, ShadowLabel
+		it.Freshness = state[it.ID]
+		items = append(items, it)
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return nil, err
+	}
+	rows.Close()
+	for i := range items {
+		if err := fill(ctx, db, &items[i]); err != nil {
+			return nil, err
+		}
+	}
+	return items, nil
+}
+
+func fill(ctx context.Context, db *sql.DB, it *Item) error {
+	var d string
+	var v float64
+	err := db.QueryRowContext(ctx, `SELECT obs_date, value FROM series_obs WHERE series_id = ? ORDER BY obs_date DESC LIMIT 1`, it.ID).Scan(&d, &v)
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	it.Latest = &Point{d, v}
+
+	// Percentile: expanding window, observations up to and including the latest date.
+	var n, le int
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(value <= ?), 0) FROM series_obs WHERE series_id = ? AND obs_date <= ?`, v, it.ID, d).Scan(&n, &le); err != nil {
+		return err
+	}
+	it.PercentileObs = n
+	if n >= MinPercentileObs {
+		p := float64(le) / float64(n)
+		it.Percentile = &p
+	}
+
+	// Change over four weeks, or over the previous observation for monthly and quarterly series.
+	var bd string
+	var bv float64
+	basis := "4w"
+	switch it.Frequency {
+	case "monthly", "quarterly":
+		basis = "prev_obs"
+		err = db.QueryRowContext(ctx, `SELECT obs_date, value FROM series_obs WHERE series_id = ? AND obs_date < ? ORDER BY obs_date DESC LIMIT 1`, it.ID, d).Scan(&bd, &bv)
+	default:
+		t, perr := day(d)
+		if perr != nil {
+			return nil
+		}
+		cut := t.AddDate(0, 0, -28).Format("2006-01-02")
+		err = db.QueryRowContext(ctx, `SELECT obs_date, value FROM series_obs WHERE series_id = ? AND obs_date <= ? ORDER BY obs_date DESC LIMIT 1`, it.ID, cut).Scan(&bd, &bv)
+		if err == nil {
+			// the comparison point must really be about four weeks back, not the first observation of a short series
+			bt, _ := day(bd)
+			if t.Sub(bt) > 28*24*time.Hour+10*24*time.Hour {
+				return nil
+			}
+		}
+	}
+	if err == sql.ErrNoRows {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	ch := &Change{Abs: v - bv, From: bd, Basis: basis}
+	var minV float64
+	if err := db.QueryRowContext(ctx, `SELECT MIN(value) FROM series_obs WHERE series_id = ?`, it.ID).Scan(&minV); err != nil {
+		return err
+	}
+	switch {
+	case rateUnit(it.Unit):
+		ch.PctNote = "no percent change: the series is a rate or ratio"
+	case minV <= 0 || bv <= 0 || math.Abs(bv) < 1e-9:
+		ch.PctNote = "no percent change: the series is zero or negative at times"
+	default:
+		p := (v - bv) / bv * 100
+		ch.Pct = &p
+	}
+	it.Change = ch
+	return nil
+}
+
+// History is one series' observations, oldest first, in columns for charting.
+type History struct {
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Unit      string    `json:"unit"`
+	Frequency string    `json:"frequency"`
+	Note      string    `json:"note,omitempty"`
+	Shadow    bool      `json:"shadow"`
+	Label     string    `json:"label"`
+	From      string    `json:"from"`
+	To        string    `json:"to"`
+	N         int       `json:"n"`
+	Truncated bool      `json:"truncated"` // true when the oldest points were cut to stay under MaxHistoryPoints
+	Dates     []string  `json:"dates"`
+	Values    []float64 `json:"values"`
+}
+
+// MaxHistoryPoints caps one history response (the longest daily series is about 26,000 points).
+const MaxHistoryPoints = 30000
+
+// HistoryOf returns the observations of one series between from and to (either may be empty), newest kept first when it must cut.
+func HistoryOf(ctx context.Context, db *sql.DB, id, from, to string) (*History, error) {
+	h := &History{ID: id, Shadow: true, Label: ShadowLabel}
+	var enabled int
+	err := db.QueryRowContext(ctx, `SELECT name, unit, frequency, note, enabled FROM series_def WHERE id = ?`, id).Scan(&h.Name, &h.Unit, &h.Frequency, &h.Note, &enabled)
+	if err != nil {
+		return nil, err
+	}
+	if enabled != 1 {
+		return nil, sql.ErrNoRows
+	}
+	q := `SELECT obs_date, value FROM series_obs WHERE series_id = ?`
+	args := []any{id}
+	if from != "" {
+		q += ` AND obs_date >= ?`
+		args = append(args, from)
+	}
+	if to != "" {
+		q += ` AND obs_date <= ?`
+		args = append(args, to)
+	}
+	q += ` ORDER BY obs_date DESC LIMIT ?`
+	args = append(args, MaxHistoryPoints+1)
+	rows, err := db.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var d string
+		var v float64
+		if err := rows.Scan(&d, &v); err != nil {
+			return nil, err
+		}
+		h.Dates = append(h.Dates, d)
+		h.Values = append(h.Values, v)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(h.Dates) > MaxHistoryPoints {
+		h.Truncated = true
+		h.Dates, h.Values = h.Dates[:MaxHistoryPoints], h.Values[:MaxHistoryPoints]
+	}
+	for i, j := 0, len(h.Dates)-1; i < j; i, j = i+1, j-1 { // oldest first
+		h.Dates[i], h.Dates[j] = h.Dates[j], h.Dates[i]
+		h.Values[i], h.Values[j] = h.Values[j], h.Values[i]
+	}
+	h.N = len(h.Dates)
+	if h.N > 0 {
+		h.From, h.To = h.Dates[0], h.Dates[h.N-1]
+	}
+	if h.Dates == nil {
+		h.Dates, h.Values = []string{}, []float64{}
+	}
+	return h, nil
+}

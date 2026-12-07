@@ -263,6 +263,10 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/notes/contradictions", s.requireUserOrToken(s.handleNoteContradictions))
 	s.mux.HandleFunc("GET /api/notes/resolve", s.requireUserOrToken(s.emptyInDemo(s.handleResolveNoteTarget, map[string]any{"targets": []any{}, "demo": true})))
 
+	// ITC Phase 1B: read-only shadow series (cookie auth).
+	s.mux.HandleFunc("GET /api/series", s.requireUser(s.handleSeriesList))
+	s.mux.HandleFunc("GET /api/series/{id}/history", s.requireUser(s.handleSeriesHistory))
+
 	// Spec 7: diagnostics + provider health.
 	s.mux.HandleFunc("GET /api/diagnostics", s.requireUserOrToken(s.handleDiagnostics))
 
