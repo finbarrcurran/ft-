@@ -1,6 +1,7 @@
 // Package web embeds the SPA assets into the binary and serves them.
 //
-// Cache-busting: at startup we compute a SHA-256 hash of app.js + app.css and
+// Cache-busting: at startup we compute a SHA-256 hash of every .js and .css file (app.js, app.css, and any module
+// or vendored library beside them) and
 // stamp the first 8 hex chars into index.html in place of __VERSION__. Asset
 // URLs in the page become `/app.css?v=<hash>` and `/app.js?v=<hash>`, so when
 // a deploy changes either file the URL changes too and the browser refetches
@@ -21,6 +22,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"path"
 	"strings"
 	"sync"
 )
@@ -41,15 +43,7 @@ func setup() {
 	}
 	subFS = s
 
-	// Hash app.js + app.css to derive the cache-bust version string.
-	h := sha256.New()
-	for _, name := range []string{"app.css", "app.js"} {
-		if f, err := s.Open(name); err == nil {
-			_, _ = io.Copy(h, f)
-			_ = f.Close()
-		}
-	}
-	version := hex.EncodeToString(h.Sum(nil))[:8]
+	version := versionOf(s)
 
 	// Load index.html and substitute __VERSION__.
 	if f, err := s.Open("index.html"); err == nil {
@@ -100,4 +94,28 @@ func serveIndex(w http.ResponseWriter) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	_, _ = w.Write(indexHTML)
+}
+
+// versionOf is the cache-bust string: the first 8 hex characters of a SHA-256 over every .js and .css file under
+// fsys, in path order, each preceded by its path. A change to any script or stylesheet, including a new file, a
+// renamed one or a vendored library, changes the string; other files (index.html, images) do not.
+func versionOf(fsys fs.FS) string {
+	h := sha256.New()
+	_ = fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if ext := path.Ext(p); ext != ".js" && ext != ".css" {
+			return nil
+		}
+		f, err := fsys.Open(p)
+		if err != nil {
+			return nil
+		}
+		_, _ = io.WriteString(h, p+"\x00")
+		_, _ = io.Copy(h, f)
+		_ = f.Close()
+		return nil
+	})
+	return hex.EncodeToString(h.Sum(nil))[:8]
 }

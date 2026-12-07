@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.148.1 · 2026-12-07** — latest change: deploy.sh installs `ft-bridge-spec` (§13).
+> **Current version: v1.149.0 · 2026-12-07** — latest change: 19 more shadow series and a read API (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.148.1 2026-12-07 -->
+<!-- reference_reviewed: v1.149.0 2026-12-07 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -238,7 +238,7 @@ Cookie auth unless marked **T** (cookie or bearer token). About 190 routes; grou
 
 **Thesis notes (Spec 11):** `GET/POST /api/notes` **T**, `PUT/DELETE /api/notes/{id}` **T**, `GET /api/notes/{stale,contradictions,resolve}` **T**
 
-**Diagnostics + lookup:** `GET /api/diagnostics` **T** (also returns the connectivity monitor: `monitor[]` per-source freshness, `monitorEvents[]` last 15 alerts, `monitorAlertsConfigured`; `series[]`: shared-series freshness, §8a), `GET /api/lookup/ticker?q=&kind=`
+**Diagnostics + lookup:** `GET /api/diagnostics` **T** (also returns the connectivity monitor: `monitor[]` per-source freshness, `monitorEvents[]` last 15 alerts, `monitorAlertsConfigured`; `series[]`: shared-series freshness, §8a; the Settings panel shows it as a table), `GET /api/lookup/ticker?q=&kind=`
 
 **Sector rotation (9f):** `GET /api/sector-rotation/{metrics,sectors,digests}` **T**, `POST/DELETE /api/sector-rotation/ordering`, `POST /api/sector-rotation/refresh` **T**
 
@@ -299,7 +299,7 @@ Standalone Node 22 daemon at `/opt/ft-bot/`, system user `ft-bot`. Bearer-token 
 - Schema changes → new migration `internal/store/migrations/00NN_foo.sql`
 - All numeric columns get `class="num"`
 - Frontend is vanilla JS in `web/app.js`; no framework, no bundler
-- Cache-busting via 8-char hash of `app.js+app.css` stamped into index.html as `?v=`
+- Cache-busting via 8-char hash of every `.js` and `.css` file under `web/` (app.js, app.css, and any module or vendored library beside them; paths are part of the hash) stamped into index.html as `?v=`; `make sync-assets` copies the whole `web/` tree into the embed dir
 - Every mutation writes a `holdings_audit` row with `changes_json` + optional `reason_code`. That includes SC-44's: silent eToro value updates (actor `etoro-sync`) and approved adds/removals (actor `fin`), all with `reason_code = etoro_reconcile` and **no** `trade_snapshot_json` (so `performance.DeriveAll` never turns an eToro-side closure into a closed trade)
 - `user_preferences` is the home for any new k/v setting; per-key validation in `validPreferenceValue()`
 - Endpoints the bot or the MCP connector need accept a bearer token as well as the cookie (marked **T** in §5); everything else is cookie-only
@@ -346,14 +346,15 @@ Standalone Node 22 daemon at `/opt/ft-bot/`, system user `ft-bot`. Bearer-token 
 
 ## 8a. Shared series layer and shadow snapshots (ITC Phase 0)
 
-Daily SHADOW snapshots of free indicators; the locked composite, weights and bands are untouched. Package `internal/series`, migration 0079, seed list `internal/cryptoindicators/definitions/series_seed.json` (23 series: 5 FRED, 7 Coin Metrics BTC, 7 Yahoo, 4 derived). 
+Daily SHADOW snapshots of free indicators; the locked composite, weights and bands are untouched. Package `internal/series`, migration 0079, seed list `internal/cryptoindicators/definitions/series_seed.json` (42 series since v1.149.0: the 23 of Phase 0 plus Stage 1 of Phase 1A — 5 more Coin Metrics BTC series (active addresses, transactions, fees, price, supply), 3 derived (fees in USD, Puell multiple and its 365-day mean) and 11 FRED (Treasury yields, effective funds rate, real yield, breakeven, Fed assets, reverse repo, TGA, broad dollar, NBER recession flag)). 
 
 - **Tables:** `series_def` (registry), `series_obs` (raw and derived, PK series+date, upsert on revision), `series_state` (freshness, last error), `shadow_snapshots` (latest value per enabled series per day, `score` NULL).
 - **A series is a definition:** the seed syncs into `series_def` at boot (never deletes; a hand-inserted row is picked up). Derived series are JSON transforms (ratio, difference, product, yoy, change, rolling mean, expanding percentile, running sum), causal: the value at D never changes when later data arrives.
-- **Job 00:45 UTC**, switch `series_shadow_enabled` (ships off). One failing series sets only its own `last_error`.
+- **Job 00:45 UTC**, switch `series_shadow_enabled` (shipped off; on in production since 2026-12-06). One failing series sets only its own `last_error`.
 - **Freshness:** ok / stale / error / never in Diagnostics (`series[]`); Optional monitor checks, so **no Telegram alert**.
 - **Isolation:** nothing writes the crypto indicator, snapshot or composite tables; tests scan the code both ways (`isolation_test.go`).
-- **CLI:** `ft series-backfill`, `ft series-report` (§11). Not in this phase: tabs, charts, alerts, scoring.
+- **Read API (Phase 1B, v1.149.0, cookie auth, no broker data):** `GET /api/series[?group=crypto|macro|tradfi&family=M01]` returns every enabled series with `latest`, `change`, `percentile`, `freshness` and the label `shadow: not in the composite`; `GET /api/series/{id}/history[?from=&to=]` returns dates and values in columns (at most 30,000 points, oldest cut first, `truncated` says so). **`change.abs`** is always the absolute move in the series' own unit: over the value on or before 28 days earlier (`basis` `4w`), or over the previous observation for monthly and quarterly series (`prev_obs`). **`change.pct`** is given only when the series has never been zero or negative and is not itself a rate (`%`, `pct pts`, `0/1`, `ratio`); otherwise it is absent and `pctNote` says why: never a percent change near zero. **`percentile`** is the share of observations dated on or before the latest one that are at or below it (an expanding window, no look-ahead); absent below 30 observations. The Diagnostics panel (Settings) lists every series' freshness.
+- **CLI:** `ft series-backfill`, `ft series-report` (§11). Not yet: tabs, charts, alerts, scoring.
 
 ## 9. Environment variables
 
@@ -442,18 +443,25 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.149.0 · 2026-12-07 · pass 169 · ITC Phase 1A Stage 1 + 1B
+
+**19 more shadow series and a read API.** Stage 1: 5 Coin Metrics BTC, 3 derived (fees USD, Puell), 11 FRED rates/liquidity series (42 in all). `GET /api/series` (latest, absolute 4-week change, expanding-window percentile, freshness) and `/api/series/{id}/history`; Diagnostics table; the cache hash covers every `.js`/`.css`. No migration, no alert, composite untouched. Supersedes v1.148.1.
+
 ### v1.148.1 · 2026-12-07 · pass 168 · deploy installs the mirror script
 
 **deploy.sh installs `ft-bridge-spec`.** The Drive mirror timer runs the installed copy in `/usr/local/sbin`; a stale one re-uploaded the spec as one document. deploy.sh now installs that one script and, after the health check, fails with exit 5 if any of the four `ops/bridge` scripts there differs from the repo. No app change, no migration. Supersedes v1.148.0.
+
 
 ### v1.148.0 · 2026-12-07 · pass 167 · Spec split
 
 **The spec mirrors to Drive as two parts.** A `<!-- PART 2 -->` marker before §5 cuts it: `FT-master-spec` = header, §1–4, §13 (ends `END FT-master-spec-part-1`); `FT-master-spec-part-2` = §5–12 (ends the existing END marker). 90,000-character check per part. No behaviour change, no migration. Supersedes v1.147.1.
 
 
+
 ### v1.147.1 · 2026-12-06 · pass 166 · Spec housekeeping
 
 **Original paragraphs archived.** The eight paragraphs condensed in v1.147.0 are kept word for word in the archive (`changelog-08.md`); the login regime proposal's `inputs_json` mention is restored. No behaviour change. Supersedes v1.147.0.
+
 
 
 
@@ -463,9 +471,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.146.0 · 2026-11-23 · pass 164 · Crypto-46 tracking step 1
 
 **Crypto-46 tracking, step 1.** New `crypto_tracking` (migration 0078): Fin's dated chart-read levels, verdict, trigger and stop for the 46 plus the 7 holdings outside it, source and date on every value. `ft crypto-tracking-import` (idempotent, `--dry-run`), `GET /api/crypto-tracking`, screener "Tracked (levels)" view with distances from the live price. No alerts, no LLM. Supersedes v1.145.3. Each level cell shows its read's date, marked stale past 14 days; a levels sheet's Method text rides on its rows' note.
+
 
 
 
@@ -479,9 +489,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.145.2 · 2026-11-24 · pass 162 · FT-165
 
 **04:00 job is the only writer for held coins.** Part B skips the six held coins and held stocks, and inserts only when no row exists (never overwrites). Backfill plan: 36 calls. Supersedes v1.145.1.
+
 
 
 
@@ -495,17 +507,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.145.0 · 2026-11-15 · pass 160 · Jordi-46 Part B
 
 **Visser 46 data, switch off.** 30-min `/coins/markets`, backfill, daily close, breadth; kill switch, 7,000 soft stop. Migration 0077. Supersedes v1.143.0.
 
-
-
-
-
-### v1.144.0 · 2026-11-22 · pass 159 · SC-91
-
-**22v brain MCP tools.** Loopback `brain_*` tools; daily digest timer. Supersedes v1.143.0.
 
 
 
@@ -515,4 +521,4 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.148.1 -->
+<!-- END FT-master-spec v1.149.0 -->

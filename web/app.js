@@ -6074,6 +6074,21 @@ function renderDiagnosticsSection(d) {
       ${monEvents ? `<ul class="diag-kv" style="margin-top:0.5rem">${monEvents}</ul>` : ''}
   ` : '';
 
+  // ITC Phase 1B — shadow series freshness (read-only; shadow: not in the composite).
+  const serRows = (d.series || []).map(x => {
+    const tone = x.state === 'ok' ? 'gain' : (x.state === 'never' ? 'dim' : 'loss');
+    const pill = x.state === 'ok' ? '✓ ok' : (x.state === 'stale' ? '⚠ stale' : (x.state === 'error' ? '❌ error' : '— never'));
+    const err = x.lastError ? `<div class="diag-err">${escapeHTML(x.lastError)}</div>` : '';
+    const last = x.lastObs ? `${escapeHTML(x.lastObs)}${x.ageDays != null ? ` <span class="dim">(${x.ageDays}d)</span>` : ''}` : '<span class="dim">—</span>';
+    return `<tr><td><strong>${escapeHTML(x.id)}</strong><div class="dim" style="font-size:0.78rem">${escapeHTML(x.name)}</div></td><td class="dim">${escapeHTML(x.provider)}</td><td><span class="${tone}">${pill}</span>${err}</td><td>${last}</td><td class="num dim">${x.staleAfterDays}d</td><td class="num">${x.rows}</td><td class="dim">${escapeHTML(x.firstObs || '—')}</td></tr>`;
+  }).join('');
+  const seriesHTML = (d.series && d.series.length) ? `
+      <h4 class="diag-h4">Shadow series freshness <span class="dim" style="font-size:0.78rem; font-weight:normal">(${d.series.length} series · shadow: not in the composite · a failing series never affects the others)</span></h4>
+      <div class="tablewrap"><table class="holdings"><thead><tr>
+        <th>Series</th><th>Provider</th><th>State</th><th>Last observation</th><th class="num">Stale after</th><th class="num">Rows</th><th>First</th>
+      </tr></thead><tbody>${serRows}</tbody></table></div>
+  ` : '';
+
   // SC-48 — provider usage today vs limit, and a 7-day calls view.
   const u = d.usage || {};
   const usageLines = [];
@@ -6155,6 +6170,7 @@ function renderDiagnosticsSection(d) {
       </div>
 
       ${monitorHTML}
+      ${seriesHTML}
 
       ${usageHTML}
 
