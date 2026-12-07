@@ -7,38 +7,55 @@
 #
 # Layout on Drive (all Google Docs, imported from text — Claude's Drive connector
 # reads Docs as plain text, a .md file only as a base64 download):
-#   FT-master-spec               the whole working spec (reference + 10 newest changes).
-#                                Must stay well under the ~100,000-character read limit.
+#   FT-master-spec               PART 1 of the working spec: header, sections 1-4, section 13 (10 newest
+#                                changes); ends with <!-- END FT-master-spec-part-1 vX -->.
+#   FT-master-spec-part-2        PART 2: sections 5-12; ends with <!-- END FT-master-spec vX -->.
+#                                The cut is the <!-- PART 2 --> marker before section 5 (tools/spec_archive.py
+#                                compose_parts). Each part must stay well under the ~100,000-character read
+#                                limit. A spec row without the marker is mirrored as one document, as before.
 #   FT-spec-current              index, freshness, three newest changes, what is where
 #   archive/FT-spec-archive-INDEX, -changelog-NN, -history-NN   the append-only archive
+# Usage: ft-bridge-spec [--force] [--dry-run]
+#   --force    upload even if nothing changed
+#   --dry-run  build the documents in $W/out-dry and show what `rclone sync --dry-run` would do; uploads nothing,
+#              leaves last.sha and the spec.ok marker alone. BODY_FILE=/path/to/master-spec.md reads the spec
+#              from a file instead of the live DB row (dry-run only), to test a spec that is not live yet.
 set -euo pipefail
+DRY=0; FORCE=0
+for a in "$@"; do case "$a" in --dry-run) DRY=1;; --force) FORCE=1;; *) echo "unknown option $a"; exit 2;; esac; done
 DB=/var/lib/ft/ft.db
 W=/var/lib/ft_bridge
-ARCH=/opt/ft/src/docs/spec-archive
+ARCH=${SPEC_ARCH:-/opt/ft/src/docs/spec-archive}   # SPEC_ARCH only for a dry run from another checkout
 RUSER=curran
 [ -d "$ARCH" ] || { echo "archive dir $ARCH missing — not syncing (would delete the archive on Drive)"; exit 1; }
 install -d -m 750 -o root -g "$RUSER" "$W"
 cd "$W"
 
 VER=$(sqlite3 -readonly "$DB" "SELECT current_version FROM sector_scorecards WHERE code='master-spec'")
-sqlite3 -readonly "$DB" "SELECT writefile('$W/body.md', markdown_current) FROM sector_scorecards WHERE code='master-spec'" >/dev/null
+if [ -n "${BODY_FILE:-}" ] && [ "$DRY" = 1 ]; then cp "$BODY_FILE" body.md
+else sqlite3 -readonly "$DB" "SELECT writefile('$W/body.md', markdown_current) FROM sector_scorecards WHERE code='master-spec'" >/dev/null; fi
 [ -s body.md ] || { echo "empty spec export — not uploading"; exit 1; }
 
 HASH=$( (echo "$VER"; cat body.md; cat "$ARCH"/*.md; sha256sum "$0") | sha256sum | cut -d' ' -f1)
 # Success marker for FT's connectivity monitor (touched on every good run, changed or not).
 OKDIR=/var/lib/ft/data/bridge
 mark_ok() { install -d -m 755 -o ft -g ft "$OKDIR"; touch "$OKDIR/spec.ok"; chown ft:ft "$OKDIR/spec.ok"; }
-if [ -f last.sha ] && [ "$(cat last.sha)" = "$HASH" ] && [ "${1:-}" != "--force" ]; then
+if [ "$DRY" = 0 ] && [ -f last.sha ] && [ "$(cat last.sha)" = "$HASH" ] && [ "$FORCE" = 0 ]; then
   mark_ok
   exit 0
 fi
 NOW=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 LIVE_MIG=$(sqlite3 -readonly "$DB" "SELECT substr(max(version),1,4) FROM schema_migrations" 2>/dev/null || echo "")
 
-rm -rf out && install -d -m 750 -o root -g "$RUSER" out out/archive
-VER="$VER" NOW="$NOW" LIVE_MIG="$LIVE_MIG" ARCH="$ARCH" python3 - <<'PY'
+OUT=out; [ "$DRY" = 1 ] && OUT=out-dry
+rm -rf "$OUT" && install -d -m 750 -o root -g "$RUSER" "$OUT" "$OUT/archive"
+OUT="$OUT" VER="$VER" NOW="$NOW" LIVE_MIG="$LIVE_MIG" ARCH="$ARCH" python3 - <<'PY'
 import os, re
+import sys
 ver, now, live_mig, arch = os.environ["VER"], os.environ["NOW"], os.environ["LIVE_MIG"], os.environ["ARCH"]
+out_dir = os.environ["OUT"]
+sys.path.insert(0, os.path.join(arch, "..", "..", "tools"))
+import spec_archive  # compose_parts: the one definition of the cut, shared with `check` and the Go test
 body = open("body.md", encoding="utf-8").read()
 ESC = set("\\*_`#[]<>|!~{}")
 def esc_len(t): return len(t) + sum(1 for c in t if c in ESC)
@@ -61,10 +78,26 @@ if end and end.group(1) != ver:
     end_state += f" (marks v{end.group(1)} but the live version is v{ver})"
 
 files = {}
-files["FT-master-spec"] = header("FT-master-spec",
-    f"bytes: {len(body.encode())}\nend_marker: {end_state}\nreference_reviewed: {reviewed}\n"
-    f"reference_mentions_migrations_to: {ref_mig}\nlive_schema_migration: {live_mig}\nreference_status: {status}\n"
-    "complete_in_one_read: yes (about 40,000 characters; it ends with the END marker plus one short tail line)\n") + body
+try:
+    part1, part2 = spec_archive.compose_parts(body)
+except ValueError as e:
+    part1, part2 = None, None
+    print(f"NOTE: no two-part split ({e}); mirroring one document")
+common = (f"reference_reviewed: {reviewed}\nreference_mentions_migrations_to: {ref_mig}\n"
+          f"live_schema_migration: {live_mig}\nreference_status: {status}\n")
+if part1 is None:
+    files["FT-master-spec"] = header("FT-master-spec",
+        f"bytes: {len(body.encode())}\nend_marker: {end_state}\n" + common +
+        "complete_in_one_read: yes (about 40,000 characters; it ends with the END marker plus one short tail line)\n") + body
+else:
+    m1 = re.search(r"<!-- END FT-master-spec-part-1 v(\d+\.\d+\.\d+) -->\s*$", part1)
+    e1 = ("present" + ("" if m1.group(1) == ver else f" (marks v{m1.group(1)} but the live version is v{ver})")) if m1 else "MISSING"
+    files["FT-master-spec"] = header("FT-master-spec",
+        f"part: 1 of 2 (sections 1-4 and 13; sections 5-12 are in FT-master-spec-part-2)\nbytes: {len(part1.encode())}\n"
+        f"end_marker: {e1} (<!-- END FT-master-spec-part-1 vX -->; the spec is complete only with part 2)\n" + common) + part1
+    files["FT-master-spec-part-2"] = header("FT-master-spec-part-2",
+        f"part: 2 of 2 (sections 5-12; part 1 is FT-master-spec)\nbytes: {len(part2.encode())}\n"
+        f"end_marker: {end_state}\n" + common) + part2
 
 # Three newest changes from §13.
 recent = re.findall(r"(?ms)^(### v\d+\.\d+\.\d+ · .+?)(?=^### v|^---$)", body)
@@ -87,13 +120,24 @@ for n in sorted(os.listdir(arch)):
         files["archive/FT-spec-archive-INDEX"] = header("FT-spec-archive-INDEX") + t
 
 cur = header("FT-spec-current") + f"# FT spec — index and current state\n\nLive FT master spec is **v{ver}** (exported {now}).\n\n"
-cur += f"- **Document completeness:** `FT-master-spec` end marker — {end_state}.\n"
+if part1 is None:
+    cur += f"- **Document completeness:** `FT-master-spec` end marker — {end_state}.\n"
+else:
+    cur += f"- **Document completeness:** the spec is TWO documents, read both. Part 1 `FT-master-spec` ends with `<!-- END FT-master-spec-part-1 vX.Y.Z -->`; part 2 `FT-master-spec-part-2` ends with `<!-- END FT-master-spec vX.Y.Z -->` — {end_state}.\n"
 cur += f"- **Reference sections 1–12:** {status if behind else 'current as of ' + reviewed}.\n\n"
 cur += "## Where things are\n\n"
-cur += ("- **FT-master-spec** — the whole working spec in one read: sections 1–12 (how FT works now), then §13, the ten newest "
-        "changes in short form. Read this first. It ends with `<!-- END FT-master-spec vX.Y.Z -->` followed by one short tail line. "
-        "Readers sometimes clip the last 10-40 characters, so a clipped tail is normal and a marker line that has started "
-        "counts as complete; if you do not see even the start of the marker, your read was cut off.\n")
+if part1 is None:
+    cur += ("- **FT-master-spec** — the whole working spec in one read: sections 1–12 (how FT works now), then §13, the ten newest "
+            "changes in short form. Read this first. It ends with `<!-- END FT-master-spec vX.Y.Z -->` followed by one short tail line. "
+            "Readers sometimes clip the last 10-40 characters, so a clipped tail is normal and a marker line that has started "
+            "counts as complete; if you do not see even the start of the marker, your read was cut off.\n")
+else:
+    cur += ("- **FT-master-spec** (part 1 of 2) — the header, sections 1–4 (what FT is, tabs, schema, background jobs) and §13, the ten "
+            "newest changes in short form. Read this first, then part 2. It ends with `<!-- END FT-master-spec-part-1 vX.Y.Z -->`.\n"
+            "- **FT-master-spec-part-2** (part 2 of 2) — sections 5–12 (endpoints, bot, conventions, providers, shared series layer, "
+            "environment, iteration loop, CLI, deferred queue). It ends with `<!-- END FT-master-spec vX.Y.Z -->` followed by one short "
+            "tail line. Readers sometimes clip the last 10-40 characters, so a clipped tail is normal and a marker line that has "
+            "started counts as complete; if you do not see even the start of the marker, your read was cut off.\n")
 cur += "- **archive/** (Drive folder `FT-Bridge/spec/archive/`) — everything older, append-only; never edited:\n"
 for name, desc in inv:
     cur += f"  - **{name}** — {desc}\n"
@@ -106,13 +150,18 @@ TAIL = "[end of Drive copy — if this line is clipped, the END marker above is 
 for name, text in files.items():
     text = text.rstrip("\n") + "\n\n" + TAIL + "\n"
     files[name] = text
-    path = os.path.join("out", name + ".txt")
+    path = os.path.join(out_dir, name + ".txt")
     open(path, "w", encoding="utf-8").write(text)
     if esc_len(text) > 90000:
         print(f"WARN: {name} is ~{esc_len(text):,} chars after escaping — may be cut off by the Drive reader")
 print(" ".join(f"{k}:{len(v)}" for k, v in sorted(files.items())))
 PY
-chgrp -R "$RUSER" out; chmod 750 out/archive; chmod 640 out/*.txt out/archive/*.txt
+chgrp -R "$RUSER" "$OUT"; chmod 750 "$OUT/archive"; chmod 640 "$OUT"/*.txt "$OUT"/archive/*.txt
+if [ "$DRY" = 1 ]; then
+  echo "DRY RUN — nothing uploaded. Documents built in $W/$OUT:"; (cd "$OUT" && find . -name '*.txt' -printf '%s %p\n' | sort -k2)
+  runuser -u "$RUSER" -- rclone sync --dry-run --drive-import-formats txt --drive-export-formats txt "$W/$OUT" ftbridge:spec 2>&1 | grep -v "^$" | tail -20
+  exit 0
+fi
 # sync = upload changed, remove Docs that no longer exist (the old A/B/C parts). rclone sees only files it
 # created (drive.file), so this never touches anything else in the folder.
 runuser -u "$RUSER" -- rclone sync --drive-import-formats txt --drive-export-formats txt "$W/out" ftbridge:spec

@@ -61,6 +61,31 @@ def escaped_len(s):
     return len(s) + sum(1 for c in s if c in ESCAPABLE)
 
 
+PART_MARK = "\n<!-- PART 2 -->\n"
+
+
+def compose_parts(spec):
+    """-> (part1, part2): the two Drive mirror documents, cut at the PART 2 marker (before section 5).
+    Part 1 = header + sections 1-4 + section 13 + `<!-- END FT-master-spec-part-1 vX -->`;
+    part 2 = the marker line + sections 5-12 + the final `<!-- END FT-master-spec vX -->`.
+    Raises ValueError when the structure is wrong."""
+    if spec.count(PART_MARK) != 1:
+        raise ValueError("the `<!-- PART 2 -->` marker must appear exactly once, on its own line")
+    i = spec.index(PART_MARK)
+    s4, s5, s13 = spec.find("\n## 4."), spec.find("\n## 5."), spec.find("\n## 13.")
+    if not (0 < s4 < i < s5 < s13):
+        raise ValueError("the `<!-- PART 2 -->` marker must sit between section 4 and section 5")
+    body = spec.rstrip("\n")
+    cut = body.rfind("\n") + 1
+    end = body[cut:]
+    m = END_SPEC.match(end)
+    if not m:
+        raise ValueError("last line is not `<!-- END FT-master-spec vX.Y.Z -->`")
+    p1 = spec[: i + 1] + spec[s13 + 1: cut].rstrip("\n") + "\n\n" + f"<!-- END FT-master-spec-part-1 v{m.group(1)} -->\n"
+    p2 = spec[i + 1: s13 + 1].rstrip("\n") + "\n\n" + end + "\n"
+    return p1, p2
+
+
 def vtuple(v):
     try:
         return tuple(int(x) for x in v.split("."))
@@ -188,10 +213,16 @@ def check():
     elif cur and ref.group(1) != cur.group(1):
         errs.append(f"working spec: reference_reviewed v{ref.group(1)} is behind current version v{cur.group(1)} "
                     "(update the affected sections 1-12, then set the marker)")
-    if len(spec) > SPEC_MAX:
-        errs.append(f"working spec is {len(spec):,} chars (max {SPEC_MAX:,}): archive more")
-    if escaped_len(spec) > ESCAPE_MAX:
-        errs.append(f"working spec escapes to ~{escaped_len(spec):,} chars (max {ESCAPE_MAX:,})")
+    # The Drive mirror carries the spec as two documents (part 1: sections 1-4 + 13, part 2: sections 5-12);
+    # each must stay readable in one Drive read.
+    try:
+        for n, part in enumerate(compose_parts(spec), 1):
+            if len(part) > SPEC_MAX:
+                errs.append(f"working spec part {n} is {len(part):,} chars (max {SPEC_MAX:,}): archive more")
+            if escaped_len(part) > ESCAPE_MAX:
+                errs.append(f"working spec part {n} escapes to ~{escaped_len(part):,} chars (max {ESCAPE_MAX:,})")
+    except ValueError as e:
+        errs.append(f"working spec: {e}")
     if "\n## 13." not in spec:
         errs.append("working spec: missing section 13")
         return errs
