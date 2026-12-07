@@ -5,9 +5,12 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"log/slog"
 	"os"
+	"path/filepath"
 	"time"
 
+	"ft/internal/config"
 	"ft/internal/mstrwatch"
 )
 
@@ -80,4 +83,44 @@ func runMstrWatch(args []string) {
 		return
 	}
 	fmt.Print(res.Markdown())
+}
+
+func mstrWatchDir(dbPath string) string { return filepath.Join(filepath.Dir(dbPath), "mstr_watch") }
+
+func runMstrWatchScheduled(parent context.Context, dbPath string) {
+	ctx, cancel := context.WithTimeout(parent, 10*time.Minute)
+	defer cancel()
+	st, err := mstrwatch.Refresh(ctx, mstrwatch.Options{Dir: mstrWatchDir(dbPath), Contact: os.Getenv(mstrwatch.ContactEnv), Fetch: true})
+	if err != nil {
+		slog.Info("mstr watch refresh failed", "err", err)
+		return
+	}
+	slog.Info("mstr watch refresh", "asOf", st.Result.AsOf, "newFilings", st.Fetch.NewFilings, "fetchOK", st.Fetch.OK, "blocked", st.Fetch.Blocked)
+}
+
+// runMstrWatchRefresh: ft mstr-watch-refresh [--no-fetch] [--dir DIR]
+// The manual run. With --no-fetch it rebuilds status.json from the cached
+// filings without calling SEC.
+func runMstrWatchRefresh(args []string) {
+	fs := flag.NewFlagSet("mstr-watch-refresh", flag.ExitOnError)
+	dir := fs.String("dir", "", "data directory (default: mstr_watch beside the database)")
+	noFetch := fs.Bool("no-fetch", false, "rebuild from cached filings; do not call SEC")
+	fs.Parse(args)
+	if *dir == "" {
+		cfg, err := config.Load()
+		must("load config", err)
+		*dir = mstrWatchDir(cfg.DBPath)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	st, err := mstrwatch.Refresh(ctx, mstrwatch.Options{Dir: *dir, Contact: os.Getenv(mstrwatch.ContactEnv), Fetch: !*noFetch, Manual: true})
+	must("mstr watch refresh", err)
+	fmt.Printf("as of %s; latest filing %s; new filings %d; roll-up: %s\n", st.Result.AsOf, st.Result.LatestFiling, st.Fetch.NewFilings, st.Result.Rollup)
+	for _, m := range st.Result.Metrics {
+		fmt.Printf("  #%d %-9s %s: %s\n", m.ID, m.Status, m.Name, m.Display)
+	}
+	if !*noFetch && !st.Fetch.OK {
+		fmt.Fprintln(os.Stderr, "SEC fetch failed:", st.Fetch.Message)
+		os.Exit(1)
+	}
 }

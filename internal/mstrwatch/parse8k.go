@@ -2,6 +2,7 @@ package mstrwatch
 
 import (
 	"html"
+	"math"
 	"regexp"
 	"sort"
 	"strconv"
@@ -123,7 +124,7 @@ var (
 	// BTC table: header phrase then numbers. Two shapes: six numbers on one row
 	// (activity then holdings), or an activity triple and a holdings triple
 	// separated by an "As of" header.
-	btcWide = regexp.MustCompile(`Average (?:Purchase|Sale) Price Aggregate BTC Holdings Aggregate Purchase Price ?\(in ?(millions|billions)\) Average Purchase Price ` +
+	btcWide = regexp.MustCompile(`Average (?:Purchase|Sale|Purchase / \(Sale\)) Price Aggregate BTC Holdings Aggregate Purchase Price ?\(in ?(millions|billions)\) Average Purchase Price ` +
 		numTok + ` \$ ?` + numTok + ` \$ ?` + numTok + ` ` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok)
 	btcSplitA = regexp.MustCompile(`Average (?:Purchase|Sale) Price ` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok + ` \*? ?As of`)
 	btcSplitH = regexp.MustCompile(`Aggregate BTC Holdings Aggregate Purchase Price ?\(in ?(millions|billions)\) Average Purchase Price ` +
@@ -137,13 +138,21 @@ var (
 	reserveBoth    = regexp.MustCompile(`balances of the USD Reserve and USD Cash were \$([\d.,]+) (?i:(billion|million)) and \$([\d.,]+) (?i:(billion|million))`)
 	reserveAlt     = regexp.MustCompile(`USD Reserve (?:totaled|was|of) \$([\d.,]+) (?i:(billion|million))`)
 	reserveRealloc = regexp.MustCompile(`reallocate up to \$([\d.,]+) (billion|million) from the USD Reserve to USD Cash`)
-	reserveUsed    = regexp.MustCompile(`used \$([\d.,]+) (million|billion) of the USD Reserve`)
-	atmRow         = regexp.MustCompile(secRe + ` Stock ` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok)
-	repoRow        = regexp.MustCompile(secRe + ` Stock ` + numTok + ` \$ ?` + numTok + ` (?:[0-9]{1,2}\.[0-9]{2}% |Variable |Class |Series |Total)`)
-	ratePctRe      = regexp.MustCompile(`(\d+\.\d+)%`)
-	rateVerbRe     = regexp.MustCompile(`will (maintain|increase|decrease|raise|reduce|lower)`)
-	rateFromRe     = regexp.MustCompile(`(?:commencing on or after|record dates from|record dates on or after) ` + dateRe + `(?: through ` + dateRe + `)?`)
-	divFlagRe      = regexp.MustCompile(`[^.]{0,200}(?:not to declare|will not declare|suspend|defer|skip)[^.]{0,80}dividend[^.]{0,200}\.|[^.]{0,200}dividend[^.]{0,80}(?:suspend|defer|skip|not be paid)[^.]{0,200}\.`)
+	// Variants: a bulleted balance list (Aug 2026), the pre-Nov-2025 "STRK
+	// ATM" table, and past-tense rate notices (to May 2026).
+	reserveBullet = regexp.MustCompile(`USD Reserve: \$([\d.,]+) (billion|million) ?(?:•|·)? ?USD Cash: \$([\d.,]+) (billion|million)`)
+	atmRowOld     = regexp.MustCompile(`(STRF|STRC|STRK|STRD|MSTR|Common) ATM (-|[\d,]+)(?: (?:STRF|STRC|STRK|STRD|MSTR) Shares)? (-|\$ ?[\d,.]+) (-|\$ ?[\d,.]+) \$ ?[\d,.]+`)
+	ratePastRe    = regexp.MustCompile(`(increased|raised|decreased|reduced|lowered) the (?:monthly )?regular dividend rate per annum.{0,260}?from (\d+\.\d+)% to (\d+\.\d+)%`)
+	reserveUsed   = regexp.MustCompile(`used \$([\d.,]+) (million|billion) of the USD Reserve`)
+	atmRow        = regexp.MustCompile(secRe + ` Stock ` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok)
+	repoRow       = regexp.MustCompile(secRe + ` Stock ` + numTok + ` \$ ?` + numTok + ` (?:[0-9]{1,2}\.[0-9]{2}% |Variable |Class |Series |Total)`)
+	ratePctRe     = regexp.MustCompile(`(\d+\.\d+)%`)
+	rateVerbRe    = regexp.MustCompile(`will (maintain|increase|decrease|raise|reduce|lower)`)
+	rateFromRe    = regexp.MustCompile(`(?:commencing on or after|record dates from|record dates on or after) ` + dateRe + `(?: through ` + dateRe + `)?`)
+	// Risk-factor wording about what could happen is not an event. Case matters:
+	// "May" the month must not match.
+	conditionalRe = regexp.MustCompile(`\b(?:may|might|could|if|If)\b`)
+	divFlagRe     = regexp.MustCompile(`[^.]{0,200}(?:not to declare|will not declare|suspend|defer|skip)[^.]{0,80}dividend[^.]{0,200}\.|[^.]{0,200}dividend[^.]{0,80}(?:suspend|defer|skip|not be paid)[^.]{0,200}\.`)
 )
 
 // ParseWeekly extracts a Weekly from the text of an 8-K (already run through
@@ -214,7 +223,7 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 				continue
 			}
 			w.HasBTCTable = true
-			if v, k := pnum(hold[0]); k {
+			if v, k := pnum(hold[0]); k && v > 0 { // a dash here means a misread row
 				w.BTCHeld = found(v)
 			}
 			if v, k := pnum(hold[1]); k {
@@ -230,6 +239,9 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 				n, k1 := pnum(act[0])
 				amt, _ := pnum(act[1])
 				if k1 {
+					if n < 0 { // "Purchased / (Sold)" layout: brackets mean a sale
+						kind, n, amt = "Sold", -n, math.Abs(amt)
+					}
 					switch kind {
 					case "Sold":
 						w.BTCSold = found(w.BTCSold.V + n)
@@ -244,7 +256,11 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 	}
 
 	// --- USD reserve
-	if m := reserveBoth.FindStringSubmatch(t); m != nil {
+	both := reserveBoth.FindStringSubmatch(t)
+	if both == nil {
+		both = reserveBullet.FindStringSubmatch(t)
+	}
+	if m := both; m != nil {
 		a, _ := pnum(m[1])
 		b, _ := pnum(m[3])
 		w.Reserve, w.USDCash = found(scale(a, m[2])), found(scale(b, m[4]))
@@ -283,6 +299,22 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 				w.ATMShares[m[1]] = found(sh)
 				w.ATMNotional[m[1]] = found(no)
 				w.ATMNetUSDM[m[1]] = found(net)
+			}
+		}
+		for _, m := range atmRowOld.FindAllStringSubmatch(strings.ReplaceAll(t[atmAt:endATM], "—", "-"), -1) {
+			sec := m[1]
+			if sec == "Common" {
+				sec = "MSTR"
+			}
+			money := func(s string) (float64, bool) { return pnum(strings.TrimSpace(strings.TrimPrefix(s, "$"))) }
+			sh, k1 := pnum(m[2])
+			no, k2 := money(m[3])
+			net, k3 := money(m[4])
+			if k1 && k2 && k3 {
+				w.ATMFound = true
+				w.ATMShares[sec] = found(sh)
+				w.ATMNotional[sec] = found(no)
+				w.ATMNetUSDM[sec] = found(net)
 			}
 		}
 	}
@@ -343,11 +375,28 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 			w.Rates = append(w.Rates, n)
 		}
 	}
+	for _, ix := range ratePastRe.FindAllStringSubmatchIndex(t, -1) {
+		end := ix[1] + 250
+		if end > len(t) {
+			end = len(t)
+		}
+		d := rateFromRe.FindStringSubmatch(t[ix[0]:end])
+		if d == nil {
+			continue
+		}
+		rate, _ := strconv.ParseFloat(t[ix[6]:ix[7]], 64)
+		n := RateNotice{RatePct: rate, Verb: "increase", Effective: pdate(d[1])}
+		if v := t[ix[2]:ix[3]]; v != "increased" && v != "raised" {
+			n.Verb = "decrease"
+		}
+		w.Rates = append(w.Rates, n)
+	}
 	// Skipped/deferred/suspended dividend wording. Boilerplate (tax-deferred
 	// treatment, forward-looking statements) is not an event.
 	for _, m := range divFlagRe.FindAllString(t, -1) {
 		l := strings.ToLower(m)
-		if strings.Contains(l, "tax-deferred") || strings.Contains(l, "forward-looking") || strings.Contains(l, "statements") {
+		if strings.Contains(l, "tax-deferred") || strings.Contains(l, "forward-looking") || strings.Contains(l, "statements") ||
+			strings.Contains(l, "commercially reasonable efforts") || strings.Contains(l, "would have been due") || conditionalRe.MatchString(m) { // share terms, risk factors
 			continue
 		}
 		w.DividendFlag = strings.TrimSpace(m)

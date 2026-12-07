@@ -266,6 +266,8 @@ func (s *Server) routes() {
 	// ITC Phase 1B: read-only shadow series (cookie auth).
 	s.mux.HandleFunc("GET /api/series", s.requireUser(s.handleSeriesList))
 	s.mux.HandleFunc("GET /api/series/{id}/history", s.requireUser(s.handleSeriesHistory))
+	// MSTR watch (Phase 4B): read-only view of mstr_watch/status.json.
+	s.mux.HandleFunc("GET /api/mstr-watch", s.requireUser(s.handleMstrWatch))
 
 	// Spec 7: diagnostics + provider health.
 	s.mux.HandleFunc("GET /api/diagnostics", s.requireUserOrToken(s.handleDiagnostics))

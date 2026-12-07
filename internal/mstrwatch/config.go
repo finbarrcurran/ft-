@@ -1,6 +1,7 @@
 // Package mstrwatch is the Phase 4A data and status engine for the MSTR
 // watch: it parses Strategy's weekly 8-Ks and computes eight funding-health
-// metrics against thresholds held in config.json. No DB, no UI, no alerts.
+// metrics against thresholds held in config.json. No DB and no alerts; the
+// result is kept in a status file (refresh.go).
 package mstrwatch
 
 import (

@@ -66,8 +66,11 @@ type Metric struct {
 }
 
 type InfoItem struct {
-	Key, Name, Display, Description string
-	Sources                         []Source
+	Key         string   `json:"key"`
+	Name        string   `json:"name"`
+	Display     string   `json:"display"`
+	Description string   `json:"description"`
+	Sources     []Source `json:"sources"`
 }
 
 type Result struct {
@@ -141,6 +144,13 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 	if len(hist) == 0 {
 		res.Notes = append(res.Notes, "no weekly 8-K at or before the as-of date: not found")
 		return res
+	}
+	for i := 1; i < len(hist); i++ {
+		from, to := hist[i-1].PeriodEnd, hist[i].PeriodStart
+		if to.Sub(from) > 3*24*time.Hour && to.After(asof.AddDate(0, 0, -90)) {
+			res.Warnings = append(res.Warnings, fmt.Sprintf("MISSING WEEK: no weekly figures between %s and %s; issuance, repurchases and sales in that gap are not counted",
+				isoDay(from), isoDay(to)))
+		}
 	}
 	latest := hist[len(hist)-1]
 	res.LatestFiling = isoDay(latest.Filed)
@@ -334,7 +344,7 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 			}
 		}
 	}
-	if !held.Found {
+	if !held.Found || held.V <= 0 {
 		nf(&m5, "BTC holdings")
 	} else {
 		setVal(&m5, sold/held.V*100, fmt.Sprintf("%.0f BTC = %.2f%% of holdings", sold, sold/held.V*100))
@@ -378,7 +388,8 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 		} else if n.Effective.Before(anchor) {
 			prevRate = n.RatePct
 		}
-		if n.RatePct > prevRate+1e-9 && n.Effective.After(raiseCut) && status == "green" {
+		// The oldest notice has no predecessor, so its own wording counts.
+		if (n.RatePct > prevRate+1e-9 || (i == 0 && n.Verb == "increase")) && n.Effective.After(raiseCut) && status == "green" {
 			status, why = "amber", fmt.Sprintf("STRC rate raised to %.2f%% effective %s", n.RatePct, isoDay(n.Effective))
 		}
 		if n.RatePct < prevRate-1e-9 && n.Effective.After(raiseCut) && status != "red" {
