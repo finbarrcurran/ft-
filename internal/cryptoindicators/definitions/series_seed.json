@@ -618,6 +618,419 @@
       "note": "1 = recession month; also the source for recession shading on charts",
       "class": "A",
       "enabled": true
+    },
+    {
+      "id": "fred_bamlh0a0hym2",
+      "name": "US high-yield credit spread (ICE BofA OAS)",
+      "family": "M07",
+      "provider": "fred",
+      "provider_key": "BAMLH0A0HYM2",
+      "frequency": "daily",
+      "unit": "%",
+      "stale_after_days": 6,
+      "attribution": "Data: ICE Data Indices, LLC, via FRED, Federal Reserve Bank of St. Louis (personal use)",
+      "note": "History from Dec 2023: FRED carries only the last three years of ICE BofA data. Percentiles stay weak for a long time.",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_bamlc0a0cm",
+      "name": "US investment-grade credit spread (ICE BofA OAS)",
+      "family": "M07",
+      "provider": "fred",
+      "provider_key": "BAMLC0A0CM",
+      "frequency": "daily",
+      "unit": "%",
+      "stale_after_days": 6,
+      "attribution": "Data: ICE Data Indices, LLC, via FRED, Federal Reserve Bank of St. Louis (personal use)",
+      "note": "History from Dec 2023: FRED carries only the last three years of ICE BofA data. Percentiles stay weak for a long time.",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_nfci",
+      "name": "Chicago Fed National Financial Conditions Index",
+      "family": "M07",
+      "provider": "fred",
+      "provider_key": "NFCI",
+      "frequency": "weekly",
+      "unit": "index",
+      "stale_after_days": 14,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "Positive = tighter than average",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_stlfsi4",
+      "name": "St. Louis Fed Financial Stress Index",
+      "family": "M07",
+      "provider": "fred",
+      "provider_key": "STLFSI4",
+      "frequency": "weekly",
+      "unit": "index",
+      "stale_after_days": 14,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "Zero = average stress",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_vixcls",
+      "name": "VIX (CBOE volatility index, close)",
+      "family": "M07",
+      "provider": "fred",
+      "provider_key": "VIXCLS",
+      "frequency": "daily",
+      "unit": "index",
+      "stale_after_days": 6,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_pcepi",
+      "name": "PCE price index",
+      "family": "M09",
+      "provider": "fred",
+      "provider_key": "PCEPI",
+      "frequency": "monthly",
+      "unit": "index",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_pcepilfe",
+      "name": "Core PCE price index (ex food and energy)",
+      "family": "M09",
+      "provider": "fred",
+      "provider_key": "PCEPILFE",
+      "frequency": "monthly",
+      "unit": "index",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_cpilfesl",
+      "name": "Core CPI (ex food and energy)",
+      "family": "M09",
+      "provider": "fred",
+      "provider_key": "CPILFESL",
+      "frequency": "monthly",
+      "unit": "index",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_ppiaco",
+      "name": "PPI all commodities",
+      "family": "M09",
+      "provider": "fred",
+      "provider_key": "PPIACO",
+      "frequency": "monthly",
+      "unit": "index",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "All commodities, not final demand: chosen for its long history (from 1913)",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_pce_yoy_pct",
+      "name": "PCE inflation year over year",
+      "family": "M09",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "yoy",
+        "inputs": [
+          "fred_pcepi"
+        ],
+        "mode": "pct"
+      },
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_core_pce_yoy_pct",
+      "name": "Core PCE inflation year over year",
+      "family": "M09",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "yoy",
+        "inputs": [
+          "fred_pcepilfe"
+        ],
+        "mode": "pct"
+      },
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_core_cpi_yoy_pct",
+      "name": "Core CPI inflation year over year",
+      "family": "M09",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "yoy",
+        "inputs": [
+          "fred_cpilfesl"
+        ],
+        "mode": "pct"
+      },
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_ppi_yoy_pct",
+      "name": "PPI all commodities year over year",
+      "family": "M09",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "yoy",
+        "inputs": [
+          "fred_ppiaco"
+        ],
+        "mode": "pct"
+      },
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_unrate",
+      "name": "US unemployment rate",
+      "family": "M11",
+      "provider": "fred",
+      "provider_key": "UNRATE",
+      "frequency": "monthly",
+      "unit": "%",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_payems",
+      "name": "US nonfarm payrolls (level)",
+      "family": "M11",
+      "provider": "fred",
+      "provider_key": "PAYEMS",
+      "frequency": "monthly",
+      "unit": "thousands",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_payems_change",
+      "name": "US nonfarm payrolls, monthly change",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "thousands",
+      "derive": {
+        "op": "change",
+        "inputs": [
+          "fred_payems"
+        ],
+        "n": 1,
+        "mode": "abs"
+      },
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "Change from the previous month's level (first print of each month is revised later by FRED)",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_icsa",
+      "name": "US initial jobless claims",
+      "family": "M11",
+      "provider": "fred",
+      "provider_key": "ICSA",
+      "frequency": "weekly",
+      "unit": "count",
+      "stale_after_days": 14,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_recprousm156n",
+      "name": "US smoothed recession probability",
+      "family": "M06",
+      "provider": "fred",
+      "provider_key": "RECPROUSM156N",
+      "frequency": "monthly",
+      "unit": "%",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_sahmrealtime",
+      "name": "Sahm rule recession indicator",
+      "family": "M06",
+      "provider": "fred",
+      "provider_key": "SAHMREALTIME",
+      "frequency": "monthly",
+      "unit": "pct pts",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "0.5 or more has marked the start of every recession since 1970",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_gdpc1",
+      "name": "US real GDP",
+      "family": "M10",
+      "provider": "fred",
+      "provider_key": "GDPC1",
+      "frequency": "quarterly",
+      "unit": "USD bn (2017)",
+      "stale_after_days": 160,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_gdp_yoy_pct",
+      "name": "US real GDP year over year",
+      "family": "M10",
+      "provider": "derived",
+      "frequency": "quarterly",
+      "unit": "%",
+      "derive": {
+        "op": "yoy",
+        "inputs": [
+          "fred_gdpc1"
+        ],
+        "mode": "pct"
+      },
+      "stale_after_days": 160,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_indpro",
+      "name": "US industrial production",
+      "family": "M10",
+      "provider": "fred",
+      "provider_key": "INDPRO",
+      "frequency": "monthly",
+      "unit": "index",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_umcsent",
+      "name": "University of Michigan consumer sentiment",
+      "family": "M13",
+      "provider": "fred",
+      "provider_key": "UMCSENT",
+      "frequency": "monthly",
+      "unit": "index",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_rsafs",
+      "name": "US retail sales (advance)",
+      "family": "M13",
+      "provider": "fred",
+      "provider_key": "RSAFS",
+      "frequency": "monthly",
+      "unit": "USD mn",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "Advance estimate, seasonally adjusted; revised later",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_unrealized_usd",
+      "name": "BTC unrealized profit (market cap minus realized cap)",
+      "family": "C12",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "USD",
+      "derive": {
+        "op": "difference",
+        "inputs": [
+          "cm_btc_mcap_usd",
+          "d_btc_realized_cap_usd"
+        ]
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "Realized cap is itself derived from the free catalog",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_nupl",
+      "name": "BTC net unrealized profit/loss (NUPL)",
+      "family": "C12",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "ratio",
+        "inputs": [
+          "d_btc_unrealized_usd",
+          "cm_btc_mcap_usd"
+        ]
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "(market cap - realized cap) / market cap",
+      "class": "A",
+      "enabled": true
     }
   ]
 }

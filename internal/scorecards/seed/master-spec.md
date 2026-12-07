@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.149.0 · 2026-12-07** — latest change: 19 more shadow series and a read API (§13).
+> **Current version: v1.150.0 · 2026-12-07** — latest change: 26 more shadow series, definitions only (68 in all) (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.149.0 2026-12-07 -->
+<!-- reference_reviewed: v1.150.0 2026-12-07 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -346,7 +346,7 @@ Standalone Node 22 daemon at `/opt/ft-bot/`, system user `ft-bot`. Bearer-token 
 
 ## 8a. Shared series layer and shadow snapshots (ITC Phase 0)
 
-Daily SHADOW snapshots of free indicators; the locked composite, weights and bands are untouched. Package `internal/series`, migration 0079, seed list `internal/cryptoindicators/definitions/series_seed.json` (42 series since v1.149.0: the 23 of Phase 0 plus Stage 1 of Phase 1A — 5 more Coin Metrics BTC series (active addresses, transactions, fees, price, supply), 3 derived (fees in USD, Puell multiple and its 365-day mean) and 11 FRED (Treasury yields, effective funds rate, real yield, breakeven, Fed assets, reverse repo, TGA, broad dollar, NBER recession flag)). 
+Daily SHADOW snapshots of free indicators; the locked composite, weights and bands are untouched. Package `internal/series`, migration 0079, seed list `internal/cryptoindicators/definitions/series_seed.json` (68 series since v1.150.0: Phase 1A Stage 2 batch A added 26 — credit spreads (ICE BofA high-yield and investment-grade, history from Dec 2023 only, said so in the series note), NFCI, STLFSI4, VIX, PCE, core PCE, core CPI and PPI all commodities (PPIACO) with year-over-year versions, unemployment, payrolls and their monthly change, jobless claims, recession probability, Sahm rule, real GDP and its year-over-year, industrial production, consumer sentiment, advance retail sales, and BTC unrealized profit and NUPL derived from existing series; before that 42 since v1.149.0: the 23 of Phase 0 plus Stage 1 of Phase 1A — 5 more Coin Metrics BTC series (active addresses, transactions, fees, price, supply), 3 derived (fees in USD, Puell multiple and its 365-day mean) and 11 FRED (Treasury yields, effective funds rate, real yield, breakeven, Fed assets, reverse repo, TGA, broad dollar, NBER recession flag)). 
 
 - **Tables:** `series_def` (registry), `series_obs` (raw and derived, PK series+date, upsert on revision), `series_state` (freshness, last error), `shadow_snapshots` (latest value per enabled series per day, `score` NULL).
 - **A series is a definition:** the seed syncs into `series_def` at boot (never deletes; a hand-inserted row is picked up). Derived series are JSON transforms (ratio, difference, product, yoy, change, rolling mean, expanding percentile, running sum), causal: the value at D never changes when later data arrives.
@@ -443,13 +443,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.150.0 · 2026-12-07 · pass 170 · ITC Phase 1A Stage 2 batch A
+
+**26 more shadow series, definitions only (68 in all).** Credit spreads (history from Dec 2023, noted), NFCI, STLFSI4, VIX, PCE, core PCE, core CPI, PPI all commodities, unemployment, payrolls, claims, recession probability, Sahm rule, GDP, industrial production, sentiment, retail sales, YoY versions, BTC NUPL. No code change, no migration, composite untouched. Supersedes v1.149.0.
+
 ### v1.149.0 · 2026-12-07 · pass 169 · ITC Phase 1A Stage 1 + 1B
 
 **19 more shadow series and a read API.** Stage 1: 5 Coin Metrics BTC, 3 derived (fees USD, Puell), 11 FRED rates/liquidity series (42 in all). `GET /api/series` (latest, absolute 4-week change, expanding-window percentile, freshness) and `/api/series/{id}/history`; Diagnostics table; the cache hash covers every `.js`/`.css`. No migration, no alert, composite untouched. Supersedes v1.148.1.
 
+
 ### v1.148.1 · 2026-12-07 · pass 168 · deploy installs the mirror script
 
 **deploy.sh installs `ft-bridge-spec`.** The Drive mirror timer runs the installed copy in `/usr/local/sbin`; a stale one re-uploaded the spec as one document. deploy.sh now installs that one script and, after the health check, fails with exit 5 if any of the four `ops/bridge` scripts there differs from the repo. No app change, no migration. Supersedes v1.148.0.
+
 
 
 ### v1.148.0 · 2026-12-07 · pass 167 · Spec split
@@ -458,9 +464,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.147.1 · 2026-12-06 · pass 166 · Spec housekeeping
 
 **Original paragraphs archived.** The eight paragraphs condensed in v1.147.0 are kept word for word in the archive (`changelog-08.md`); the login regime proposal's `inputs_json` mention is restored. No behaviour change. Supersedes v1.147.0.
+
 
 
 
@@ -472,9 +480,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.146.0 · 2026-11-23 · pass 164 · Crypto-46 tracking step 1
 
 **Crypto-46 tracking, step 1.** New `crypto_tracking` (migration 0078): Fin's dated chart-read levels, verdict, trigger and stop for the 46 plus the 7 holdings outside it, source and date on every value. `ft crypto-tracking-import` (idempotent, `--dry-run`), `GET /api/crypto-tracking`, screener "Tracked (levels)" view with distances from the live price. No alerts, no LLM. Supersedes v1.145.3. Each level cell shows its read's date, marked stale past 14 days; a levels sheet's Method text rides on its rows' note.
+
 
 
 
@@ -490,9 +500,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.145.2 · 2026-11-24 · pass 162 · FT-165
 
 **04:00 job is the only writer for held coins.** Part B skips the six held coins and held stocks, and inserts only when no row exists (never overwrites). Backfill plan: 36 calls. Supersedes v1.145.1.
+
 
 
 
@@ -508,17 +520,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.145.0 · 2026-11-15 · pass 160 · Jordi-46 Part B
-
-**Visser 46 data, switch off.** 30-min `/coins/markets`, backfill, daily close, breadth; kill switch, 7,000 soft stop. Migration 0077. Supersedes v1.143.0.
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.149.0 -->
+<!-- END FT-master-spec v1.150.0 -->
