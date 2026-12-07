@@ -44,6 +44,20 @@ export const MACRO_PAGES = [
       { title: 'Market inflation expectations: 10-year breakeven (%)', series: [{ id: 'fred_t10yie' }] },
     ],
   },
+  {
+    id: 'growth',
+    label: 'Growth & Labor',
+    panels: [
+      { title: 'Unemployment rate (%)', series: [{ id: 'fred_unrate' }], range: '20y' },
+      { title: 'Sahm rule (pct pts; 0.5 or more has marked the start of every recession since 1970) and smoothed recession probability (%, right)', series: [{ id: 'fred_sahmrealtime' }, { id: 'fred_recprousm156n', axis: 'right' }], bands: [{ from: 0.5, to: 20, label: '0.5', color: 'rgba(245,80,110,0.10)' }], range: '20y' },
+      { title: 'Nonfarm payrolls: monthly change (thousands)', series: [{ id: 'd_payems_change' }], range: '20y' },
+      { title: 'Initial jobless claims (weekly)', series: [{ id: 'fred_icsa' }], range: '20y' },
+      { title: 'Real GDP, year over year (%)', series: [{ id: 'd_gdp_yoy_pct' }], range: '20y' },
+      { title: 'Industrial production (index)', series: [{ id: 'fred_indpro' }], range: '20y' },
+      { title: 'Consumer sentiment (University of Michigan)', series: [{ id: 'fred_umcsent' }], range: '20y' },
+      { title: 'Retail sales, advance estimate (USD mn, log scale)', log: true, series: [{ id: 'fred_rsafs' }], range: 'max' },
+    ],
+  },
 ];
 
 export const CRYPTO_PAGES = [];
