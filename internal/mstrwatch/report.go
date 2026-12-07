@@ -54,6 +54,12 @@ func (r Result) Markdown() string {
 	for _, i := range r.Info {
 		fmt.Fprintf(&b, "- **%s**: %s. %s Sources: %s\n", i.Name, i.Display, i.Description, srcList(i.Sources))
 	}
+	if len(r.Events) > 0 {
+		b.WriteString("\n### Reserve and USD Cash events\n\n")
+		for _, ev := range r.Events {
+			fmt.Fprintf(&b, "- %s: %s. Source: %s\n", ev.Date, ev.Text, srcList([]Source{ev.Source}))
+		}
+	}
 	b.WriteString("\n### Notes\n\n")
 	for _, n := range r.Notes {
 		fmt.Fprintf(&b, "- %s\n", n)

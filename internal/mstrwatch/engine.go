@@ -78,6 +78,7 @@ type Result struct {
 	Rollup       string     `json:"rollup"`
 	Notes        []string   `json:"notes,omitempty"`
 	Warnings     []string   `json:"warnings,omitempty"`
+	Events       []Event    `json:"events,omitempty"`
 }
 
 func fp(v float64) *float64 { return &v }
@@ -464,6 +465,23 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 		m8.Sources = []Source{issueSrc}
 	}
 
+	if reserve.Found && cash.Found && streOK {
+		cov := (reserve.V + cash.V) / 1e6 / annualObl * 12
+		res.Info = append(res.Info, InfoItem{Key: "coverage_incl_cash_months", Name: infoName(cfg, "coverage_incl_cash_months"),
+			Display:     fmt.Sprintf("%.1f months (reserve $%.2fB + USD Cash $%.2fB; reserve-only %.1f)", cov, reserve.V/1e9, cash.V/1e9, reserve.V/1e6/annualObl*12),
+			Description: infoDesc(cfg, "coverage_incl_cash_months"), Sources: []Source{reserveSrc, srcAnchor}})
+	}
+	for i, w := range hist {
+		if !w.ReserveRealloc.Found {
+			continue
+		}
+		txt := fmt.Sprintf("Board authorised up to $%.2fB moved from the USD Reserve to USD Cash", w.ReserveRealloc.V/1e9)
+		if w.Reserve.Found && w.USDCash.Found {
+			txt += fmt.Sprintf("; balances after: reserve $%.2fB, USD Cash $%.2fB", w.Reserve.V/1e9, w.USDCash.V/1e9)
+		}
+		_ = i
+		res.Events = append(res.Events, Event{Date: isoDay(w.Filed), Text: txt, Source: Source{Label: "8-K " + isoDay(w.Filed), URL: w.URL, Filed: isoDay(w.Filed)}})
+	}
 	res.Metrics = []Metric{m1, m2, m3, m4, m5, m6, m7, m8}
 	var gateRed, ambers int
 	for _, m := range res.Metrics {
@@ -519,4 +537,12 @@ func latestQuarterEnd(d time.Time) time.Time {
 		}
 	}
 	return time.Date(d.Year()-1, 12, 31, 0, 0, 0, 0, time.UTC)
+}
+
+// Event is a dated filing event worth showing beside the table, e.g. a
+// reallocation between the USD Reserve and USD Cash.
+type Event struct {
+	Date   string `json:"date"`
+	Text   string `json:"text"`
+	Source Source `json:"source"`
 }

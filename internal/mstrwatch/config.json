@@ -46,6 +46,7 @@
     {"key": "breakeven_btc_price", "name": "Break-even BTC price on the senior stack", "description": "The Bitcoin price at which the Bitcoin held would only just cover debt and preferred shares. Below it, ordinary shareholders have nothing left on this measure."},
     {"key": "mnav_other_bases", "name": "mNAV on market-cap basis and new Net-BTC basis", "description": "Other ways of measuring the same premium or discount. They differ because they count debt, preferred shares and share numbers differently."},
     {"key": "cebe_sats_per_share", "name": "CEBE sats per share", "description": "Bitcoin left for ordinary shareholders, per share, after setting aside enough to cover debt and preferred shares. A sat is one hundred-millionth of a Bitcoin."},
+    {"key": "coverage_incl_cash_months", "name": "Coverage including USD Cash", "description": "The same count of months as the reserve measure, but also counting the separate USD Cash pile, which Strategy can move to or from the reserve whenever it chooses. It is shown for comparison only; the colour on reserve coverage uses the reserve alone."},
     {"key": "btc_held", "name": "BTC held", "description": "Total Bitcoin held."}
   ]
 }

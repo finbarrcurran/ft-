@@ -273,3 +273,27 @@ func TestReallocationIsNotCashLeaving(t *testing.T) {
 		t.Errorf("unexplained drop = %s", m.Status)
 	}
 }
+
+func TestCoverageInclCashAndEvents(t *testing.T) {
+	cfg, _ := DefaultConfig()
+	anc, _ := DefaultAnchors()
+	a, b := week("2026-11-15", 4.75e9, 0, 1), week("2026-11-22", 3.73e9, 17.6e6, 1)
+	b.USDCash = found(1.09e9)
+	b.ReserveRealloc = found(1.0e9)
+	r := Compute(cfg, anc, []Weekly{a, b}, Prices{BTC: 47000, MSTR: 64, STRC: 90, EURUSD: 1.08, Source: "test"}, d("2026-11-22"))
+	var got bool
+	for _, i := range r.Info {
+		if i.Key == "coverage_incl_cash_months" && strings.Contains(i.Display, "reserve-only") {
+			got = true
+		}
+	}
+	if !got {
+		t.Error("coverage including USD Cash row missing")
+	}
+	if len(r.Events) != 1 || !strings.Contains(r.Events[0].Text, "$1.00B") {
+		t.Errorf("events = %+v", r.Events)
+	}
+	if r.Metrics[0].Value == nil || r.Metrics[0].Status == "" {
+		t.Error("#1 must stay reserve-only and coloured")
+	}
+}
