@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -138,23 +139,69 @@ func yahooClose(ctx context.Context, sym string, asof time.Time) (string, float6
 	return bd, bc, nil
 }
 
+// coinMetricsClose returns Coin Metrics' PriceUSD for the last UTC day on or
+// before asof. It is the BTC source of record for the MSTR watch because the
+// BTC cycle score (series layer, cm_btc_price_usd) uses the same series.
+func coinMetricsClose(ctx context.Context, asof time.Time) (string, float64, error) {
+	u := fmt.Sprintf("https://community-api.coinmetrics.io/v4/timeseries/asset-metrics?assets=btc&metrics=PriceUSD&frequency=1d&start_time=%s&end_time=%s",
+		asof.AddDate(0, 0, -10).Format("2006-01-02"), asof.Format("2006-01-02"))
+	req, _ := http.NewRequestWithContext(ctx, "GET", u, nil)
+	req.Header.Set("User-Agent", "ft-mstr-watch/1.0")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", 0, err
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode != 200 {
+		return "", 0, fmt.Errorf("coinmetrics: HTTP %d", resp.StatusCode)
+	}
+	var j struct {
+		Data []struct {
+			Time     string `json:"time"`
+			PriceUSD string `json:"PriceUSD"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &j); err != nil || len(j.Data) == 0 {
+		return "", 0, fmt.Errorf("coinmetrics: bad response")
+	}
+	last := j.Data[len(j.Data)-1]
+	v, err := strconv.ParseFloat(last.PriceUSD, 64)
+	if err != nil || v <= 0 || len(last.Time) < 10 {
+		return "", 0, fmt.Errorf("coinmetrics: bad value")
+	}
+	return last.Time[:10], v, nil
+}
+
 // FetchPrices gets the last close on or before asof for BTC, MSTR, STRC and
 // EURUSD from Yahoo's chart API. A failed symbol stays zero (not found).
 func FetchPrices(ctx context.Context, asof time.Time) (Prices, []string) {
 	var p Prices
 	var errs []string
 	p.Source = "Yahoo chart API"
+	// BTC: Coin Metrics daily close (UTC day) first; Yahoo only as a fallback.
+	if d, c, err := coinMetricsClose(ctx, asof); err == nil {
+		p.BTC, p.BTCDate, p.BTCSource = c, d, "Coin Metrics Community PriceUSD, UTC daily close"
+	} else {
+		errs = append(errs, err.Error()+" (falling back to Yahoo BTC-USD)")
+	}
 	for _, x := range []struct {
 		sym  string
 		v    *float64
 		date *string
 	}{{"BTC-USD", &p.BTC, &p.BTCDate}, {"MSTR", &p.MSTR, &p.MSTRDate}, {"STRC", &p.STRC, &p.STRCDate}, {"EURUSD=X", &p.EURUSD, &p.EURUSDDate}} {
+		if x.sym == "BTC-USD" && p.BTC > 0 {
+			continue
+		}
 		d, c, err := yahooClose(ctx, x.sym, asof)
 		if err != nil {
 			errs = append(errs, err.Error())
 			continue
 		}
 		*x.v, *x.date = c, d
+		if x.sym == "BTC-USD" {
+			p.BTCSource = "Yahoo chart BTC-USD daily close (fallback)"
+		}
 	}
 	return p, errs
 }

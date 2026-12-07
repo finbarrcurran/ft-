@@ -38,6 +38,7 @@ func DefaultAnchors() (*Anchors, error) {
 type Prices struct {
 	BTC, MSTR, STRC, EURUSD                 float64
 	BTCDate, MSTRDate, STRCDate, EURUSDDate string
+	BTCSource                               string // source and timestamp convention for the BTC price
 	Source                                  string
 }
 
@@ -274,7 +275,7 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 			r := nav / senior
 			setVal(&m4, r, fmt.Sprintf("%.2fx", r))
 			m4.Inputs = fmt.Sprintf("BTC %.0f x $%.0f = $%.0fM; senior stack = debt $%.0fM + preferred $%.0fM", held.V, px.BTC, nav, debt, prefTotal)
-			m4.Sources = []Source{heldSrc, srcAnchor, srcLatest, {Label: "BTC price " + px.BTCDate + ", " + px.Source, URL: "https://finance.yahoo.com/quote/BTC-USD/history"}}
+			m4.Sources = []Source{heldSrc, srcAnchor, srcLatest, {Label: "BTC price " + px.BTCDate + ", " + btcSrc(px), URL: "https://docs.coinmetrics.io/info/metrics/PriceUSD"}}
 		}
 		switch {
 		case px.MSTR <= 0:
@@ -478,4 +479,11 @@ func infoDesc(c *Config, key string) string {
 		}
 	}
 	return ""
+}
+
+func btcSrc(px Prices) string {
+	if px.BTCSource != "" {
+		return px.BTCSource
+	}
+	return px.Source
 }
