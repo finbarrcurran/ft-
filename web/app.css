@@ -5755,3 +5755,20 @@ body.demo-active a[href^="/api/export.csv"] { display: none !important; }
 /* Crypto-46 tracking: the as-of date under each dated level cell; "stale" past 14 days. */
 .trk-asof { display: block; font-size: 0.7rem; color: rgb(var(--color-dim)); font-weight: 400; }
 .trk-asof.stale { font-weight: 600; font-style: italic; }
+
+/* ---- shared chart (web/chart.js, Phase 1C) ---- */
+.chart-card { background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-border)); border-radius: var(--radius); padding: 0.7rem 0.8rem 0.5rem; margin-bottom: 0.9rem; }
+.chart-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.3rem; }
+.chart-title { font-weight: 600; font-size: 0.95rem; color: rgb(var(--color-text)); }
+.chart-shadow { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; color: rgb(var(--color-amber)); border: 1px solid rgb(var(--color-amber) / 0.5); border-radius: 999px; padding: 0.05rem 0.5rem; }
+.chart-ranges { margin-left: auto; display: flex; gap: 0.25rem; }
+.chart-range { background: transparent; border: 1px solid rgb(var(--color-border)); color: rgb(var(--color-text-muted)); border-radius: var(--radius2); padding: 0.1rem 0.5rem; font-size: 0.72rem; cursor: pointer; }
+.chart-range.active { border-color: rgb(var(--color-accent)); color: rgb(var(--color-text)); }
+.chart-readout { min-height: 1.3rem; font-size: 0.78rem; color: rgb(var(--color-text-muted)); display: flex; gap: 0.8rem; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.chart-readout-date { color: rgb(var(--color-text)); }
+.chart-readout-item { display: inline-flex; align-items: center; gap: 0.3rem; }
+.chart-swatch { display: inline-block; width: 0.7rem; height: 0.18rem; border-radius: 2px; }
+.chart-host { width: 100%; }
+.chart-note { font-size: 0.72rem; color: rgb(var(--color-text-dim)); min-height: 0.9rem; margin-top: 0.2rem; }
+.chart-empty { padding: 2rem; text-align: center; color: rgb(var(--color-text-dim)); }
+.chart-host .u-select { background: rgb(var(--color-accent) / 0.12); }

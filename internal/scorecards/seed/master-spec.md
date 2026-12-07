@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.151.0 · 2026-12-07** — latest change: New derive ops, Shiller provider, 10 series (78 in all) (§13).
+> **Current version: v1.152.0 · 2026-12-07** — latest change: Shared chart helper and vendored uPlot (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.151.0 2026-12-07 -->
+<!-- reference_reviewed: v1.152.0 2026-12-07 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -301,6 +301,7 @@ Standalone Node 22 daemon at `/opt/ft-bot/`, system user `ft-bot`. Bearer-token 
 - All numeric columns get `class="num"`
 - Frontend is vanilla JS in `web/app.js`; no framework, no bundler
 - Cache-busting via 8-char hash of every `.js` and `.css` file under `web/` (app.js, app.css, and any module or vendored library beside them; paths are part of the hash) stamped into index.html as `?v=`; `make sync-assets` copies the whole `web/` tree into the embed dir
+- **Shared chart (v1.152.0, Phase 1C):** `web/chart.js` (uPlot-based card: title, the label `shadow: not in the composite` on every chart, 1Y/5Y/10Y/All buttons, hover readout, one or two y axes, optional log scale that falls back to linear when a value is zero or negative, horizontal bands, recession shading from `fred_usrec`, hollow ring on a provisional last point, a note line) and `web/chartmath.js` (pure helpers, tested with `node --test web_test/chartmath.test.mjs`). uPlot 1.6.32 (MIT) is vendored unmodified in `web/vendor/` — no CDN, no bundler. New modules are imported by absolute path and listed in the **import map in `index.html`** with the same `?v=` stamp as `app.js`, so a deploy refreshes them too (`internal/web/index_test.go` fails if an import is missing from the map). 6,000 daily points draw in well under a second. Nothing uses it yet: the tabs are step 1D.
 - Every mutation writes a `holdings_audit` row with `changes_json` + optional `reason_code`. That includes SC-44's: silent eToro value updates (actor `etoro-sync`) and approved adds/removals (actor `fin`), all with `reason_code = etoro_reconcile` and **no** `trade_snapshot_json` (so `performance.DeriveAll` never turns an eToro-side closure into a closed trade)
 - `user_preferences` is the home for any new k/v setting; per-key validation in `validPreferenceValue()`
 - Endpoints the bot or the MCP connector need accept a bearer token as well as the cookie (marked **T** in §5); everything else is cookie-only
@@ -446,13 +447,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.152.0 · 2026-12-07 · pass 172 · ITC Phase 1C shared chart
+
+**Shared chart helper and vendored uPlot.** `web/chart.js` and `web/chartmath.js`: shadow label on every chart, range buttons, hover readout, log axis with a safe fallback, bands, recession shading, provisional-point marker; uPlot 1.6.32 vendored; import map in `index.html` keeps modules fresh after deploys. Not used by any tab yet. No Go behaviour change, no migration. Supersedes v1.151.0.
+
 ### v1.151.0 · 2026-12-07 · pass 171 · ITC Phase 1A Stage 2 batch B
 
 **New derive ops, Shiller provider, 10 series (78 in all).** Expanding standard deviation, expanding z-score and linear combination (causal, tested); Shiller CAPE and related monthly series from `ie_data.xls` (layout-checked, fails loudly; provisional month left out of percentiles); MVRV Z-score (expanding-window definition), net liquidity. Migration 0080 allows the `shiller` provider. Composite untouched. Supersedes v1.150.0.
 
+
 ### v1.150.0 · 2026-12-07 · pass 170 · ITC Phase 1A Stage 2 batch A
 
 **26 more shadow series, definitions only (68 in all).** Credit spreads (history from Dec 2023, noted), NFCI, STLFSI4, VIX, PCE, core PCE, core CPI, PPI all commodities, unemployment, payrolls, claims, recession probability, Sahm rule, GDP, industrial production, sentiment, retail sales, YoY versions, BTC NUPL. No code change, no migration, composite untouched. Supersedes v1.149.0.
+
 
 
 ### v1.149.0 · 2026-12-07 · pass 169 · ITC Phase 1A Stage 1 + 1B
@@ -461,9 +468,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.148.1 · 2026-12-07 · pass 168 · deploy installs the mirror script
 
 **deploy.sh installs `ft-bridge-spec`.** The Drive mirror timer runs the installed copy in `/usr/local/sbin`; a stale one re-uploaded the spec as one document. deploy.sh now installs that one script and, after the health check, fails with exit 5 if any of the four `ops/bridge` scripts there differs from the repo. No app change, no migration. Supersedes v1.148.0.
+
 
 
 
@@ -476,9 +485,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.147.1 · 2026-12-06 · pass 166 · Spec housekeeping
 
 **Original paragraphs archived.** The eight paragraphs condensed in v1.147.0 are kept word for word in the archive (`changelog-08.md`); the login regime proposal's `inputs_json` mention is restored. No behaviour change. Supersedes v1.147.0.
+
 
 
 
@@ -494,9 +505,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.146.0 · 2026-11-23 · pass 164 · Crypto-46 tracking step 1
 
 **Crypto-46 tracking, step 1.** New `crypto_tracking` (migration 0078): Fin's dated chart-read levels, verdict, trigger and stop for the 46 plus the 7 holdings outside it, source and date on every value. `ft crypto-tracking-import` (idempotent, `--dry-run`), `GET /api/crypto-tracking`, screener "Tracked (levels)" view with distances from the live price. No alerts, no LLM. Supersedes v1.145.3. Each level cell shows its read's date, marked stale past 14 days; a levels sheet's Method text rides on its rows' note.
+
 
 
 
@@ -516,19 +529,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.145.2 · 2026-11-24 · pass 162 · FT-165
-
-**04:00 job is the only writer for held coins.** Part B skips the six held coins and held stocks, and inserts only when no row exists (never overwrites). Backfill plan: 36 calls. Supersedes v1.145.1.
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.151.0 -->
+<!-- END FT-master-spec v1.152.0 -->
