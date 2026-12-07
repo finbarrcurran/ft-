@@ -30,6 +30,7 @@ func NewRunner(db *sql.DB, fredKey string) *Runner {
 			ProviderFRED:        NewFRED(fredKey),
 			ProviderCoinMetrics: NewCoinMetrics(),
 			ProviderYahoo:       NewYahoo(),
+			ProviderShiller:     NewShiller(),
 		},
 		Now:     time.Now,
 		Overlap: 7 * 24 * time.Hour,
@@ -256,6 +257,12 @@ func (r *Runner) deriveOne(ctx context.Context, d Def, opt Options) Result {
 			r.setState(ctx, d, "", res.Err)
 			return res
 		}
+		if statisticalOp(d.Derive.Op) {
+			var prov string
+			if r.DB.QueryRowContext(ctx, `SELECT provider FROM series_def WHERE id = ?`, id).Scan(&prov) == nil && ProvisionalLatest(prov) && len(obs) > 0 {
+				obs = obs[:len(obs)-1] // the provisional newest observation stays out of percentiles, z-scores and deviations
+			}
+		}
 		in[id] = obs
 	}
 	out, err := Derive(*d.Derive, in)
@@ -273,6 +280,11 @@ func (r *Runner) deriveOne(ctx context.Context, d Def, opt Options) Result {
 	res.Rows = n
 	r.finish(ctx, d, &res)
 	return res
+}
+
+// statisticalOp is true for ops that rank or standardise a value against its own history.
+func statisticalOp(op string) bool {
+	return op == "expanding_percentile" || op == "expanding_std" || op == "expanding_zscore"
 }
 
 func (r *Runner) finish(ctx context.Context, d Def, res *Result) {

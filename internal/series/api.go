@@ -32,8 +32,17 @@ type Item struct {
 	// (an expanding window: nothing after the latest date is used). Nil with fewer than MinPercentileObs observations.
 	Percentile    *float64 `json:"percentile,omitempty"`
 	PercentileObs int      `json:"percentileObs"`
-	Freshness     Status   `json:"freshness"`
+	// Provisional is true for a series whose newest observation is still being revised (Shiller's current month).
+	// Its percentile is taken at the last finalised observation (PercentileAsOf), not at the provisional one.
+	Provisional    bool   `json:"provisional,omitempty"`
+	PercentileAsOf string `json:"percentileAsOf,omitempty"`
+	Freshness      Status `json:"freshness"`
 }
+
+// ProvisionalLatest reports whether a provider's newest observation is still being revised. Shiller's file holds the
+// current month part-formed (the index is a few days' close, CPI and earnings are estimates) and replaces it as the
+// month completes. Such an observation is stored and shown, but never counted in a percentile or z-score.
+func ProvisionalLatest(provider string) bool { return provider == ProviderShiller }
 
 // Point is a dated value.
 type Point struct {
@@ -101,6 +110,7 @@ func List(ctx context.Context, db *sql.DB, now time.Time) ([]Item, error) {
 			return nil, err
 		}
 		it.Derived = derived == 1
+		it.Provisional = ProvisionalLatest(it.Provider)
 		it.Group = groupOf(it.Family)
 		it.Shadow, it.Label = true, ShadowLabel
 		it.Freshness = state[it.ID]
@@ -131,15 +141,28 @@ func fill(ctx context.Context, db *sql.DB, it *Item) error {
 	}
 	it.Latest = &Point{d, v}
 
-	// Percentile: expanding window, observations up to and including the latest date.
-	var n, le int
-	if err := db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(value <= ?), 0) FROM series_obs WHERE series_id = ? AND obs_date <= ?`, v, it.ID, d).Scan(&n, &le); err != nil {
-		return err
+	// Percentile: expanding window, observations up to and including the latest date. A provisional latest
+	// observation is left out: the percentile is that of the last finalised one.
+	pd, pv := d, v
+	if it.Provisional {
+		err := db.QueryRowContext(ctx, `SELECT obs_date, value FROM series_obs WHERE series_id = ? AND obs_date < ? ORDER BY obs_date DESC LIMIT 1`, it.ID, d).Scan(&pd, &pv)
+		if err == sql.ErrNoRows {
+			pd = ""
+		} else if err != nil {
+			return err
+		}
+		it.PercentileAsOf = pd
 	}
-	it.PercentileObs = n
-	if n >= MinPercentileObs {
-		p := float64(le) / float64(n)
-		it.Percentile = &p
+	if pd != "" {
+		var n, le int
+		if err := db.QueryRowContext(ctx, `SELECT COUNT(*), COALESCE(SUM(value <= ?), 0) FROM series_obs WHERE series_id = ? AND obs_date <= ?`, pv, it.ID, pd).Scan(&n, &le); err != nil {
+			return err
+		}
+		it.PercentileObs = n
+		if n >= MinPercentileObs {
+			p := float64(le) / float64(n)
+			it.Percentile = &p
+		}
 	}
 
 	// Change over four weeks, or over the previous observation for monthly and quarterly series.
@@ -191,19 +214,22 @@ func fill(ctx context.Context, db *sql.DB, it *Item) error {
 
 // History is one series' observations, oldest first, in columns for charting.
 type History struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Unit      string    `json:"unit"`
-	Frequency string    `json:"frequency"`
-	Note      string    `json:"note,omitempty"`
-	Shadow    bool      `json:"shadow"`
-	Label     string    `json:"label"`
-	From      string    `json:"from"`
-	To        string    `json:"to"`
-	N         int       `json:"n"`
-	Truncated bool      `json:"truncated"` // true when the oldest points were cut to stay under MaxHistoryPoints
-	Dates     []string  `json:"dates"`
-	Values    []float64 `json:"values"`
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Unit      string `json:"unit"`
+	Frequency string `json:"frequency"`
+	Note      string `json:"note,omitempty"`
+	Shadow    bool   `json:"shadow"`
+	Label     string `json:"label"`
+	From      string `json:"from"`
+	To        string `json:"to"`
+	N         int    `json:"n"`
+	// ProvisionalLast is true when the last point is still being revised (Shiller's current month); charts mark it and
+	// leave it out of any percentile or z-score they draw.
+	ProvisionalLast bool      `json:"provisionalLast,omitempty"`
+	Truncated       bool      `json:"truncated"` // true when the oldest points were cut to stay under MaxHistoryPoints
+	Dates           []string  `json:"dates"`
+	Values          []float64 `json:"values"`
 }
 
 // MaxHistoryPoints caps one history response (the longest daily series is about 26,000 points).
@@ -213,7 +239,8 @@ const MaxHistoryPoints = 30000
 func HistoryOf(ctx context.Context, db *sql.DB, id, from, to string) (*History, error) {
 	h := &History{ID: id, Shadow: true, Label: ShadowLabel}
 	var enabled int
-	err := db.QueryRowContext(ctx, `SELECT name, unit, frequency, note, enabled FROM series_def WHERE id = ?`, id).Scan(&h.Name, &h.Unit, &h.Frequency, &h.Note, &enabled)
+	var provider string
+	err := db.QueryRowContext(ctx, `SELECT name, unit, frequency, note, enabled, provider FROM series_def WHERE id = ?`, id).Scan(&h.Name, &h.Unit, &h.Frequency, &h.Note, &enabled, &provider)
 	if err != nil {
 		return nil, err
 	}
@@ -260,6 +287,12 @@ func HistoryOf(ctx context.Context, db *sql.DB, id, from, to string) (*History, 
 	h.N = len(h.Dates)
 	if h.N > 0 {
 		h.From, h.To = h.Dates[0], h.Dates[h.N-1]
+		if ProvisionalLatest(provider) {
+			var newest string
+			if err := db.QueryRowContext(ctx, `SELECT MAX(obs_date) FROM series_obs WHERE series_id = ?`, id).Scan(&newest); err == nil && newest == h.To {
+				h.ProvisionalLast = true
+			}
+		}
 	}
 	if h.Dates == nil {
 		h.Dates, h.Values = []string{}, []float64{}
