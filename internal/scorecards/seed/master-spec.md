@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.148.0 · 2026-12-07** — latest change: The spec mirrors to Drive as two parts (§13).
+> **Current version: v1.148.1 · 2026-12-07** — latest change: deploy.sh installs `ft-bridge-spec` (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.148.0 2026-12-07 -->
+<!-- reference_reviewed: v1.148.1 2026-12-07 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -376,7 +376,7 @@ As actually practised (the laptop has no Go toolchain; the server's GitHub deplo
 1. Claude.ai (ai) writes a build handover; Claude Code (cc) confirms its premises against the code before building.
 2. cc edits `/opt/ft/src` on Jarvis as user `ft`, then `go build ./... && go vet ./... && go test ./...` there (Go 1.26).
 3. Commit on Jarvis — code plus this spec: `tools/spec_archive.py bump` (short entry in §13, full entry in the archive), the affected sections 1–12 and the `reference_reviewed` marker; `tools/spec_archive.py check` and `go test ./internal/scorecards/` must pass.
-4. `sudo /opt/ft/bin/deploy.sh` — pulls, builds, installs, restarts, checks `/healthz`.
+4. `sudo /opt/ft/bin/deploy.sh` — pulls, builds, installs, installs `ops/bridge/ft-bridge-spec` to `/usr/local/sbin` (the timer runs that copy, not the repo's), restarts, checks `/healthz`, then compares the four `ops/bridge` scripts in `/usr/local/sbin` with the repo and exits 5 with an error if any differ (fix: `sudo ops/bridge/install.sh`).
 5. Update the live spec row in the DB from the committed file. The Drive mirror picks it up within 10 minutes.
 6. Bundle the commit back to the laptop clone (`~/ft-src`) and `git push` to GitHub from there.
 7. cc writes a status report for ai covering each acceptance criterion, including anything not verified.
@@ -442,13 +442,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.148.1 · 2026-12-07 · pass 168 · deploy installs the mirror script
+
+**deploy.sh installs `ft-bridge-spec`.** The Drive mirror timer runs the installed copy in `/usr/local/sbin`; a stale one re-uploaded the spec as one document. deploy.sh now installs that one script and, after the health check, fails with exit 5 if any of the four `ops/bridge` scripts there differs from the repo. No app change, no migration. Supersedes v1.148.0.
+
 ### v1.148.0 · 2026-12-07 · pass 167 · Spec split
 
 **The spec mirrors to Drive as two parts.** A `<!-- PART 2 -->` marker before §5 cuts it: `FT-master-spec` = header, §1–4, §13 (ends `END FT-master-spec-part-1`); `FT-master-spec-part-2` = §5–12 (ends the existing END marker). 90,000-character check per part. No behaviour change, no migration. Supersedes v1.147.1.
 
+
 ### v1.147.1 · 2026-12-06 · pass 166 · Spec housekeeping
 
 **Original paragraphs archived.** The eight paragraphs condensed in v1.147.0 are kept word for word in the archive (`changelog-08.md`); the login regime proposal's `inputs_json` mention is restored. No behaviour change. Supersedes v1.147.0.
+
 
 
 ### v1.147.0 · 2026-12-06 · pass 165 · ITC Phase 0
@@ -456,9 +462,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 **Shared series layer and shadow snapshots (§8a).** `internal/series`, migration 0079: `series_def`, `series_obs`, `series_state`, `shadow_snapshots`; FRED, Coin Metrics and Yahoo providers through `health.Record`; causal derived series; 23 seed series; 00:45 UTC job behind `series_shadow_enabled` (ships off); freshness in Diagnostics, no alert; `ft series-backfill`, `ft series-report`. Composite untouched. Supersedes v1.146.0.
 
 
+
 ### v1.146.0 · 2026-11-23 · pass 164 · Crypto-46 tracking step 1
 
 **Crypto-46 tracking, step 1.** New `crypto_tracking` (migration 0078): Fin's dated chart-read levels, verdict, trigger and stop for the 46 plus the 7 holdings outside it, source and date on every value. `ft crypto-tracking-import` (idempotent, `--dry-run`), `GET /api/crypto-tracking`, screener "Tracked (levels)" view with distances from the live price. No alerts, no LLM. Supersedes v1.145.3. Each level cell shows its read's date, marked stale past 14 days; a levels sheet's Method text rides on its rows' note.
+
 
 
 
@@ -470,9 +478,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.145.2 · 2026-11-24 · pass 162 · FT-165
 
 **04:00 job is the only writer for held coins.** Part B skips the six held coins and held stocks, and inserts only when no row exists (never overwrites). Backfill plan: 36 calls. Supersedes v1.145.1.
+
 
 
 
@@ -484,9 +494,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.145.0 · 2026-11-15 · pass 160 · Jordi-46 Part B
 
 **Visser 46 data, switch off.** 30-min `/coins/markets`, backfill, daily close, breadth; kill switch, 7,000 soft stop. Migration 0077. Supersedes v1.143.0.
+
 
 
 
@@ -498,15 +510,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.143.0 · 2026-11-15 · pass 158 · SC-90
-
-**Commentary chips and drawer.** Off until `video_links_chips` = on. Supersedes v1.142.0.
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.148.0 -->
+<!-- END FT-master-spec v1.148.1 -->
