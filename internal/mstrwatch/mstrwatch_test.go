@@ -238,3 +238,38 @@ func TestParseRateIncreaseWording(t *testing.T) {
 		t.Fatalf("rates = %+v", w.Rates)
 	}
 }
+
+func TestStaleAnchorWarning(t *testing.T) {
+	cfg, _ := DefaultConfig()
+	anc, _ := DefaultAnchors()
+	ws := []Weekly{week("2026-12-27", 3.7e9, 0, 1), week("2027-01-03", 3.7e9, 0, 1)}
+	px := Prices{BTC: 47000, MSTR: 64, STRC: 90, EURUSD: 1.08, Source: "test"}
+	if r := Compute(cfg, anc, ws[:1], px, d("2026-12-27")); len(r.Warnings) != 0 {
+		t.Errorf("anchor is current for 2026-12-27, got %v", r.Warnings)
+	}
+	r := Compute(cfg, anc, ws, px, d("2027-01-03"))
+	if len(r.Warnings) == 0 || !strings.Contains(r.Warnings[0], "STALE ANCHOR") || !strings.Contains(r.Markdown(), "WARNING") {
+		t.Errorf("want a stale-anchor warning after the 2026-12-31 quarter-end, got %v", r.Warnings)
+	}
+}
+
+func TestReallocationIsNotCashLeaving(t *testing.T) {
+	w, _ := ParseWeekly("During the period from November 16, 2026 to November 22, 2026, Strategy used $17.6 million of the USD Reserve to fund the payment of dividends on its preferred stock. On November 23, 2026, Strategy announced that its board of directors authorized management to reallocate up to $1.0 billion from the USD Reserve to USD Cash. As of November 22, 2026, after giving effect to the reallocation, the balances of the USD Reserve and USD Cash were $3.73 billion and $1.09 billion, respectively.")
+	if !w.ReserveRealloc.Found || w.ReserveRealloc.V != 1.0e9 {
+		t.Fatalf("realloc = %+v", w.ReserveRealloc)
+	}
+	cfg, _ := DefaultConfig()
+	anc, _ := DefaultAnchors()
+	a, b := week("2026-11-15", 4.75e9, 0, 1), week("2026-11-22", 3.73e9, 17.6e6, 1)
+	b.ReserveRealloc = w.ReserveRealloc
+	r := Compute(cfg, anc, []Weekly{a, b}, Prices{BTC: 47000, MSTR: 64, STRC: 90, EURUSD: 1.08, Source: "test"}, d("2026-11-22"))
+	if m := r.Metrics[6]; m.Status != "green" {
+		t.Errorf("reallocation week = %s (%s)", m.Status, m.Display)
+	}
+	// Without the stated reallocation the same drop is a red.
+	b.ReserveRealloc = Val{}
+	r = Compute(cfg, anc, []Weekly{a, b}, Prices{}, d("2026-11-22"))
+	if m := r.Metrics[6]; m.Status != "red" {
+		t.Errorf("unexplained drop = %s", m.Status)
+	}
+}

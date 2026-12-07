@@ -44,9 +44,10 @@ type Weekly struct {
 	BTCSold       Val
 	BTCSoldUSDM   Val
 
-	Reserve     Val // USD
-	USDCash     Val // USD
-	ReserveUsed Val // USD, used for preferred dividends in the week
+	Reserve        Val // USD
+	USDCash        Val // USD
+	ReserveUsed    Val // USD, used for preferred dividends in the week
+	ReserveRealloc Val // USD, authorised cap moved from the USD Reserve to USD Cash
 
 	ATMFound bool
 	// ATM sales in the week, by security: shares and face value (USD m).
@@ -132,16 +133,17 @@ var (
 		numTok + ` \$ ?` + numTok + ` (million|billion) \$ ?` + numTok + ` ` + numTok + ` \$ ?` + numTok + ` (million|billion) \$ ?` + numTok)
 	hdrKind = regexp.MustCompile(`BTC (Acquired|Purchased|Sold)`)
 
-	reserveIs   = regexp.MustCompile(`balance of the USD Reserve (?:was|is) \$([\d.,]+) (?i:(billion|million))`)
-	reserveBoth = regexp.MustCompile(`balances of the USD Reserve and USD Cash were \$([\d.,]+) (?i:(billion|million)) and \$([\d.,]+) (?i:(billion|million))`)
-	reserveAlt  = regexp.MustCompile(`USD Reserve (?:totaled|was|of) \$([\d.,]+) (?i:(billion|million))`)
-	reserveUsed = regexp.MustCompile(`used \$([\d.,]+) (million|billion) of the USD Reserve`)
-	atmRow      = regexp.MustCompile(secRe + ` Stock ` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok)
-	repoRow     = regexp.MustCompile(secRe + ` Stock ` + numTok + ` \$ ?` + numTok + ` (?:[0-9]{1,2}\.[0-9]{2}% |Variable |Class |Series |Total)`)
-	ratePctRe   = regexp.MustCompile(`(\d+\.\d+)%`)
-	rateVerbRe  = regexp.MustCompile(`will (maintain|increase|decrease|raise|reduce|lower)`)
-	rateFromRe  = regexp.MustCompile(`(?:commencing on or after|record dates from|record dates on or after) ` + dateRe + `(?: through ` + dateRe + `)?`)
-	divFlagRe   = regexp.MustCompile(`[^.]{0,200}(?:not to declare|will not declare|suspend|defer|skip)[^.]{0,80}dividend[^.]{0,200}\.|[^.]{0,200}dividend[^.]{0,80}(?:suspend|defer|skip|not be paid)[^.]{0,200}\.`)
+	reserveIs      = regexp.MustCompile(`balance of the USD Reserve (?:was|is) \$([\d.,]+) (?i:(billion|million))`)
+	reserveBoth    = regexp.MustCompile(`balances of the USD Reserve and USD Cash were \$([\d.,]+) (?i:(billion|million)) and \$([\d.,]+) (?i:(billion|million))`)
+	reserveAlt     = regexp.MustCompile(`USD Reserve (?:totaled|was|of) \$([\d.,]+) (?i:(billion|million))`)
+	reserveRealloc = regexp.MustCompile(`reallocate up to \$([\d.,]+) (billion|million) from the USD Reserve to USD Cash`)
+	reserveUsed    = regexp.MustCompile(`used \$([\d.,]+) (million|billion) of the USD Reserve`)
+	atmRow         = regexp.MustCompile(secRe + ` Stock ` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok)
+	repoRow        = regexp.MustCompile(secRe + ` Stock ` + numTok + ` \$ ?` + numTok + ` (?:[0-9]{1,2}\.[0-9]{2}% |Variable |Class |Series |Total)`)
+	ratePctRe      = regexp.MustCompile(`(\d+\.\d+)%`)
+	rateVerbRe     = regexp.MustCompile(`will (maintain|increase|decrease|raise|reduce|lower)`)
+	rateFromRe     = regexp.MustCompile(`(?:commencing on or after|record dates from|record dates on or after) ` + dateRe + `(?: through ` + dateRe + `)?`)
+	divFlagRe      = regexp.MustCompile(`[^.]{0,200}(?:not to declare|will not declare|suspend|defer|skip)[^.]{0,80}dividend[^.]{0,200}\.|[^.]{0,200}dividend[^.]{0,80}(?:suspend|defer|skip|not be paid)[^.]{0,200}\.`)
 )
 
 // ParseWeekly extracts a Weekly from the text of an 8-K (already run through
@@ -256,6 +258,11 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 	if m := reserveUsed.FindStringSubmatch(t); m != nil {
 		a, _ := pnum(m[1])
 		w.ReserveUsed = found(scale(a, m[2]))
+	}
+
+	if m := reserveRealloc.FindStringSubmatch(t); m != nil {
+		a, _ := pnum(m[1])
+		w.ReserveRealloc = found(scale(a, m[2]))
 	}
 
 	// --- ATM and repurchase tables: ATM section precedes BTC Update; the

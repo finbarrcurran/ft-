@@ -1,5 +1,6 @@
 {
   "note": "Hand-extracted from the 10-Q for the quarter ended 2026-09-30 (filed 2026-11-02). Weekly 8-K flows are rolled forward from anchor_date. Every value carries its source.",
+  "quarter_end": "2026-09-30",
   "anchor_date": "2026-10-25",
   "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000105044626000060/mstr-20260930.htm",
   "source_filed": "2026-11-02",

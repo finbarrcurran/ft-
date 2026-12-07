@@ -29,6 +29,9 @@ func srcList(ss []Source) string {
 func (r Result) Markdown() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# MSTR watch status as of %s (latest 8-K filed %s)\n\n", r.AsOf, r.LatestFiling)
+	for _, w := range r.Warnings {
+		fmt.Fprintf(&b, "> **WARNING: %s**\n\n", w)
+	}
 	for _, g := range []struct{ id, title string }{{"gate", "Solvency gate (any red = no buy, whatever the cycle says)"}, {"stress", "Market stress and valuation (red can be the opportunity, only while the gate has no reds)"}} {
 		fmt.Fprintf(&b, "## %s\n\n| # | Metric | Value | Status | Rule | Sources |\n|---|---|---|---|---|---|\n", g.title)
 		for _, m := range r.Metrics {

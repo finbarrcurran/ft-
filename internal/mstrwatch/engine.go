@@ -14,6 +14,7 @@ type Anchors struct {
 	AnchorDate       string  `json:"anchor_date"`
 	SourceURL        string  `json:"source_url"`
 	SourceFiled      string  `json:"source_filed"`
+	QuarterEnd       string  `json:"quarter_end"`
 	BasicShares      float64 `json:"basic_shares"`
 	DebtPrincipalM   float64 `json:"debt_principal_usd_m"`
 	DebtInterestM    float64 `json:"debt_annual_interest_usd_m"`
@@ -76,6 +77,7 @@ type Result struct {
 	Info         []InfoItem `json:"info"`
 	Rollup       string     `json:"rollup"`
 	Notes        []string   `json:"notes,omitempty"`
+	Warnings     []string   `json:"warnings,omitempty"`
 }
 
 func fp(v float64) *float64 { return &v }
@@ -104,6 +106,13 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 	SortWeeklies(ws)
 	anchor, _ := time.Parse("2006-01-02", a.AnchorDate)
 	res := Result{AsOf: isoDay(asof)}
+
+	if qe, err := time.Parse("2006-01-02", a.QuarterEnd); err != nil {
+		res.Warnings = append(res.Warnings, "ANCHOR: quarter_end missing or unreadable in anchors.json; cannot tell whether the 10-Q/10-K anchor is current")
+	} else if latestQ := latestQuarterEnd(asof); qe.Before(latestQ) {
+		res.Warnings = append(res.Warnings, fmt.Sprintf("STALE ANCHOR: debt, preferred and share anchors are from the quarter ended %s (%s); the latest quarter-end on or before %s is %s. Update anchors.json from the new 10-Q/10-K (or use the figures with care: flows since the anchor are rolled forward, but anything the 8-Ks miss accumulates).",
+			a.QuarterEnd, a.SourceFiled, isoDay(asof), isoDay(latestQ)))
+	}
 
 	var hist []Weekly // weeks up to asof
 	for _, w := range ws {
@@ -411,9 +420,22 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 		} else {
 			m7.NotFound = append(m7.NotFound, "reserve used for dividends not stated in this 8-K; raw change shown (dividend payments not added back)")
 		}
-		pct := (d + adj) / prev.Reserve.V * 100
-		setVal(&m7, pct, fmt.Sprintf("%+.1f%% (reserve $%.2fB vs $%.2fB; %.0fM added back for dividends)", pct, latest.Reserve.V/1e9, prev.Reserve.V/1e9, adj/1e6))
-		m7.Inputs = fmt.Sprintf("(reserve %s - reserve %s + reserve used for dividends) / prior reserve", isoDay(latest.PeriodEnd), isoDay(prev.PeriodEnd))
+		// A board reallocation from the reserve to USD Cash is a reclassification,
+		// not cash leaving. Add back the part of the drop it explains, up to its cap.
+		realloc := 0.0
+		realNote := ""
+		if latest.ReserveRealloc.Found {
+			realloc = math.Min(latest.ReserveRealloc.V, math.Max(0, -(d+adj)))
+		}
+		pct := (d + adj + realloc) / prev.Reserve.V * 100
+		disp := fmt.Sprintf("%+.1f%% (reserve $%.2fB vs $%.2fB; %.0fM added back for dividends", pct, latest.Reserve.V/1e9, prev.Reserve.V/1e9, adj/1e6)
+		if realloc > 0 {
+			disp += fmt.Sprintf("; $%.2fB reallocated to USD Cash added back", realloc/1e9)
+			realNote = fmt.Sprintf("; without the add-back this week reads %+.1f%%", (d+adj)/prev.Reserve.V*100)
+		}
+		setVal(&m7, pct, disp+")")
+		m7.Inputs = fmt.Sprintf("(reserve %s - reserve %s + reserve used for dividends + reserve-to-USD-Cash reallocation) / prior reserve", isoDay(latest.PeriodEnd), isoDay(prev.PeriodEnd))
+		m7.Inputs += realNote
 		m7.Sources = []Source{{Label: "8-K " + isoDay(latest.Filed), URL: latest.URL, Filed: isoDay(latest.Filed)}, {Label: "8-K " + isoDay(prev.Filed), URL: prev.URL, Filed: isoDay(prev.Filed)}}
 	}
 
@@ -486,4 +508,15 @@ func btcSrc(px Prices) string {
 		return px.BTCSource
 	}
 	return px.Source
+}
+
+// latestQuarterEnd is the last calendar quarter-end on or before d.
+func latestQuarterEnd(d time.Time) time.Time {
+	for _, md := range [][2]int{{12, 31}, {9, 30}, {6, 30}, {3, 31}} {
+		q := time.Date(d.Year(), time.Month(md[0]), md[1], 0, 0, 0, 0, time.UTC)
+		if !q.After(d) {
+			return q
+		}
+	}
+	return time.Date(d.Year()-1, 12, 31, 0, 0, 0, 0, time.UTC)
 }
