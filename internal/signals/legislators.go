@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 )
@@ -150,12 +151,26 @@ func (s *Service) IngestLegislators(ctx context.Context) (legCount, commCount in
 	return legCount, commCount, nil
 }
 
+// publicContactEnv optionally names a contact for the non-SEC public feeds read
+// with getJSON (legislators, Congress trades, executive orders). Unset = no
+// contact is sent. SEC requests use FT_SEC_CONTACT instead (package seccontact).
+const publicContactEnv = "FT_HTTP_CONTACT"
+
+func publicUserAgent() string {
+	const ua = "FT-Dashboard/1.0"
+	c := strings.TrimSpace(os.Getenv(publicContactEnv))
+	if c == "" || strings.ContainsAny(c, "\r\n\t") {
+		return ua
+	}
+	return ua + " " + c
+}
+
 func getJSON(ctx context.Context, client *http.Client, url string, dst any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "FT-Dashboard fin@curranhouse.dev")
+	req.Header.Set("User-Agent", publicUserAgent())
 	resp, err := client.Do(req)
 	if err != nil {
 		return err
