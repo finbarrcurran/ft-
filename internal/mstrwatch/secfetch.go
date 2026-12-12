@@ -13,12 +13,14 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"ft/internal/seccontact"
 )
 
 // ContactEnv names the variable holding the declared SEC contact ("Name
 // email@domain"). Its value is sent as the User-Agent to sec.gov only and is
 // never logged, stored or put in an error message.
-const ContactEnv = "FT_SEC_CONTACT"
+const ContactEnv = seccontact.Env
 
 const (
 	filingsSince    = "2025-05-01"
@@ -32,23 +34,9 @@ const (
 var ErrBlocked = errors.New("SEC returned two block pages; stopped")
 
 // ErrNoContact means the contact variable is unset or not "Name email".
-var ErrNoContact = errors.New(ContactEnv + " is not set, or is not in the form 'Name email@domain'")
+var ErrNoContact = seccontact.ErrNotSet
 
-func validContact(c string) bool {
-	if strings.ContainsAny(c, "\r\n\t") {
-		return false
-	}
-	f := strings.Fields(c)
-	if len(f) < 2 {
-		return false
-	}
-	for _, w := range f {
-		if at := strings.Index(w, "@"); at > 0 && strings.Contains(w[at+1:], ".") {
-			return true
-		}
-	}
-	return false
-}
+func validContact(c string) bool { return seccontact.Valid(c) }
 
 type secFetcher struct {
 	http             *http.Client
@@ -68,13 +56,7 @@ func newSECFetcher(contact string) (*secFetcher, error) {
 		http: &http.Client{
 			Timeout: 60 * time.Second,
 			// The contact must not follow a redirect off sec.gov.
-			CheckRedirect: func(req *http.Request, via []*http.Request) error {
-				h := req.URL.Hostname()
-				if len(via) > 3 || (h != "sec.gov" && !strings.HasSuffix(h, ".sec.gov")) {
-					return errors.New("redirect refused")
-				}
-				return nil
-			},
+			CheckRedirect: seccontact.CheckRedirect,
 		},
 		contact: contact,
 		dataURL: "https://data.sec.gov",
