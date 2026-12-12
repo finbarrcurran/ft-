@@ -311,7 +311,7 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 			setVal(&m3, v, fmt.Sprintf("%.3fx", v))
 			m3.Inputs = fmt.Sprintf("EV $%.0fM (mcap $%.0fM on %.2fM basic shares + debt + preferred - USD assets $%.0fM) / BTC value $%.0fM", ev, mcap, st.shares/1e6, usdAssets, nav)
 			m3.Sources = []Source{heldSrc, reserveSrc, srcAnchor, {Label: "MSTR close " + px.MSTRDate + ", " + px.Source, URL: "https://finance.yahoo.com/quote/MSTR/history"}}
-			res.Info = append(res.Info, InfoItem{Key: "mnav_other_bases", Name: infoName(cfg, "mnav_other_bases"), Display: fmt.Sprintf("market-cap basis %.2fx", mcap/nav), Description: infoDesc(cfg, "mnav_other_bases"), Sources: m3.Sources})
+			res.Info = append(res.Info, InfoItem{Key: "mnav_other_bases", Name: infoName(cfg, "mnav_other_bases"), Display: fmt.Sprintf("market-cap basis %.2fx; Net-BTC basis: not found", mcap/nav), Description: infoDesc(cfg, "mnav_other_bases"), Sources: m3.Sources})
 		}
 	}
 	if held.Found && px.BTC > 0 {

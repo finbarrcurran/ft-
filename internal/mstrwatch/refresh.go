@@ -30,12 +30,36 @@ type Point struct {
 	Status string   `json:"status"`
 }
 
+// Zone is a threshold band for a chart, taken from the config.
+type Zone struct {
+	From   float64 `json:"from"`
+	To     float64 `json:"to"`
+	Status string  `json:"status"`
+}
+
+// zoneLimit stands in for "no upper or lower bound"; charts clip to the plot.
+const zoneLimit = 1e9
+
+// zones turns ordered threshold bands into amber and red ranges. The bands are
+// tested in order, so each one starts where the previous one stopped.
+func zones(bands []Band) []Zone {
+	if len(bands) != 3 {
+		return nil
+	}
+	green, amber := bands[0].Value, bands[1].Value
+	if bands[0].Op == ">=" || bands[0].Op == ">" { // higher is better
+		return []Zone{{From: amber, To: green, Status: bands[1].Status}, {From: -zoneLimit, To: amber, Status: bands[2].Status}}
+	}
+	return []Zone{{From: green, To: amber, Status: bands[1].Status}, {From: amber, To: zoneLimit, Status: bands[2].Status}}
+}
+
 type Series struct {
 	ID     int     `json:"id"`
 	Key    string  `json:"key"`
 	From   string  `json:"from,omitempty"` // first week with a value
 	Note   string  `json:"note,omitempty"`
 	Points []Point `json:"points"`
+	Zones  []Zone  `json:"zones,omitempty"`
 }
 
 // StatusFile is status.json: everything the card shows. It can be rebuilt from
@@ -170,7 +194,7 @@ var anchored = map[int]bool{1: true, 3: true, 4: true}
 func BuildHistory(cfg *Config, a *Anchors, ws []Weekly, book PriceBook, weeks []time.Time) []Series {
 	out := make([]Series, len(cfg.Metrics))
 	for i, m := range cfg.Metrics {
-		out[i] = Series{ID: m.ID, Key: m.Key, Points: []Point{}}
+		out[i] = Series{ID: m.ID, Key: m.Key, Points: []Point{}, Zones: zones(m.Bands)}
 		if anchored[m.ID] {
 			out[i].Note = "starts at the " + a.AnchorDate + " anchor; older 10-Q/10-K anchors are not built yet"
 		}

@@ -126,3 +126,20 @@ func TestViewStaleness(t *testing.T) {
 		t.Fatal("temp file left behind")
 	}
 }
+
+func TestZonesFollowTheConfig(t *testing.T) {
+	cfg, _ := DefaultConfig()
+	got := map[int][]Zone{}
+	for _, m := range cfg.Metrics {
+		got[m.ID] = zones(m.Bands)
+	}
+	if z := got[1]; len(z) != 2 || z[0] != (Zone{12, 24, "amber"}) || z[1].To != 12 || z[1].Status != "red" {
+		t.Fatalf("#1 (higher is better): %+v", z)
+	}
+	if z := got[8]; len(z) != 2 || z[0] != (Zone{4, 8, "amber"}) || z[1].From != 8 || z[1].Status != "red" {
+		t.Fatalf("#8 (lower is better): %+v", z)
+	}
+	if got[6] != nil {
+		t.Fatalf("#6 is categorical: %+v", got[6])
+	}
+}

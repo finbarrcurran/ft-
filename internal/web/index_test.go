@@ -17,7 +17,7 @@ func TestIndexImportMapCoversEveryAbsoluteModuleImport(t *testing.T) {
 	html := string(idx)
 	imp := regexp.MustCompile(`from\s+'(/[^']+\.js)'`)
 	seen := map[string]bool{}
-	for _, f := range []string{"../../web/app.js", "../../web/chart.js", "../../web/chartmath.js", "../../web/macro.js", "../../web/subnav.js", "../../web/macro-pages.js"} {
+	for _, f := range []string{"../../web/app.js", "../../web/chart.js", "../../web/chartmath.js", "../../web/macro.js", "../../web/subnav.js", "../../web/macro-pages.js", "../../web/mstr-watch.js"} {
 		b, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)
@@ -26,7 +26,7 @@ func TestIndexImportMapCoversEveryAbsoluteModuleImport(t *testing.T) {
 			seen[m[1]] = true
 		}
 	}
-	if !seen["/vendor/uplot.esm.js"] || !seen["/chartmath.js"] || !seen["/macro.js"] || !seen["/subnav.js"] {
+	if !seen["/vendor/uplot.esm.js"] || !seen["/chartmath.js"] || !seen["/macro.js"] || !seen["/subnav.js"] || !seen["/mstr-watch.js"] {
 		t.Fatalf("expected chart.js to import uplot and chartmath, found %v", seen)
 	}
 	for p := range seen {

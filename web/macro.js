@@ -7,6 +7,7 @@ import { makeChart, fetchHistory, seriesFor, SHADOW_LABEL } from '/chart.js';
 import { drawdownPct, movingAverage, fmtNum, pctText } from '/chartmath.js';
 import { renderSubNav, savedSub, saveSub } from '/subnav.js';
 import { MACRO_PAGES, CRYPTO_PAGES } from '/macro-pages.js';
+import { renderMstrWatch } from '/mstr-watch.js';
 
 const BANNER = `${SHADOW_LABEL}. Free public data, shown for research. Personal use only, not investment advice.`;
 
@@ -203,10 +204,10 @@ export async function renderMacroHost(content, { regime, want } = {}) {
 
 /**
  * renderCryptoHost(content, { composite }) — the "Crypto Indicators" tab: Composite (the existing page, unchanged), then
- * Price & Risk and On-chain (shadow series).
+ * Price & Risk and On-chain (shadow series), then MSTR watch (mstr-watch.js).
  */
 export async function renderCryptoHost(content, { composite } = {}) {
-  const items = [{ id: 'composite', label: 'Composite' }, ...CRYPTO_PAGES.map((p) => ({ id: p.id, label: p.label }))];
+  const items = [{ id: 'composite', label: 'Composite' }, ...CRYPTO_PAGES.map((p) => ({ id: p.id, label: p.label })), { id: 'mstr-watch', label: 'MSTR watch' }];
   const ids = items.map((i) => i.id);
   const { nav, body } = hostMarkup(content);
   let active = savedSub('crypto', ids, 'composite');
@@ -218,6 +219,8 @@ export async function renderCryptoHost(content, { composite } = {}) {
       body.dataset.token = 'composite';
       body.textContent = '';
       await composite(body);
+    } else if (id === 'mstr-watch') {
+      await renderMstrWatch(body);
     } else {
       await renderPage(body, CRYPTO_PAGES.find((p) => p.id === id));
     }
