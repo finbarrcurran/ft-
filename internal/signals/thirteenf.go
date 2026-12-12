@@ -4,7 +4,7 @@ package signals
 //
 // Tracks a user-curated watchlist of 13F filer CIKs (tracked_funds). Each
 // quarter we pull the fund's latest 13F-HR from SEC EDGAR (free, no key —
-// reuses the secClient + User-Agent from insider.go), snapshot the book into
+// reuses the secClient and declared contact from insider.go), snapshot the book into
 // fund_13f_holdings, diff it quarter-over-quarter into fund_13f_diffs, and flag
 // overlap with FT's universe. FLAG/ALARM diffs (the ones touching YOUR book)
 // are emitted as signal_events rows (signal_type='thirteenf') so they ride
@@ -29,11 +29,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"net/http"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
+
+	"ft/internal/seccontact"
 )
 
 // Caveat13F is the mandatory label that must accompany every 13F view and
@@ -240,7 +241,10 @@ func (s *Service) RefreshFund13F(ctx context.Context, rawCIK string) (periods, d
 	if err != nil {
 		return 0, 0, err
 	}
-	client := &secClient{HTTP: &http.Client{Timeout: 40 * time.Second}}
+	client, err := newSECClient(40 * time.Second)
+	if err != nil {
+		return 0, 0, err
+	}
 
 	// 1) submissions doc → recent 13F-HR filings.
 	subURL := fmt.Sprintf("https://data.sec.gov/submissions/CIK%s.json", cik)
@@ -299,6 +303,10 @@ func (s *Service) RefreshFund13F(ctx context.Context, rawCIK string) (periods, d
 // logged, never aborting the batch. Called by the quarterly cron + manual
 // refresh endpoint.
 func (s *Service) RefreshAllFunds(ctx context.Context) (funds, diffs int, retErr error) {
+	if _, err := seccontact.Get(); err != nil {
+		slog.Warn("signals: 13F refresh skipped", "err", err)
+		return 0, 0, err
+	}
 	rows, err := s.DB.QueryContext(ctx, `SELECT cik FROM tracked_funds WHERE active = 1`)
 	if err != nil {
 		return 0, 0, err

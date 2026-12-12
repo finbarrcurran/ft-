@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.158.0 · 2026-12-12** — latest change: MSTR watch (§13).
+> **Current version: v1.158.1 · 2026-12-12** — latest change: SEC contact (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.158.0 2026-12-12 -->
+<!-- reference_reviewed: v1.158.1 2026-12-12 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -171,7 +171,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | Weekly sector digest | Fri 22:00 | Top/bottom by RS, WoW movers → `sector_rotation_digests` |
 | AI Nexus daily | 22:30 | Universe + benchmark bars, Trend Score + Exhaustion |
 | AI Nexus weekly | Sun 22:45 | Forward PEG recompute |
-| Signals ingest | 23:00 / 23:10 / 23:20 (+ quarterly legislators 02:00) | SEC Form 4 insiders (firehose + per-ticker), Congress, executive orders. The 23:10 Congress step (SC-47) imports the legacy Capitol Trades file into `congress_trades_raw` once, syncs Bargo (a rolling window of recent transaction dates, 7-day slices; first run backfills 3 months; Sundays re-read 60 days because disclosures lag up to ~45 days). **Before v1.80.1 only the 23:00 insider job ever ran** (see the scheduler note below), then turns recent raw rows into tiered `signal_events` |
+| Signals ingest | 23:00 / 23:10 / 23:20 (+ quarterly legislators 02:00) | SEC Form 4 insiders (firehose + per-ticker) (contact from `FT_SEC_CONTACT`), Congress, executive orders. The 23:10 Congress step (SC-47) imports the legacy Capitol Trades file into `congress_trades_raw` once, syncs Bargo (a rolling window of recent transaction dates, 7-day slices; first run backfills 3 months; Sundays re-read 60 days because disclosures lag up to ~45 days). **Before v1.80.1 only the 23:00 insider job ever ran** (see the scheduler note below), then turns recent raw rows into tiered `signal_events` |
 | Connectivity monitor | every 10 min (first run 5 min after start) | SC-47: reads each watched source's last success (`provider_health`, `bargo_sync_runs`, `etoro_sync_runs`, Farside file mtime, newest DB backup) against the silence that source is allowed (`internal/monitor/checks.go`). One Telegram message when a source goes stale, a reminder every 24 h, one on recovery; on first sight, stale sources fold into one "monitor is on" message. Known-dead feeds are Optional (shown, never alert; the ITC Phase 0 shared series are Optional too, §8a). **Indicator data dates (SC-49b):** one check per series (`ci_pal_us2y`, `ci_pal_dxy`, `ci_pal_cfnai`, `ci_universal_stablecoin_supply`) alerts at the amber age of its rule, names the cause (FETCH FAILED vs SOURCE not updated), reminds every 24 h (CFNAI 7 days), says when it recovers; Diagnostics lists each series' data date and age. **`statement_coverage` (SC-51)** watches the eToro statement coverage end (35 days, weekly reminders; `Check.ReminderEvery`). **Farside ETF flow (SC-49)** is judged by the newest ROW's date in US trading days (alert at 3 or more; names scraper failed vs source not updated). Alerts go to Telegram via `FT_TELEGRAM_BOT_TOKEN` / `FT_TELEGRAM_CHAT_ID`; unset, events are recorded undelivered. FT-170: alerts raised 22:00-10:00 UTC are held to 10:00. |
 | Feed warm-up | 06:30 daily | SC-48: runs the real handlers for CNN Fear & Greed, crypto Fear & Greed, market news and crypto news once (same path as a user request, cache and stale fallback included) so request-driven feeds stay fresh; one Telegram alert naming any that still fail. Startup (30 s after boot): one Telegram alert naming any missing required provider variable (names only) |
 | Scheduler note | — | `scheduleAt` (cmd/ft/main.go) runs each job in its own goroutine since v1.80.1. It used to block, so in a goroutine that armed several jobs only the first ever fired: the Congress/Bargo ingest (23:10), the executive-order ingest (23:20), the quarterly legislator refresh (02:00) and the weekly Nexus fundamentals job (Sunday 22:45) had never run on schedule since v1.11.0 (Congress and EO data were only ever refreshed by manual buttons or one-off runs). A regression test arms three jobs in a row and requires all to fire |
@@ -371,7 +371,7 @@ In `/etc/ft/env` (mode 0600, root:root). Names only — values never leave that 
 
 **Read by the code, optional / defaulted:** `CRYPTOPANIC_API_KEY`, `FT_TELEGRAM_BOT_TOKEN`, `FT_TELEGRAM_CHAT_ID`, `FT_ETORO_API_BASE`, `FT_VIDEO_DIGEST_ROOT` (default `/var/lib/video_digest`), `FT_THESIS_REPO_OWNER` / `_NAME` / `_DIR`, `FT_THESIS_SYNC_EVERY` (5m), `FT_CRYPTO_INDICATORS_DATA_DIR`.
 
-**MSTR watch:** `FT_SEC_CONTACT` ("Name email", a monitored mailbox; sent to sec.gov only, never logged). The older insider and 13F feeds still use a constant in the code.
+**SEC requests:** `FT_SEC_CONTACT` ("Name email", a monitored mailbox; sent to sec.gov only, never logged). The insider Form 4 ingest and the 13F refresh use it too (v1.158.1): unset or invalid = no SEC request.
 
 **Runtime:** `FT_ADDR` (`:8081`), `FT_BASE_URL`, `FT_DB_PATH`, `FT_SESSION_DAYS` (30), `FT_COOKIE_SECURE`, `FT_COOKIE_DOMAIN`, `FT_REFRESH_INTERVAL` (15m; 0 disables).
 
@@ -451,13 +451,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.158.1 · 2026-12-12 · pass 181 · Insider and 13F feeds use the declared SEC contact
+
+**SEC contact.** Insider Form 4 and 13F requests send `FT_SEC_CONTACT` instead of an address in the code; unset or invalid means no SEC request. Redirects off sec.gov are refused and SEC errors carry the status only. No schema change. Supersedes v1.158.0.
+
 ### v1.158.0 · 2026-12-12 · pass 180 · MSTR watch sub-tab
 
 **MSTR watch.** A fourth Crypto Indicators sub-tab: eight funding-health metrics for Strategy (solvency gate #1, #4, #5, #6, #7; market stress #2, #3, #8), information rows, reserve events and weekly charts. Computed from 8-Ks and the Q3 2026 10-Q by a Monday and Tuesday 14:00 UTC job into `mstr_watch/status.json`; `GET /api/mstr-watch`; CLI `ft mstr-watch-refresh`; needs `FT_SEC_CONTACT`. No schema, no alerts, not in the composite. #1, #3 and #4 history is short until older 10-Q/10-K anchors are built. Supersedes v1.157.2.
 
+
 ### v1.157.2 · 2026-12-12 · pass 179 · Cleanup: demo-mode sector count, stablecoin unit, tiny percent changes
 
 **Three small fixes.** Demo Mode hides the per-sector holdings count (Macro Regime and weekly digest text); stablecoin supply reads `USD bn`; tiny percent changes read `<0.1%`. No migration; composite unchanged. Supersedes v1.157.1.
+
 
 
 ### v1.157.1 · 2026-12-12 · pass 178 · Shiller dividends and earnings stale after 200 days
@@ -466,9 +472,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.157.0 · 2026-12-07 · pass 177 · Crypto Indicators: Price & Risk and On-chain sub-tabs
 
 **Crypto Indicators gets sub-tabs.** Composite (the existing page, unchanged), Price & Risk (price with 200-day average, drawdown, MVRV and MVRV Z-score, NUPL, Puell, market and realized cap) and On-chain (active addresses, transactions, fees, hash rate, exchange flows and supply, issuance, coins in circulation); all shadow, all labelled. Supersedes v1.156.0.
+
 
 
 
@@ -481,9 +489,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.155.0 · 2026-12-07 · pass 175 · Macro & Markets: Inflation sub-tab
 
 **Inflation sub-tab.** Six charts: CPI and core CPI, PCE and core PCE and PPI all commodities year over year, price levels (log), PPI long history, 10-year breakeven. Charts show a button for the initial range (20Y) too. Supersedes v1.154.0.
+
 
 
 
@@ -500,9 +510,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.153.0 · 2026-12-07 · pass 173 · ITC Phase 1D-1 Macro & Markets host + TradFi
 
 **New tab Macro & Markets (replaces the Macro Regime tab; still 19 tabs).** Sub-nav helper, a series table and charts per page, the TradFi sub-tab (indices, 200-day average, drawdown, gold, WTI, dollar, Shiller CAPE and excess CAPE yield) and the old Macro Regime & Sector Rotation page as the last sub-tab, unchanged. Shadow labels everywhere; no alert, no scoring, no migration. Includes the shared chart (1C). Supersedes v1.152.0.
+
 
 
 
@@ -523,21 +535,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.151.0 · 2026-12-07 · pass 171 · ITC Phase 1A Stage 2 batch B
-
-**New derive ops, Shiller provider, 10 series (78 in all).** Expanding standard deviation, expanding z-score and linear combination (causal, tested); Shiller CAPE and related monthly series from `ie_data.xls` (layout-checked, fails loudly; provisional month left out of percentiles); MVRV Z-score (expanding-window definition), net liquidity. Migration 0080 allows the `shiller` provider. Composite untouched. Supersedes v1.150.0.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.158.0 -->
+<!-- END FT-master-spec v1.158.1 -->

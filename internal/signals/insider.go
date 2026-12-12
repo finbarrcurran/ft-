@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"golang.org/x/net/html/charset"
+
+	"ft/internal/seccontact"
 )
 
 // SEC EDGAR Form 4 ingestion per Spec 9k §D3.
@@ -33,13 +35,13 @@ import (
 //   7. INSERT into signal_events (deduped by accessionNumber).
 //
 // SEC compliance:
-//   - Required User-Agent per https://www.sec.gov/os/accessing-edgar-data
+//   - Declared contact as User-Agent, from FT_SEC_CONTACT (package seccontact);
+//     unset or invalid = no SEC request. https://www.sec.gov/os/accessing-edgar-data
 //   - Self-limited to ≤8 req/sec (under SEC's 10/sec hard ceiling)
 //   - Exponential backoff on 429/503
 
 const (
 	secAtomURL   = "https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=4&output=atom&count=100"
-	secUserAgent = "FT-Dashboard fin@curranhouse.dev"
 	secMinReqGap = 130 * time.Millisecond // ~7.7 req/sec — under 10/sec ceiling
 )
 
@@ -56,7 +58,10 @@ const (
 func (s *Service) IngestInsiders(ctx context.Context) (inserted int, retErr error) {
 	t0 := time.Now()
 	slog.Info("signals: insider ingest started")
-	client := &secClient{HTTP: &http.Client{Timeout: 30 * time.Second}}
+	client, err := newSECClient(30 * time.Second)
+	if err != nil {
+		return 0, err
+	}
 	feed, err := client.fetchAtomFeed(ctx)
 	if err != nil {
 		slog.Error("signals: ATOM fetch failed", "err", err)
@@ -101,7 +106,10 @@ func (s *Service) IngestInsiders(ctx context.Context) (inserted int, retErr erro
 func (s *Service) IngestInsidersPerTicker(ctx context.Context) (inserted int, retErr error) {
 	t0 := time.Now()
 	slog.Info("signals: per-ticker insider ingest started")
-	client := &secClient{HTTP: &http.Client{Timeout: 30 * time.Second}}
+	client, err := newSECClient(30 * time.Second)
+	if err != nil {
+		return 0, err
+	}
 
 	cikMap, err := client.fetchCIKMap(ctx)
 	if err != nil {
@@ -270,7 +278,16 @@ type atomCategory struct {
 
 type secClient struct {
 	HTTP    *http.Client
+	contact string // sent as User-Agent; never logged
 	lastReq time.Time
+}
+
+func newSECClient(timeout time.Duration) (*secClient, error) {
+	contact, err := seccontact.Get()
+	if err != nil {
+		return nil, err
+	}
+	return &secClient{HTTP: &http.Client{Timeout: timeout, CheckRedirect: seccontact.CheckRedirect}, contact: contact}, nil
 }
 
 func (c *secClient) do(ctx context.Context, url string) ([]byte, error) {
@@ -290,7 +307,7 @@ func (c *secClient) do(ctx context.Context, url string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", secUserAgent)
+	req.Header.Set("User-Agent", c.contact)
 	// NOTE: do NOT set Accept-Encoding manually — Go's net/http
 	// auto-decompresses gzip ONLY when the caller hasn't touched the header.
 	resp, err := c.HTTP.Do(req)
@@ -302,21 +319,19 @@ func (c *secClient) do(ctx context.Context, url string) ([]byte, error) {
 		// Brief backoff + one retry.
 		time.Sleep(2 * time.Second)
 		req2, _ := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-		req2.Header.Set("User-Agent", secUserAgent)
+		req2.Header.Set("User-Agent", c.contact)
 		resp2, err := c.HTTP.Do(req2)
 		if err != nil {
 			return nil, err
 		}
 		defer resp2.Body.Close()
 		if resp2.StatusCode >= 400 {
-			body, _ := io.ReadAll(io.LimitReader(resp2.Body, 256))
-			return nil, fmt.Errorf("HTTP %d after retry: %s", resp2.StatusCode, strings.TrimSpace(string(body)))
+			return nil, fmt.Errorf("HTTP %d after retry", resp2.StatusCode)
 		}
 		return io.ReadAll(resp2.Body)
 	}
 	if resp.StatusCode >= 400 {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 256))
-		return nil, fmt.Errorf("HTTP %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	return io.ReadAll(resp.Body)
 }
