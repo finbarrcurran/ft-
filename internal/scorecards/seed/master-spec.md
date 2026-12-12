@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.153.0 · 2026-12-07** — latest change: New tab Macro & Markets (replaces the Macro Regime tab; still 19 tabs) (§13).
+> **Current version: v1.154.0 · 2026-12-07** — latest change: Rates & Liquidity sub-tab (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.153.0 2026-12-07 -->
+<!-- reference_reviewed: v1.154.0 2026-12-07 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -40,7 +40,7 @@ Nineteen tabs, in nav order:
 | 6 | Signals | 9k, SC-23, SC-24 | Insider (SEC Form 4), Congress (Bargo feed, with a visible attribution line), executive-order, OGE 278-T, named political-figure tracker, 13F institutional tracker. Tab badge on alarms |
 | 7 | Performance | 9d, SC-17, SC-26, SC-30 | Leads with real eToro realised history (annual + YTD from statement imports), copy-vs-systematic split; closed-trade retrospective below. Hosts "Upload statement" and "Reconcile holdings". **SC-51:** a "Statement data through <date>" label (amber chip after 35 days) and a trade-statistics panel (win rate, payoff, profit factor, expectancy, median hold by scope/year). **One scope control (Discretionary default / Copy-CFD / All, v1.84.1)** drives the year tables and the statistics panel together; in the filtered views only realised P&L and trade counts are scoped, dividends/fees/interest/refunds show once as an "Account-level (not split by strategy)" row and no Net is computed; Net exists only in All and on the YTD card ("YTD <year> · realised"). Browser test: `tools/e2e/performance_scope.js` (Playwright) |
 | 8 | Screener | 9b, SC-21, Jordi-46 | Stock screener ("+ watchlist") and the crypto market screener (CoinGecko top 250, plus a "Visser 46" filter and vertical column for the 46-name index, members outside the top 250 fetched by one extra call) |
-| 9 | Macro & Markets | 9f, 9p, ITC 1D | Sub-tabs (remembered per browser): **TradFi** (shadow series: equity indices, S&P 200-day average and drawdown, gold, WTI, dollar, Shiller CAPE and excess CAPE yield), then — as later PRs add them — Rates & Liquidity, Inflation, Growth & Labor, and **Macro Regime** (the former tab "Macro Regime & Sector Rotation", unchanged: macro regime band above the 34-row sector taxonomy with multi-window returns, RS vs SPY, tag pills, weekly digest). The old tab id `sector-rotation` still lands on the Macro Regime sub-tab. Every shadow chart and table is labelled `shadow: not in the composite`; nothing there feeds the composite, scoring or an alert. Still nineteen tabs |
+| 9 | Macro & Markets | 9f, 9p, ITC 1D | Sub-tabs (remembered per browser): **TradFi** (shadow series: equity indices, S&P 200-day average and drawdown, gold, WTI, dollar, Shiller CAPE and excess CAPE yield), **Rates & Liquidity** (Treasury yields, curve, real yield and breakeven, Fed balance sheet, net liquidity, M2, credit spreads with the Dec 2023 note, NFCI, STLFSI4, VIX), then — as later PRs add them — Inflation, Growth & Labor, and **Macro Regime** (the former tab "Macro Regime & Sector Rotation", unchanged: macro regime band above the 34-row sector taxonomy with multi-window returns, RS vs SPY, tag pills, weekly digest). The old tab id `sector-rotation` still lands on the Macro Regime sub-tab. Every shadow chart and table is labelled `shadow: not in the composite`; nothing there feeds the composite, scoring or an alert. Still nineteen tabs |
 | 10 | AI Nexus | SC-36, SC-39 | Visser replication: Trend Score, Exhaustion, Forward PEG over the Nexus universe; Entry Candidates view |
 | 11 | Video Digest | SC-43 | LLM digests of Jordi Visser / Benjamin Cowen videos: summary, themes, mentions with timestamp links, verified quotes, Cowen snapshot fields |
 | 12 | Scorecards | 9g, SC-34 | Adapter / doctrine document repository (18 documents incl. this Master Spec), two-pane viewer/editor, Process/Playbook card pinned on top |
@@ -447,13 +447,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.154.0 · 2026-12-07 · pass 174 · Macro & Markets: Rates & Liquidity sub-tab
+
+**Rates & Liquidity sub-tab.** Nine charts: yields and funds rate, 10Y-2Y and 10Y-3M curve with an inverted band, real yield and breakeven, Fed assets with TGA and reverse repo, net liquidity, M2, credit spreads (history from Dec 2023, noted), NFCI and STLFSI4, VIX. Supersedes v1.153.0.
+
 ### v1.153.0 · 2026-12-07 · pass 173 · ITC Phase 1D-1 Macro & Markets host + TradFi
 
 **New tab Macro & Markets (replaces the Macro Regime tab; still 19 tabs).** Sub-nav helper, a series table and charts per page, the TradFi sub-tab (indices, 200-day average, drawdown, gold, WTI, dollar, Shiller CAPE and excess CAPE yield) and the old Macro Regime & Sector Rotation page as the last sub-tab, unchanged. Shadow labels everywhere; no alert, no scoring, no migration. Includes the shared chart (1C). Supersedes v1.152.0.
 
+
 ### v1.152.0 · 2026-12-07 · pass 172 · ITC Phase 1C shared chart
 
 **Shared chart helper and vendored uPlot.** `web/chart.js` and `web/chartmath.js`: shadow label on every chart, range buttons, hover readout, log axis with a safe fallback, bands, recession shading, provisional-point marker; uPlot 1.6.32 vendored; import map in `index.html` keeps modules fresh after deploys. Not used by any tab yet. No Go behaviour change, no migration. Supersedes v1.151.0.
+
 
 
 ### v1.151.0 · 2026-12-07 · pass 171 · ITC Phase 1A Stage 2 batch B
@@ -462,9 +468,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.150.0 · 2026-12-07 · pass 170 · ITC Phase 1A Stage 2 batch A
 
 **26 more shadow series, definitions only (68 in all).** Credit spreads (history from Dec 2023, noted), NFCI, STLFSI4, VIX, PCE, core PCE, core CPI, PPI all commodities, unemployment, payrolls, claims, recession probability, Sahm rule, GDP, industrial production, sentiment, retail sales, YoY versions, BTC NUPL. No code change, no migration, composite untouched. Supersedes v1.149.0.
+
 
 
 
@@ -477,9 +485,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.148.1 · 2026-12-07 · pass 168 · deploy installs the mirror script
 
 **deploy.sh installs `ft-bridge-spec`.** The Drive mirror timer runs the installed copy in `/usr/local/sbin`; a stale one re-uploaded the spec as one document. deploy.sh now installs that one script and, after the health check, fails with exit 5 if any of the four `ops/bridge` scripts there differs from the repo. No app change, no migration. Supersedes v1.148.0.
+
 
 
 
@@ -496,9 +506,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.147.1 · 2026-12-06 · pass 166 · Spec housekeeping
 
 **Original paragraphs archived.** The eight paragraphs condensed in v1.147.0 are kept word for word in the archive (`changelog-08.md`); the login regime proposal's `inputs_json` mention is restored. No behaviour change. Supersedes v1.147.0.
+
 
 
 
@@ -518,21 +530,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.146.0 · 2026-11-23 · pass 164 · Crypto-46 tracking step 1
-
-**Crypto-46 tracking, step 1.** New `crypto_tracking` (migration 0078): Fin's dated chart-read levels, verdict, trigger and stop for the 46 plus the 7 holdings outside it, source and date on every value. `ft crypto-tracking-import` (idempotent, `--dry-run`), `GET /api/crypto-tracking`, screener "Tracked (levels)" view with distances from the live price. No alerts, no LLM. Supersedes v1.145.3. Each level cell shows its read's date, marked stale past 14 days; a levels sheet's Method text rides on its rows' note.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.153.0 -->
+<!-- END FT-master-spec v1.154.0 -->
