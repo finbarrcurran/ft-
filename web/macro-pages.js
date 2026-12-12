@@ -32,6 +32,18 @@ export const MACRO_PAGES = [
       { title: 'VIX', series: [{ id: 'fred_vixcls' }], range: '5y' },
     ],
   },
+  {
+    id: 'inflation',
+    label: 'Inflation',
+    panels: [
+      { title: 'CPI and core CPI, year over year (%)', series: [{ id: 'd_cpi_yoy_pct' }, { id: 'd_core_cpi_yoy_pct' }], range: '20y' },
+      { title: 'PCE and core PCE, year over year (%)', series: [{ id: 'd_pce_yoy_pct' }, { id: 'd_core_pce_yoy_pct' }], range: '20y' },
+      { title: 'PPI all commodities, year over year (%)', series: [{ id: 'd_ppi_yoy_pct' }], range: '20y' },
+      { title: 'Price levels: CPI, core CPI, PCE and core PCE (index, log scale)', log: true, series: [{ id: 'fred_cpiaucsl' }, { id: 'fred_cpilfesl' }, { id: 'fred_pcepi' }, { id: 'fred_pcepilfe' }], range: '20y' },
+      { title: 'PPI all commodities (index 1982=100, log scale)', log: true, series: [{ id: 'fred_ppiaco' }], range: 'max' },
+      { title: 'Market inflation expectations: 10-year breakeven (%)', series: [{ id: 'fred_t10yie' }] },
+    ],
+  },
 ];
 
 export const CRYPTO_PAGES = [];

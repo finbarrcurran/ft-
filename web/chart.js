@@ -235,7 +235,10 @@ export function makeChart(container, cfg) {
 
   function renderRanges(c, x) {
     ranges.textContent = '';
-    for (const key of c.ranges || ['1y', '5y', '10y', 'max']) {
+    const keys = [...(c.ranges || ['1y', '5y', '10y', 'max'])];
+    const init = c.range || '10y';
+    if (!keys.includes(init)) keys.splice(keys.length - 1, 0, init); // keep 'max' last
+    for (const key of keys) {
       const b = el('button', 'chart-range', key === 'max' ? 'All' : key.toUpperCase());
       b.type = 'button';
       b.addEventListener('click', () => {
