@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.158.1 · 2026-12-12** — latest change: SEC contact (§13).
+> **Current version: v1.159.0 · 2026-12-12** — latest change: MSTR watch history (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.158.1 2026-12-12 -->
+<!-- reference_reviewed: v1.159.0 2026-12-12 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -160,7 +160,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | Legislators / committees | 02:00, self-gated to the first day of each quarter | Signals reference data |
 | Visser 46 (Part B) | refresh every 30 min; daily close 00:35 | ONE keyed `/coins/markets` call for the 42 index tokens into `crypto_index_snapshot`; the close appends from it, insert-only, skipping held coins (no call; above the soft stop ONE exempt `partb_dailyclose_exempt` call a day). Dormant unless `coingecko_partb_enabled` = `on`; gated before every call (key, month's keyed calls below `coingecko_partb_soft_stop`). CLI `ft visser46-backfill [--dry-run]`, `ft visser46-report` |
 | Shadow series (ITC Phase 0) | 00:45 | `series.RunDaily` (§8a): refresh the shared series, one `shadow_snapshots` row each. Own 15-min timeout; writes only its own tables; idle while the switch is off |
-| MSTR watch | Mon and Tue 14:00 | v1.158.0: fetches new Strategy 8-Ks from SEC (1 request/s, contact from `FT_SEC_CONTACT`; unset = no SEC call), recomputes the eight metrics and history into `mstr_watch/status.json` beside the DB (atomic). Two SEC block pages stop it and pause scheduled fetching until a manual `ft mstr-watch-refresh` succeeds. Info-level logs only, no alerts. Thresholds: `internal/mstrwatch/config.json`; 10-Q baseline: `anchors.json` (update each quarter) |
+| MSTR watch | Mon and Tue 14:00 | v1.158.0: fetches new Strategy 8-Ks from SEC (1 request/s, contact from `FT_SEC_CONTACT`; unset = no SEC call), recomputes the eight metrics and history into `mstr_watch/status.json` beside the DB (atomic). Two SEC block pages stop it and pause scheduled fetching until a manual `ft mstr-watch-refresh` succeeds. Info-level logs only, no alerts. Thresholds: `internal/mstrwatch/config.json`; 10-Q/10-K anchors: `anchors.json` (update the top-level one each quarter and move the old one into `history.anchors`; a test checks this) |
 | Daily job | 04:00 | 365-day price history, calendar dates, beta, 12m vol, analyst forecasts, market stats (SC-57; a failed half keeps stored values; `ft market-stats-refresh`). CLI: `ft daily` |
 | Weekly FT snapshot (SC-46) | Sunday 18:00 UTC + Monday 07:00 UTC catch-up | `Server.RunScheduledSnapshot`: builds the deterministic weekly snapshot from the same in-process handlers the connector tools call (portfolio, YTD performance and trade statistics, thesis scores and locks, gap report, watchlist in-zone set, alerts raised, regimes, crypto indicators with data dates, non-ok monitor entries, the latest week of video digests), compares it with earlier weeks (deltas, 4-week trend, set changes, a Top-changes block of at most 8 lines), saves it to `ft_snapshots`, writes `/var/lib/ft/data/bridge/snapshot/ft-snapshot.md`, sends one Telegram note. The Monday run takes the week only if Sunday's did not run. A failed section is omitted with a note, never invented; demo mode refuses. **Snapshot v2 (v1.86.1):** regimes show set-at date, age and the 14-day stale flag; value changes carry an "of which" note from `holdings_audit`; the Watchlist section lists "In entry zone without a thesis"; header `ft_snapshot_version: 2`. Weeks before the first snapshot are filled only from existing history tables. Monitor `snapshot`: alert when the newest snapshot is older than 8 days (full text: spec archive, v1.86.0-1) |
 | Video digest sweep | 09:15, plus ~2 min after boot | SC-43: ingests any complete package in `/var/lib/video_digest` not yet digested (one governor LLM call per new video) |
@@ -451,13 +451,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.159.0 · 2026-12-12 · pass 182 · MSTR watch history back to June 2025
+
+**MSTR watch history.** #3 and #4 weekly history now starts 2025-06-01 and #1 at 2025-11-30 (all three started 2026-10-25). Six earlier 10-Q/10-K anchors (Q1 2025 to Q2 2026), each week using the one in force, plus dated entries for offerings, the May 2026 note repurchase and weeks the parser misses. USD Cash (from 2026-08-24) and the USD Reserve (from 2025-12-01) count as zero before they existed. Current table, thresholds and definitions unchanged. No schema. Supersedes v1.158.0.
+
 ### v1.158.1 · 2026-12-12 · pass 181 · Insider and 13F feeds use the declared SEC contact
 
 **SEC contact.** Insider Form 4 and 13F requests send `FT_SEC_CONTACT` instead of an address in the code; unset or invalid means no SEC request. Redirects off sec.gov are refused and SEC errors carry the status only. No schema change. Supersedes v1.158.0.
 
+
 ### v1.158.0 · 2026-12-12 · pass 180 · MSTR watch sub-tab
 
 **MSTR watch.** A fourth Crypto Indicators sub-tab: eight funding-health metrics for Strategy (solvency gate #1, #4, #5, #6, #7; market stress #2, #3, #8), information rows, reserve events and weekly charts. Computed from 8-Ks and the Q3 2026 10-Q by a Monday and Tuesday 14:00 UTC job into `mstr_watch/status.json`; `GET /api/mstr-watch`; CLI `ft mstr-watch-refresh`; needs `FT_SEC_CONTACT`. No schema, no alerts, not in the composite. #1, #3 and #4 history is short until older 10-Q/10-K anchors are built. Supersedes v1.157.2.
+
 
 
 ### v1.157.2 · 2026-12-12 · pass 179 · Cleanup: demo-mode sector count, stablecoin unit, tiny percent changes
@@ -466,9 +472,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.157.1 · 2026-12-12 · pass 178 · Shiller dividends and earnings stale after 200 days
 
 **Stale-after change.** `shiller_dividend` and `shiller_earnings`: 75 to 200 days, because the source publishes them about a quarter late. Seed change only, applied on service start; no migration. Supersedes v1.157.0.
+
 
 
 
@@ -481,9 +489,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.156.0 · 2026-12-07 · pass 176 · Macro & Markets: Growth & Labor sub-tab
 
 **Growth & Labor sub-tab.** Eight charts: unemployment, Sahm rule with smoothed recession probability, payroll change, jobless claims, real GDP growth, industrial production, consumer sentiment, advance retail sales. With this the four planned data pages and the Macro Regime sub-tab are in place. Supersedes v1.155.0.
+
 
 
 
@@ -500,9 +510,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.154.0 · 2026-12-07 · pass 174 · Macro & Markets: Rates & Liquidity sub-tab
 
 **Rates & Liquidity sub-tab.** Nine charts: yields and funds rate, 10Y-2Y and 10Y-3M curve with an inverted band, real yield and breakeven, Fed assets with TGA and reverse repo, net liquidity, M2, credit spreads (history from Dec 2023, noted), NFCI and STLFSI4, VIX. Supersedes v1.153.0.
+
 
 
 
@@ -523,21 +535,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.152.0 · 2026-12-07 · pass 172 · ITC Phase 1C shared chart
-
-**Shared chart helper and vendored uPlot.** `web/chart.js` and `web/chartmath.js`: shadow label on every chart, range buttons, hover readout, log axis with a safe fallback, bands, recession shading, provisional-point marker; uPlot 1.6.32 vendored; import map in `index.html` keeps modules fresh after deploys. Not used by any tab yet. No Go behaviour change, no migration. Supersedes v1.151.0.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.158.1 -->
+<!-- END FT-master-spec v1.159.0 -->

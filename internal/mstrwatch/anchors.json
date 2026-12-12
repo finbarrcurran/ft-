@@ -1,5 +1,6 @@
 {
   "note": "Hand-extracted from the 10-Q for the quarter ended 2026-09-30 (filed 2026-11-02). Weekly 8-K flows are rolled forward from anchor_date. Every value carries its source.",
+  "form": "10-Q Q3 2026",
   "quarter_end": "2026-09-30",
   "anchor_date": "2026-10-25",
   "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000105044626000060/mstr-20260930.htm",
@@ -19,5 +20,311 @@
     "STRD": {"notional_usd_m": 1402.422, "rate_pct": 10.0}
   },
   "stre_eur_m": 775.0,
-  "stre_rate_pct": 10.0
+  "stre_rate_pct": 10.0,
+  "history": {
+   "note": "Used only for the weekly history of metrics #1, #3 and #4. The current table uses the top-level anchor alone. Each week uses the latest anchor dated on or before it. When a new 10-Q/10-K replaces the top-level anchor, move the old one to the end of anchors here and set Form on the new one.",
+   "usd_reserve_established": "2025-12-01",
+   "usd_reserve_source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312525303157/d69948d8k.htm",
+   "usd_cash_established": "2026-08-24",
+   "usd_cash_source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312526361845/mstr-20260824.htm",
+   "anchors": [
+    {
+     "form": "10-Q Q1 2025",
+     "quarter_end": "2025-03-31",
+     "anchor_date": "2025-05-02",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000095017025063536/mstr-20250331.htm",
+     "source_filed": "2025-05-05",
+     "basic_shares": 273403303,
+     "basic_shares_note": "cover: 253,763,053 class A + 19,640,250 class B as of 2025-05-02",
+     "debt_principal_usd_m": 8213.75,
+     "debt_note": "convertible senior notes principal at quarter end: 2028 $1,010M, 2029 $3,000M, 2030A $800M, 2030B $2,000M, 2031 $603.75M, 2032 $800M",
+     "debt_annual_interest_usd_m": 34.6,
+     "secured_debt_annual_interest_usd_m": 4.0,
+     "preferred": {
+      "STRF": {
+       "notional_usd_m": 850.0,
+       "rate_pct": 10.0
+      },
+      "STRC": {
+       "notional_usd_m": 0.0,
+       "rate_pct": 9.0
+      },
+      "STRK": {
+       "notional_usd_m": 875.158,
+       "rate_pct": 8.0
+      },
+      "STRD": {
+       "notional_usd_m": 0.0,
+       "rate_pct": 10.0
+      }
+     },
+     "preferred_note": "balance sheet: STRF 8,500,000 and STRK 7,649,907 shares at 2025-03-31, plus 1,101,674 STRK sold to 2025-05-02 (subsequent events), x $100",
+     "stre_eur_m": 0.0,
+     "stre_rate_pct": 10.0
+    },
+    {
+     "form": "10-Q Q2 2025",
+     "quarter_end": "2025-06-30",
+     "anchor_date": "2025-07-31",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000095017025102209/mstr-20250630.htm",
+     "source_filed": "2025-08-05",
+     "basic_shares": 283552947,
+     "basic_shares_note": "cover: 263,912,697 class A + 19,640,250 class B as of 2025-07-31",
+     "debt_principal_usd_m": 8213.75,
+     "debt_note": "convertible senior notes principal at quarter end: 2028 $1,010M, 2029 $3,000M, 2030A $800M, 2030B $2,000M, 2031 $603.75M, 2032 $800M",
+     "debt_annual_interest_usd_m": 34.6,
+     "secured_debt_annual_interest_usd_m": 4.0,
+     "preferred": {
+      "STRF": {
+       "notional_usd_m": 1051.2755,
+       "rate_pct": 10.0
+      },
+      "STRC": {
+       "notional_usd_m": 2801.111,
+       "rate_pct": 9.0
+      },
+      "STRK": {
+       "notional_usd_m": 1278.0784,
+       "rate_pct": 8.0
+      },
+      "STRD": {
+       "notional_usd_m": 1195.426,
+       "rate_pct": 10.0
+      }
+     },
+     "preferred_note": "2025-06-30 shares (STRF 10,066,750, STRK 12,201,367, STRD 11,764,700) plus 2025-07-01 to 07-31 ATM sales in subsequent events (STRF 446,005, STRK 579,417, STRD 189,560), plus the 28,011,111 STRC shares of the 2025-07-29 offering, x $100",
+     "stre_eur_m": 0.0,
+     "stre_rate_pct": 10.0
+    },
+    {
+     "form": "10-Q Q3 2025",
+     "quarter_end": "2025-09-30",
+     "anchor_date": "2025-10-30",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312525262568/mstr-20250930.htm",
+     "source_filed": "2025-11-03",
+     "basic_shares": 287353735,
+     "basic_shares_note": "cover: 267,713,485 class A + 19,640,250 class B as of 2025-10-30",
+     "debt_principal_usd_m": 8213.75,
+     "debt_note": "convertible senior notes principal at quarter end: 2028 $1,010M, 2029 $3,000M, 2030A $800M, 2030B $2,000M, 2031 $603.75M, 2032 $800M",
+     "debt_annual_interest_usd_m": 34.6,
+     "secured_debt_annual_interest_usd_m": 4.0,
+     "preferred": {
+      "STRF": {
+       "notional_usd_m": 1243.4385,
+       "rate_pct": 10.0
+      },
+      "STRC": {
+       "notional_usd_m": 2801.111,
+       "rate_pct": 10.25
+      },
+      "STRK": {
+       "notional_usd_m": 1391.8652,
+       "rate_pct": 8.0
+      },
+      "STRD": {
+       "notional_usd_m": 1253.9542,
+       "rate_pct": 10.0
+      }
+     },
+     "preferred_note": "balance sheet 2025-09-30 (STRF 11,948k, STRC 28,011k, STRK 13,606k, STRD 12,322k shares) plus 2025-10-01 to 10-30 ATM sales in subsequent events (STRF 486,385, STRK 312,652, STRD 217,542), x $100",
+     "stre_eur_m": 0.0,
+     "stre_rate_pct": 10.0
+    },
+    {
+     "form": "10-K FY2025",
+     "quarter_end": "2025-12-31",
+     "anchor_date": "2026-02-13",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000105044626000020/mstr-20251231.htm",
+     "source_filed": "2026-02-19",
+     "basic_shares": 333752708,
+     "basic_shares_note": "cover: 314,112,458 class A + 19,640,250 class B as of 2026-02-13",
+     "debt_principal_usd_m": 8213.75,
+     "debt_note": "convertible senior notes principal at quarter end: 2028 $1,010M, 2029 $3,000M, 2030A $800M, 2030B $2,000M, 2031 $603.75M, 2032 $800M",
+     "debt_annual_interest_usd_m": 34.6,
+     "secured_debt_annual_interest_usd_m": 4.0,
+     "preferred": {
+      "STRF": {
+       "notional_usd_m": 1283.9689,
+       "rate_pct": 10.0
+      },
+      "STRC": {
+       "notional_usd_m": 3457.9063,
+       "rate_pct": 11.25
+      },
+      "STRK": {
+       "notional_usd_m": 1402.0744,
+       "rate_pct": 8.0
+      },
+      "STRD": {
+       "notional_usd_m": 1402.4221,
+       "rate_pct": 10.0
+      }
+     },
+     "preferred_note": "2025-12-31 shares (STRF 12,839,689, STRC 29,587,063, STRK 13,981,948, STRD 14,024,221) x $100, plus 2026-01-01 to 02-13 weekly 8-K ATM sales (STRC $499.2M, STRK $3.9M); STRE 7,750,000 shares x EUR 100",
+     "stre_eur_m": 775.0,
+     "stre_rate_pct": 10.0
+    },
+    {
+     "form": "10-Q Q1 2026",
+     "quarter_end": "2026-03-31",
+     "anchor_date": "2026-04-26",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000105044626000031/mstr-20260331.htm",
+     "source_filed": "2026-05-06",
+     "basic_shares": 350447872,
+     "basic_shares_note": "cover: 330,807,622 class A + 19,640,250 class B as of 2026-04-26",
+     "debt_principal_usd_m": 8213.75,
+     "debt_note": "convertible senior notes principal at quarter end: 2028 $1,010M, 2029 $3,000M, 2030A $800M, 2030B $2,000M, 2031 $603.75M, 2032 $800M",
+     "debt_annual_interest_usd_m": 34.6,
+     "secured_debt_annual_interest_usd_m": 4.0,
+     "preferred": {
+      "STRF": {
+       "notional_usd_m": 1283.969,
+       "rate_pct": 10.0
+      },
+      "STRC": {
+       "notional_usd_m": 8540.0,
+       "rate_pct": 11.5
+      },
+      "STRK": {
+       "notional_usd_m": 1402.074,
+       "rate_pct": 8.0
+      },
+      "STRD": {
+       "notional_usd_m": 1402.422,
+       "rate_pct": 10.0
+      }
+     },
+     "preferred_note": "preferred table at 2026-03-31; STRC is the stated $8.54 billion notional after the 2026-04-01 to 04-26 ATM sales",
+     "stre_eur_m": 775.0,
+     "stre_rate_pct": 10.0
+    },
+    {
+     "form": "10-Q Q2 2026",
+     "quarter_end": "2026-06-30",
+     "anchor_date": "2026-07-24",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000105044626000044/mstr-20260630.htm",
+     "source_filed": "2026-08-03",
+     "basic_shares": 384225751,
+     "basic_shares_note": "cover: 364,585,501 class A + 19,640,250 class B as of 2026-07-24",
+     "debt_principal_usd_m": 6713.75,
+     "debt_note": "convertible senior notes principal at 2026-06-30, after the 2026-05-19 repurchase of $1.5B 2029 notes",
+     "debt_annual_interest_usd_m": 34.6,
+     "secured_debt_annual_interest_usd_m": 4.0,
+     "preferred": {
+      "STRF": {
+       "notional_usd_m": 1283.969,
+       "rate_pct": 10.0
+      },
+      "STRC": {
+       "notional_usd_m": 10460.578,
+       "rate_pct": 12.0
+      },
+      "STRK": {
+       "notional_usd_m": 1402.074,
+       "rate_pct": 8.0
+      },
+      "STRD": {
+       "notional_usd_m": 1402.422,
+       "rate_pct": 10.0
+      }
+     },
+     "preferred_note": "preferred table at 2026-06-30, STRC less the 288,930 shares repurchased to 2026-07-24 (stated as $10.46 billion)",
+     "stre_eur_m": 775.0,
+     "stre_rate_pct": 10.0
+    }
+   ],
+   "events": [
+    {
+     "date": "2025-06-10",
+     "what": "STRD offering: 11,764,700 shares x $100 (not in the weekly ATM tables)",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312525138477/d941529d8k.htm",
+     "preferred_usd_m": {
+      "STRD": 1176.47
+     }
+    },
+    {
+     "date": "2025-11-13",
+     "what": "STRE offering: 7,750,000 shares x EUR 100",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312525283991/mstr-20251117.htm",
+     "stre_eur_m": 775.0
+    },
+    {
+     "date": "2026-05-19",
+     "what": "repurchase of $1.5B principal of the 2029 convertible notes",
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000105044626000044/mstr-20260630.htm",
+     "debt_usd_m": -1500.0
+    }
+   ],
+   "weeks": {
+    "2025-05-11": {
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000095017025068580/mstr-20250331.htm",
+     "why": "table not read by the parser",
+     "mstr_shares": 3222875,
+     "preferred_usd_m": {
+      "STRK": 27.3987
+     }
+    },
+    "2025-05-18": {
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000095017025073962/mstr-20250331.htm",
+     "why": "table not read by the parser",
+     "mstr_shares": 1712708,
+     "preferred_usd_m": {
+      "STRK": 62.1555
+     }
+    },
+    "2025-05-25": {
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000095017025077387/mstr-20250526.htm",
+     "why": "table not read by the parser (Exhibit 99.1)",
+     "mstr_shares": 847000,
+     "preferred_usd_m": {
+      "STRK": 67.897,
+      "STRF": 10.4423
+     }
+    },
+    "2025-06-01": {
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000095017025080022/mstr-20250331.htm",
+     "why": "table not read by the parser",
+     "mstr_shares": 0,
+     "preferred_usd_m": {
+      "STRK": 35.3511,
+      "STRF": 37.4968
+     }
+    },
+    "2025-11-30": {
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312525303157/d69948d8k.htm",
+     "why": "table not read by the parser; USD Reserve of $1.44B announced 2025-12-01",
+     "mstr_shares": 8214000,
+     "reserve_usd_m": 1440.0
+    },
+    "2026-01-04": {
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312526001550/mstr-20260105.htm",
+     "why": "quarter-end split week: the parser keeps only the second block",
+     "mstr_shares": 1990911
+    },
+    "2026-03-08": {
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312526097598/d122015d8k.htm",
+     "why": "table not read by the parser",
+     "mstr_shares": 6327541,
+     "preferred_usd_m": {
+      "STRC": 377.6
+     }
+    },
+    "2026-04-05": {
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312526142925/mstr-20260406.htm",
+     "why": "quarter-end split week: the parser keeps only the second block",
+     "mstr_shares": 1175844,
+     "preferred_usd_m": {
+      "STRC": 330.3
+     }
+    },
+    "2026-10-04": {
+     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312526413164/mstr-20261005.htm",
+     "why": "quarter-end split week: the parser keeps only the second block of repurchases (1,033,168 STRC to 09-30, 740,634 after)",
+     "mstr_shares": 92894,
+     "repurchased_shares": {
+      "STRC": 1773802
+     }
+    }
+   }
+  }
 }

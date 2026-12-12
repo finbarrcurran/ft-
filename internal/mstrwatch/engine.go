@@ -25,6 +25,11 @@ type Anchors struct {
 	} `json:"preferred"`
 	STREEURM    float64 `json:"stre_eur_m"`
 	STRERatePct float64 `json:"stre_rate_pct"`
+	// Form names the filing in source labels; empty means the current anchor.
+	Form    string   `json:"form,omitempty"`
+	History *History `json:"history,omitempty"`
+
+	past *History // set by At on an earlier anchor
 }
 
 func DefaultAnchors() (*Anchors, error) {
@@ -33,6 +38,60 @@ func DefaultAnchors() (*Anchors, error) {
 		return nil, err
 	}
 	return &a, nil
+}
+
+// History holds what the weekly history of the anchored metrics needs for
+// weeks before the current anchor. The current table never uses it.
+type History struct {
+	ReserveEstablished string                `json:"usd_reserve_established"`
+	CashEstablished    string                `json:"usd_cash_established"`
+	Anchors            []Anchors             `json:"anchors"` // oldest first
+	Events             []CapEvent            `json:"events"`
+	Weeks              map[string]ManualWeek `json:"weeks"` // by period end
+}
+
+// CapEvent is a change to the capital structure that no weekly ATM or
+// repurchase table carries, such as an underwritten offering.
+type CapEvent struct {
+	Date      string             `json:"date"`
+	What      string             `json:"what"`
+	SourceURL string             `json:"source_url"`
+	Preferred map[string]float64 `json:"preferred_usd_m"`
+	STREEURM  float64            `json:"stre_eur_m"`
+	DebtM     float64            `json:"debt_usd_m"`
+}
+
+// ManualWeek replaces one week's ATM sales, and if given its repurchases, with
+// figures read by hand from the filing, where the parser reads none or only
+// part of them.
+type ManualWeek struct {
+	SourceURL  string             `json:"source_url"`
+	Why        string             `json:"why"`
+	MSTRShares float64            `json:"mstr_shares"`
+	Preferred  map[string]float64 `json:"preferred_usd_m"`
+	ReserveM   float64            `json:"reserve_usd_m"`
+	// Repurchased, when given, replaces the week's repurchases too (shares).
+	Repurchased map[string]float64 `json:"repurchased_shares"`
+}
+
+// At returns the anchor in force on d: the latest one dated on or before d,
+// which is a itself from its own anchor date on. It returns nil before the
+// oldest anchor.
+func (a *Anchors) At(d time.Time) *Anchors {
+	day := isoDay(d)
+	if day >= a.AnchorDate {
+		return a
+	}
+	if a.History == nil {
+		return nil
+	}
+	for i := len(a.History.Anchors) - 1; i >= 0; i-- {
+		if old := a.History.Anchors[i]; day >= old.AnchorDate {
+			old.past = a.History
+			return &old
+		}
+	}
+	return nil
 }
 
 // Prices are the market inputs for one run. A zero value means not found.
@@ -152,6 +211,13 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 				isoDay(from), isoDay(to)))
 		}
 	}
+	if a.past != nil {
+		for i := range hist { // hist is a copy, so ws keeps the parsed values
+			if m, ok := a.past.Weeks[isoDay(hist[i].PeriodEnd)]; ok && m.ReserveM > 0 {
+				hist[i].Reserve = found(m.ReserveM * 1e6)
+			}
+		}
+	}
 	latest := hist[len(hist)-1]
 	res.LatestFiling = isoDay(latest.Filed)
 	var prev *Weekly
@@ -159,7 +225,11 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 		prev = &hist[len(hist)-2]
 	}
 	srcLatest := Source{Label: "8-K " + isoDay(latest.Filed), URL: latest.URL, Filed: isoDay(latest.Filed)}
-	srcAnchor := Source{Label: "10-Q Q3 2026 (anchor " + a.AnchorDate + ")", URL: a.SourceURL, Filed: a.SourceFiled}
+	form := a.Form
+	if form == "" {
+		form = "10-Q Q3 2026"
+	}
+	srcAnchor := Source{Label: form + " (anchor " + a.AnchorDate + ")", URL: a.SourceURL, Filed: a.SourceFiled}
 
 	// ---- latest-known holdings, reserve, cash: take the newest week that has the field.
 	var held, avgCost, reserve, cash Val
@@ -187,6 +257,21 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 			continue
 		}
 		rolled++
+		if a.past != nil {
+			if m, ok := a.past.Weeks[isoDay(w.PeriodEnd)]; ok {
+				st.shares += m.MSTRShares
+				for s, v := range m.Preferred {
+					st.pref[s] += v
+				}
+				w.ATMNotional, w.ATMShares, w.ATMFound = nil, nil, true
+				if m.Repurchased != nil {
+					w.RepoShares = map[string]Val{}
+					for s, v := range m.Repurchased {
+						w.RepoShares[s] = found(v)
+					}
+				}
+			}
+		}
 		for _, s := range []string{"STRF", "STRC", "STRK", "STRD"} {
 			if v, ok := w.ATMNotional[s]; ok && v.Found {
 				st.pref[s] += v.V
@@ -208,14 +293,25 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 	res.Notes = append(res.Notes, st.notes...)
 	res.Notes = append(res.Notes, fmt.Sprintf("capital structure = 10-Q anchor at %s rolled forward through %d weekly 8-Ks", a.AnchorDate, rolled))
 
+	debt, streEUR := a.DebtPrincipalM, a.STREEURM
+	if a.past != nil {
+		for _, e := range a.past.Events {
+			if e.Date > a.AnchorDate && e.Date <= isoDay(asof) {
+				for s, v := range e.Preferred {
+					st.pref[s] += v
+				}
+				debt, streEUR = debt+e.DebtM, streEUR+e.STREEURM
+			}
+		}
+	}
+
 	// STRE in USD needs a live EURUSD.
 	var streUSDm float64
 	streOK := px.EURUSD > 0
 	if streOK {
-		streUSDm = a.STREEURM * px.EURUSD
+		streUSDm = streEUR * px.EURUSD
 	}
 	prefTotal := st.pref["STRF"] + st.pref["STRC"] + st.pref["STRK"] + st.pref["STRD"] + streUSDm
-	debt := a.DebtPrincipalM
 	annualObl := a.DebtInterestM + a.SecuredInterestM + streUSDm*a.STRERatePct/100
 	for _, s := range []string{"STRF", "STRC", "STRK", "STRD"} {
 		annualObl += st.pref[s] * st.prefRate[s] / 100
@@ -280,6 +376,11 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 	// ---- 3 mNAV EV basis, 4 BTC / senior, info items
 	m3, m4 := mk(3), mk(4)
 	usdAssets := reserve.V/1e6 + cash.V/1e6
+	haveReserve, haveCash := reserve.Found, cash.Found
+	if a.past != nil {
+		haveReserve = haveReserve || isoDay(asof) < a.past.ReserveEstablished
+		haveCash = haveCash || isoDay(asof) < a.past.CashEstablished
+	}
 	switch {
 	case !held.Found:
 		nf(&m3, "BTC holdings")
@@ -302,7 +403,7 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 			nf(&m3, "MSTR price")
 		case !streOK:
 			nf(&m3, "EUR/USD for STRE notional")
-		case !reserve.Found || !cash.Found:
+		case !haveReserve || !haveCash:
 			nf(&m3, "USD Reserve and USD Cash")
 		default:
 			mcap := st.shares * px.MSTR / 1e6
