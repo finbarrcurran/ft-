@@ -85,7 +85,7 @@ func TestFetchCachesNewFilingsOnly(t *testing.T) {
 	}
 }
 
-func TestHistoryAnchoredMetricsStartAtAnchor(t *testing.T) {
+func TestHistoryAnchoredMetricsUseEarlierAnchors(t *testing.T) {
 	cfg, _ := DefaultConfig()
 	a, _ := DefaultAnchors()
 	day := func(s string) time.Time { d, _ := time.Parse("2006-01-02", s); return d }
@@ -99,7 +99,7 @@ func TestHistoryAnchoredMetricsStartAtAnchor(t *testing.T) {
 		book.CoinMetrics[d], book.MSTR[d], book.STRC[d], book.EURUSD[d] = 50000, 100, 95, 1.1
 	}
 	h := BuildHistory(cfg, a, ws, book, weeks)
-	if h[3].From != "2026-11-01" || h[1].From != "2026-10-18" {
+	if h[3].From != "2026-10-18" || h[1].From != "2026-10-18" {
 		t.Fatalf("#4 from %q, #2 from %q", h[3].From, h[1].From)
 	}
 }

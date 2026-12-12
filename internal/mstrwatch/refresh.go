@@ -186,8 +186,8 @@ func Refresh(ctx context.Context, o Options) (*StatusFile, error) {
 	return out, writeAtomic(filepath.Join(o.Dir, "status.json"), b)
 }
 
-// anchored metrics need the debt, preferred and share figures of the anchor, so
-// they cannot be computed for weeks before it.
+// anchored metrics need the debt, preferred and share figures of an anchor, so
+// each week uses the anchor in force then, and weeks before the oldest have none.
 var anchored = map[int]bool{1: true, 3: true, 4: true}
 
 // BuildHistory computes each metric for every reporting week since HistorySince.
@@ -196,19 +196,28 @@ func BuildHistory(cfg *Config, a *Anchors, ws []Weekly, book PriceBook, weeks []
 	for i, m := range cfg.Metrics {
 		out[i] = Series{ID: m.ID, Key: m.Key, Points: []Point{}, Zones: zones(m.Bands)}
 		if anchored[m.ID] {
-			out[i].Note = "starts at the " + a.AnchorDate + " anchor; older 10-Q/10-K anchors are not built yet"
+			out[i].Note = anchorNote(a, m.ID)
 		}
 	}
 	since, _ := time.Parse("2006-01-02", HistorySince)
-	anchor, _ := time.Parse("2006-01-02", a.AnchorDate)
 	for _, d := range weeks {
 		if d.Before(since) {
 			continue
 		}
 		r := Compute(cfg, a, ws, book.At(d), d)
+		old := a.At(d)
+		var past Result
+		if old != nil && old != a {
+			past = Compute(cfg, old, ws, book.At(d), d)
+		}
 		for i, m := range r.Metrics {
-			if anchored[m.ID] && d.Before(anchor) {
-				continue
+			if anchored[m.ID] {
+				if old == nil {
+					continue
+				}
+				if old != a {
+					m = past.Metrics[i]
+				}
 			}
 			p := Point{Date: isoDay(d), Value: m.Value, Status: m.Status}
 			if m.ID == 6 { // categorical: 0 none, 1 rate raised, 2 skipped, deferred or cut
@@ -223,6 +232,22 @@ func BuildHistory(cfg *Config, a *Anchors, ws []Weekly, book PriceBook, weeks []
 		}
 	}
 	return out
+}
+
+// anchorNote says where an anchored series' history comes from.
+func anchorNote(a *Anchors, id int) string {
+	if a.History == nil || len(a.History.Anchors) == 0 {
+		return "starts at the " + a.AnchorDate + " anchor; no older 10-Q/10-K anchors are loaded"
+	}
+	n := "uses the 10-Q/10-K anchor in force each week, back to the " + a.History.Anchors[0].Form
+	switch id {
+	case 1:
+		n += "; there was no USD Reserve before " + a.History.ReserveEstablished
+	case 3:
+		n += "; USD Cash counts as zero before it was set up on " + a.History.CashEstablished +
+			", and the USD Reserve before " + a.History.ReserveEstablished
+	}
+	return n
 }
 
 // View is what GET /api/mstr-watch returns: the file plus staleness judged at
