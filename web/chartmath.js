@@ -83,3 +83,35 @@ export function clipBands(bands) {
     .filter((b) => Number.isFinite(b.from) && Number.isFinite(b.to))
     .map((b) => (b.from <= b.to ? b : { ...b, from: b.to, to: b.from }));
 }
+
+// drawdownPct: percent below the running high, 0 at a new high, negative otherwise. Uses only values up to each point.
+export function drawdownPct(values) {
+  let hi = -Infinity;
+  return values.map((v) => {
+    if (v === null || v === undefined) return null;
+    if (v > hi) hi = v;
+    return hi > 0 ? (v / hi - 1) * 100 : null;
+  });
+}
+
+// movingAverage: trailing mean of the last n observations (null until n are available). Computed here, not stored.
+export function movingAverage(values, n) {
+  const out = new Array(values.length).fill(null);
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    sum += values[i];
+    if (i >= n) sum -= values[i - n];
+    if (i >= n - 1) out[i] = sum / n;
+  }
+  return out;
+}
+
+// roiPct: percent return since the first observation on or after startTs (null before it). Computed here, not stored.
+export function roiPct(dates, values, startTs) {
+  let base = null;
+  return values.map((v, i) => {
+    if (toTs(dates[i]) < startTs) return null;
+    if (base === null) base = v;
+    return base ? (v / base - 1) * 100 : null;
+  });
+}

@@ -3,6 +3,8 @@
 // On load: call /api/auth/state, branch to setup / login / dashboard.
 // Dashboard renders a tab nav (Stocks / Crypto) with real tables.
 
+import { renderMacroHost } from '/macro.js';
+
 const $ = (sel, root = document) => root.querySelector(sel);
 
 // ---------- API client ----------------------------------------------------
@@ -736,7 +738,7 @@ function renderDashboard(user) {
         <button class="tab ${state.tab === 'signals' ? 'active' : ''}" data-tab="signals">Signals${state.signalsAlarmCount > 0 ? ` <span class="tab-badge loss">🔴 ${state.signalsAlarmCount}</span>` : ''}</button>
         <button class="tab ${state.tab === 'performance' ? 'active' : ''}" data-tab="performance">Performance</button>
         <button class="tab ${state.tab === 'screener' ? 'active' : ''}" data-tab="screener">Screener</button>
-        <button class="tab ${state.tab === 'sector-rotation' ? 'active' : ''}" data-tab="sector-rotation">Macro Regime &amp; Sector Rotation</button>
+        <button class="tab ${state.tab === 'macro-markets' ? 'active' : ''}" data-tab="macro-markets">Macro &amp; Markets</button>
         <button class="tab tab-nexus ${state.tab === 'nexus' ? 'active' : ''}" data-tab="nexus">AI Nexus</button>
         <button class="tab ${state.tab === 'video-digest' ? 'active' : ''}" data-tab="video-digest">Video Digest</button>
         <button class="tab ${state.tab === 'scorecards' ? 'active' : ''}" data-tab="scorecards">Scorecards</button>
@@ -2073,6 +2075,9 @@ async function onRefresh() {
 }
 
 function switchTab(tab) {
+  // "Macro Regime & Sector Rotation" is now the last sub-tab of Macro & Markets; the old id still lands there.
+  state.macroWant = null;
+  if (tab === 'sector-rotation') { tab = 'macro-markets'; state.macroWant = 'regime'; }
   state.tab = tab;
   // Spec 10 — clicking any top-level tab leaves the per-holding detail
   // page if one was open.
@@ -2125,8 +2130,9 @@ async function loadActiveTab() {
       await renderPerformance();
     } else if (state.tab === 'screener') {
       await renderScreener();
-    } else if (state.tab === 'sector-rotation') {
-      await renderSectorRotation();
+    } else if (state.tab === 'macro-markets') {
+      await renderMacroHost(content, { regime: (body) => renderSectorRotation(body), want: state.macroWant });
+      state.macroWant = null;
     } else if (state.tab === 'nexus') {
       await renderNexus();
     } else if (state.tab === 'scorecards') {
@@ -12047,8 +12053,9 @@ let _sectorSort = { key: 'return3m', dir: 'desc' };
 //   'whitespace' → tag=rotating_in AND holdingsCount=0 (where you don't have exposure but the rotation says you might want some)
 let _sectorFilter = 'all';
 
-async function renderSectorRotation() {
-  const content = $('#content');
+async function renderSectorRotation(target) {
+  // Hosted under Macro & Markets the page draws into the sub-tab body; a re-render from its own buttons finds it there too.
+  const content = target || $('#sub-body') || $('#content');
   content.innerHTML = '<div class="empty">loading sector rotation…</div>';
 
   let data, regime, macro;

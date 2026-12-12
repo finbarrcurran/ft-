@@ -70,3 +70,21 @@ test('clipBands drops unusable bands and orders the edges', () => {
   assert.deepEqual([out[0].from, out[0].to], [1, 5]);
   assert.deepEqual(clipBands(undefined), []);
 });
+
+import { drawdownPct, movingAverage, roiPct } from '../web/chartmath.js';
+
+test('drawdownPct is measured from the running high and never looks ahead', () => {
+  assert.deepEqual(drawdownPct([100, 120, 90, 120, 60]).map((v) => Math.round(v * 100) / 100), [0, 0, -25, 0, -50]);
+  const full = drawdownPct([100, 120, 90, 150, 60]);
+  const part = drawdownPct([100, 120, 90]);
+  assert.deepEqual(full.slice(0, 3), part);
+});
+
+test('movingAverage is trailing and null until n values exist', () => {
+  assert.deepEqual(movingAverage([1, 2, 3, 4, 5], 3), [null, null, 2, 3, 4]);
+});
+
+test('roiPct starts at the first point on or after the start', () => {
+  const d = ['2026-01-01', '2026-02-01', '2026-03-01'];
+  assert.deepEqual(roiPct(d, [100, 110, 121], toTs('2026-02-01')).map((v) => (v === null ? v : Math.round(v * 1e6) / 1e6)), [null, 0, 10]);
+});

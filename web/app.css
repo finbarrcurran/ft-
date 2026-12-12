@@ -5772,3 +5772,22 @@ body.demo-active a[href^="/api/export.csv"] { display: none !important; }
 .chart-note { font-size: 0.72rem; color: rgb(var(--color-text-dim)); min-height: 0.9rem; margin-top: 0.2rem; }
 .chart-empty { padding: 2rem; text-align: center; color: rgb(var(--color-text-dim)); }
 .chart-host .u-select { background: rgb(var(--color-accent) / 0.12); }
+
+/* ---- sub-tabs and Macro & Markets pages (Phase 1D) ---- */
+.subnav { display: flex; gap: 0.35rem; flex-wrap: wrap; margin: 0 0 0.8rem; border-bottom: 1px solid rgb(var(--color-border)); padding-bottom: 0.5rem; }
+.subnav-btn { background: transparent; border: 1px solid transparent; color: rgb(var(--color-text-muted)); border-radius: var(--radius2); padding: 0.25rem 0.7rem; font-size: 0.82rem; cursor: pointer; }
+.subnav-btn:hover { color: rgb(var(--color-text)); }
+.subnav-btn.active { border-color: rgb(var(--color-accent)); color: rgb(var(--color-text)); background: rgb(var(--color-accent) / 0.08); }
+.macro-banner { font-size: 0.75rem; color: rgb(var(--color-amber)); margin-bottom: 0.7rem; }
+.macro-note { font-size: 0.72rem; color: rgb(var(--color-text-dim)); margin: 0.2rem 0 0.9rem; }
+.macro-table-wrap { overflow-x: auto; margin-bottom: 0.4rem; }
+.macro-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.macro-table th { text-align: left; font-weight: 500; color: rgb(var(--color-text-dim)); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.3rem 0.5rem; border-bottom: 1px solid rgb(var(--color-border)); }
+.macro-table td { padding: 0.3rem 0.5rem; border-bottom: 1px solid rgb(var(--color-border) / 0.5); color: rgb(var(--color-text)); }
+.macro-table td.num { text-align: right; }
+.macro-table td.dim { color: rgb(var(--color-text-dim)); }
+.macro-chip { font-size: 0.68rem; border-radius: 999px; padding: 0.05rem 0.45rem; border: 1px solid rgb(var(--color-border)); color: rgb(var(--color-text-muted)); }
+.macro-chip-ok { color: rgb(var(--color-gain)); border-color: rgb(var(--color-gain) / 0.5); }
+.macro-chip-stale { color: rgb(var(--color-amber)); border-color: rgb(var(--color-amber) / 0.5); }
+.macro-chip-error { color: rgb(var(--color-loss)); border-color: rgb(var(--color-loss) / 0.5); }
+.macro-error { color: rgb(var(--color-loss)); font-size: 0.8rem; padding: 0.6rem; border: 1px solid rgb(var(--color-loss) / 0.4); border-radius: var(--radius); margin-bottom: 0.9rem; }
