@@ -149,6 +149,13 @@ var (
 	ratePctRe     = regexp.MustCompile(`(\d+\.\d+)%`)
 	rateVerbRe    = regexp.MustCompile(`will (maintain|increase|decrease|raise|reduce|lower)`)
 	rateFromRe    = regexp.MustCompile(`(?:commencing on or after|record dates from|record dates on or after) ` + dateRe + `(?: through ` + dateRe + `)?`)
+	// Weeks, or parts of weeks, where the filing says in a sentence that nothing
+	// happened instead of printing a table of dashes.
+	quietPeriodRe = regexp.MustCompile(`during the period (?:between|from) ` + dateRe + ` (?:and|to) ` + dateRe + `, Strategy did not`)
+	noATMRe       = regexp.MustCompile(`did not sell any shares under its at-the-market offering program`)
+	noBTCRe       = regexp.MustCompile(`did not (?:purchase or sell|sell or purchase|purchase|acquire) any bitcoin`)
+	noRepoRe      = regexp.MustCompile(`did not (?:purchase|repurchase) any shares under its share repurchase program`)
+	holdsRe       = regexp.MustCompile(`holds approximately ([\d,]+) bitcoin(?: that were acquired at an aggregate purchase price of \$([\d.]+) billion and an average purchase price of approximately \$([\d,]+))?`)
 	// Risk-factor wording about what could happen is not an event. Case matters:
 	// "May" the month must not match.
 	conditionalRe = regexp.MustCompile(`\b(?:may|might|could|if|If)\b`)
@@ -327,6 +334,39 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 				w.RepoShares[m[1]] = found(sh)
 				w.RepoUSDM[m[1]] = found(us)
 			}
+		}
+	}
+
+	// --- "nothing bought or sold" sentences are zero activity, not missing data.
+	// A table, where there is one, wins over a sentence.
+	if m := quietPeriodRe.FindStringSubmatch(t); m != nil && w.PeriodEnd.IsZero() {
+		w.PeriodStart, w.PeriodEnd = pdate(m[1]), pdate(m[2])
+	}
+	if !w.ATMFound && noATMRe.MatchString(t) {
+		w.ATMFound = true
+		for _, sec := range []string{"STRF", "STRC", "STRK", "STRD", "MSTR"} {
+			w.ATMShares[sec], w.ATMNotional[sec], w.ATMNetUSDM[sec] = found(0), found(0), found(0)
+		}
+	}
+	if !w.HasBTCTable && noBTCRe.MatchString(t) {
+		if m := holdsRe.FindStringSubmatch(t); m != nil {
+			if v, k := pnum(m[1]); k && v > 0 {
+				w.HasBTCTable = true
+				w.BTCHeld, w.BTCBought, w.BTCSold = found(v), found(0), found(0)
+				w.BTCBoughtUSDM, w.BTCSoldUSDM = found(0), found(0)
+				if c, k := pnum(m[2]); k && m[2] != "" {
+					w.AggCostUSDB = found(c)
+				}
+				if c, k := pnum(m[3]); k && m[3] != "" {
+					w.AvgCost = found(c)
+				}
+			}
+		}
+	}
+	if !w.RepoFound && noRepoRe.MatchString(t) {
+		w.RepoFound = true
+		for _, sec := range []string{"STRF", "STRC", "STRK", "STRD", "MSTR"} {
+			w.RepoShares[sec], w.RepoUSDM[sec] = found(0), found(0)
 		}
 	}
 

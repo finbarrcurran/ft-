@@ -191,3 +191,26 @@ func TestFirstRateRiseIsAmber(t *testing.T) {
 		t.Fatalf("#6 = %s %s", m.Status, m.Display)
 	}
 }
+
+// Weeks filed as "nothing bought or sold" (8-Ks of 2026-03-30, 2026-09-08 and
+// 2026-07-06) are zero activity, not a gap.
+func TestQuietWeekIsZeroActivity(t *testing.T) {
+	w, ok := ParseWeekly("ATM and BTC Update for the Period March 23, 2026 to March 29, 2026 On March 30, 2026, Strategy Inc announced that, during the period between March 23, 2026 and March 29, 2026, Strategy did not sell any shares under its at-the-market offering program and did not purchase any bitcoin. As of March 29, 2026, Strategy holds approximately 762,099 bitcoin that were acquired at an aggregate purchase price of $57.69 billion and an average purchase price of approximately $75,694 per bitcoin, inclusive of fees and expenses.")
+	if !ok || isoDay(w.PeriodStart) != "2026-03-23" || isoDay(w.PeriodEnd) != "2026-03-29" {
+		t.Fatalf("period: ok=%v %s to %s", ok, isoDay(w.PeriodStart), isoDay(w.PeriodEnd))
+	}
+	if !w.ATMFound || !w.ATMShares["MSTR"].Found || w.ATMShares["MSTR"].V != 0 || !w.HasBTCTable ||
+		w.BTCHeld.V != 762099 || w.AvgCost.V != 75694 || !w.BTCSold.Found || w.BTCSold.V != 0 {
+		t.Fatalf("not zero activity: %+v", w)
+	}
+
+	w, _ = ParseWeekly("during the period between August 31, 2026 and September 7, 2026, Strategy did not sell any shares under its at-the-market offering program and did not purchase or sell any bitcoin. As of September 7, 2026, Strategy holds approximately 845,050 bitcoin that were acquired at an aggregate purchase price of $63.73 billion and an average purchase price of approximately $75,412 per bitcoin. Repurchase Program Updates During Period August 31, 2026 to September 7, 2026 Security Shares Repurchased Aggregate Purchase Price (in millions) STRC Stock (1) 1,810,885 $ 176.3 Variable Rate")
+	if w.BTCHeld.V != 845050 || !w.ATMFound || w.RepoShares["STRC"].V != 1810885 {
+		t.Fatalf("sentence plus repurchase table: %+v", w)
+	}
+
+	w, _ = ParseWeekly("announced that, during the period between June 29, 2026 and July 5, 2026, Strategy did not sell any shares under its at-the-market offering program. Repurchase Program Updates announced that, during the period between June 29, 2026 and July 5, 2026, Strategy did not purchase any shares under its share repurchase programs.")
+	if !w.ATMFound || !w.RepoFound || w.HasBTCTable {
+		t.Fatalf("no sales and no repurchases: %+v", w)
+	}
+}
