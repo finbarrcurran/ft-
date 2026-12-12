@@ -2,6 +2,7 @@ package series
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"time"
 )
@@ -79,6 +80,43 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 			out = append(out, Obs{o.Date, float64(le) / float64(len(sorted))})
 		}
 		return out, nil
+	case "expanding_std", "expanding_zscore":
+		min := spec.MinObs
+		if min <= 0 {
+			min = 30
+		}
+		// Welford running mean and variance over observations dated on or before each date: causal, no look-ahead.
+		// Sample standard deviation (n-1). A zero spread gives no value (a z-score would divide by zero).
+		var out []Obs
+		var n, mean, m2 float64
+		for i, o := range a {
+			n++
+			d := o.Value - mean
+			mean += d / n
+			m2 += d * (o.Value - mean)
+			if i+1 < min || n < 2 {
+				continue
+			}
+			sd := math.Sqrt(m2 / (n - 1))
+			if sd == 0 {
+				continue
+			}
+			if spec.Op == "expanding_std" {
+				out = append(out, Obs{o.Date, sd})
+			} else {
+				out = append(out, Obs{o.Date, (o.Value - mean) / sd})
+			}
+		}
+		return out, nil
+	case "linear_combination":
+		if len(spec.Coeffs) != len(spec.Inputs) {
+			return nil, fmt.Errorf("linear_combination needs one coefficient per input")
+		}
+		ins := make([][]Obs, len(spec.Inputs))
+		for i := range spec.Inputs {
+			ins[i] = in[spec.Inputs[i]]
+		}
+		return combine(ins, spec.Coeffs), nil
 	case "running_sum":
 		out := make([]Obs, len(a))
 		sum := 0.0
@@ -114,6 +152,35 @@ func join(a, b []Obs, op string) []Obs {
 		case "product":
 			out = append(out, Obs{o.Date, o.Value * bv})
 		}
+	}
+	return out
+}
+
+// combine returns sum(coeffs[i] * input[i]) on the dates every input has an observation for. Each output uses only
+// observations dated on that same day, so it can never change when later data arrives.
+func combine(ins [][]Obs, coeffs []float64) []Obs {
+	if len(ins) == 0 {
+		return nil
+	}
+	vals := make([]map[string]float64, len(ins))
+	for i := 1; i < len(ins); i++ {
+		vals[i] = make(map[string]float64, len(ins[i]))
+		for _, o := range ins[i] {
+			vals[i][o.Date] = o.Value
+		}
+	}
+	var out []Obs
+next:
+	for _, o := range ins[0] {
+		sum := coeffs[0] * o.Value
+		for i := 1; i < len(ins); i++ {
+			v, ok := vals[i][o.Date]
+			if !ok {
+				continue next
+			}
+			sum += coeffs[i] * v
+		}
+		out = append(out, Obs{o.Date, sum})
 	}
 	return out
 }
@@ -166,7 +233,15 @@ func (s *DeriveSpec) Validate(id string) error {
 		if s.N <= 0 {
 			return fmt.Errorf("series %s: %s needs n > 0", id, s.Op)
 		}
-	case "expanding_percentile":
+	case "expanding_percentile", "expanding_std", "expanding_zscore":
+	case "linear_combination":
+		if len(s.Inputs) < 2 {
+			return fmt.Errorf("series %s: linear_combination needs at least 2 inputs", id)
+		}
+		if len(s.Coeffs) != len(s.Inputs) {
+			return fmt.Errorf("series %s: linear_combination needs one coeff per input", id)
+		}
+		return nil
 	default:
 		return fmt.Errorf("series %s: unknown derive op %q", id, s.Op)
 	}

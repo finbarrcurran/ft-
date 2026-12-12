@@ -20,6 +20,7 @@ const (
 	ProviderFRED        = "fred"
 	ProviderCoinMetrics = "coinmetrics"
 	ProviderYahoo       = "yahoo"
+	ProviderShiller     = "shiller"
 	ProviderDerived     = "derived"
 )
 
@@ -45,14 +46,15 @@ type Def struct {
 }
 
 // DeriveSpec is a JSON transform. Op is one of ratio, difference, product, yoy, change, rolling_mean,
-// expanding_percentile, running_sum. Every op uses only observations dated on or before the output date.
+// expanding_percentile, expanding_std, expanding_zscore, linear_combination, running_sum. Every op uses only observations dated on or before the output date.
 type DeriveSpec struct {
-	Op     string   `json:"op"`
-	Inputs []string `json:"inputs"`
-	N      int      `json:"n,omitempty"`       // change: calendar days; rolling_mean: observations
-	Mode   string   `json:"mode,omitempty"`    // yoy, change: "pct" (default) or "abs"
-	MinObs int      `json:"min_obs,omitempty"` // expanding_percentile: observations needed first (default 30)
-	Const  *float64 `json:"const,omitempty"`   // product: multiply by a constant instead of a second input
+	Op     string    `json:"op"`
+	Inputs []string  `json:"inputs"`
+	N      int       `json:"n,omitempty"`       // change: calendar days; rolling_mean: observations
+	Mode   string    `json:"mode,omitempty"`    // yoy, change: "pct" (default) or "abs"
+	MinObs int       `json:"min_obs,omitempty"` // expanding_percentile: observations needed first (default 30)
+	Const  *float64  `json:"const,omitempty"`   // product: multiply by a constant instead of a second input
+	Coeffs []float64 `json:"coeffs,omitempty"`  // linear_combination: one coefficient per input (the scale constants)
 }
 
 // Obs is one observation.
@@ -113,7 +115,7 @@ func (d *Def) Validate() error {
 		d.StaleAfterDays = DefaultStaleDays(d.Frequency)
 	}
 	switch d.Provider {
-	case ProviderFRED, ProviderCoinMetrics, ProviderYahoo:
+	case ProviderFRED, ProviderCoinMetrics, ProviderYahoo, ProviderShiller:
 		if d.ProviderKey == "" {
 			return fmt.Errorf("series %s: provider_key required for %s", d.ID, d.Provider)
 		}

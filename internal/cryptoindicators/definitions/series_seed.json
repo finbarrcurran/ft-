@@ -924,9 +924,9 @@
       "provider_key": "GDPC1",
       "frequency": "quarterly",
       "unit": "USD bn (2017)",
-      "stale_after_days": 160,
+      "stale_after_days": 220,
       "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
-      "note": "",
+      "note": "Quarterly: the next quarter appears about 7 months after the previous quarter date, hence the long stale-after",
       "class": "A",
       "enabled": true
     },
@@ -944,9 +944,9 @@
         ],
         "mode": "pct"
       },
-      "stale_after_days": 160,
+      "stale_after_days": 220,
       "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
-      "note": "",
+      "note": "Quarterly: the next quarter appears about 7 months after the previous quarter date, hence the long stale-after",
       "class": "A",
       "enabled": true
     },
@@ -1029,6 +1029,170 @@
       "stale_after_days": 4,
       "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
       "note": "(market cap - realized cap) / market cap",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "shiller_cape",
+      "name": "Shiller CAPE (cyclically adjusted P/E)",
+      "family": "T08",
+      "provider": "shiller",
+      "provider_key": "CAPE",
+      "frequency": "monthly",
+      "unit": "ratio",
+      "stale_after_days": 75,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "S&P Composite price over 10-year average real earnings. Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "shiller_tr_cape",
+      "name": "Shiller total-return CAPE",
+      "family": "T08",
+      "provider": "shiller",
+      "provider_key": "TRCAPE",
+      "frequency": "monthly",
+      "unit": "ratio",
+      "stale_after_days": 75,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "CAPE with dividends reinvested in the price and earnings scaled to match (Bunn & Shiller 2014). Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "shiller_ecy",
+      "name": "Excess CAPE yield (equity risk premium)",
+      "family": "T08",
+      "provider": "shiller",
+      "provider_key": "ECY",
+      "frequency": "monthly",
+      "unit": "%",
+      "stale_after_days": 75,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "1/CAPE minus the real 10-year Treasury return; Shiller's equity risk premium measure. Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "shiller_gs10",
+      "name": "10-year Treasury yield (Shiller's monthly series)",
+      "family": "M01",
+      "provider": "shiller",
+      "provider_key": "GS10",
+      "frequency": "monthly",
+      "unit": "%",
+      "stale_after_days": 75,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "Monthly average of the 10-year yield as used in the Shiller file. Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "shiller_price",
+      "name": "S&P Composite price (monthly)",
+      "family": "T08",
+      "provider": "shiller",
+      "provider_key": "P",
+      "frequency": "monthly",
+      "unit": "index",
+      "stale_after_days": 75,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "Monthly average of daily closes. Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "shiller_dividend",
+      "name": "S&P Composite dividends (annualised)",
+      "family": "T08",
+      "provider": "shiller",
+      "provider_key": "D",
+      "frequency": "monthly",
+      "unit": "index pts",
+      "stale_after_days": 75,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "Interpolated from quarterly data; the newest months are blank until published. Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "shiller_earnings",
+      "name": "S&P Composite earnings (annualised)",
+      "family": "T08",
+      "provider": "shiller",
+      "provider_key": "E",
+      "frequency": "monthly",
+      "unit": "index pts",
+      "stale_after_days": 75,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "Interpolated from quarterly data; the newest months are blank until published. Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_mcap_expanding_std",
+      "name": "BTC market cap, expanding standard deviation",
+      "family": "C12",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "USD",
+      "derive": {
+        "op": "expanding_std",
+        "inputs": [
+          "cm_btc_mcap_usd"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "Sample standard deviation of market cap over all observations up to and including each date (no look-ahead); first value after 365 days",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_mvrv_z",
+      "name": "BTC MVRV Z-score",
+      "family": "C12",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "std dev",
+      "derive": {
+        "op": "ratio",
+        "inputs": [
+          "d_btc_unrealized_usd",
+          "d_btc_mcap_expanding_std"
+        ]
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "(market cap - realized cap) / expanding-window standard deviation of market cap, using only data up to each date. The commonly published version divides by the standard deviation over the whole history (including the future), so its past values differ from these and change as data arrives; this one never does.",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_net_liquidity_usd_mn",
+      "name": "US net liquidity (Fed assets - TGA - reverse repo)",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "USD mn",
+      "derive": {
+        "op": "linear_combination",
+        "inputs": [
+          "fred_walcl",
+          "fred_wtregen",
+          "fred_rrpontsyd"
+        ],
+        "coeffs": [
+          1,
+          -1,
+          -1000
+        ]
+      },
+      "stale_after_days": 14,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "WALCL - WTREGEN - 1000 x RRPONTSYD (reverse repo is in USD bn, the others in USD mn); on the Wednesdays all three have a value",
       "class": "A",
       "enabled": true
     }
