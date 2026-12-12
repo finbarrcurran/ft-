@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.157.1 · 2026-12-12** — latest change: Stale-after change (§13).
+> **Current version: v1.157.2 · 2026-12-12** — latest change: Three small fixes (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.157.1 2026-12-12 -->
+<!-- reference_reviewed: v1.157.2 2026-12-12 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -447,13 +447,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.157.2 · 2026-12-12 · pass 179 · Cleanup: demo-mode sector count, stablecoin unit, tiny percent changes
+
+**Three small fixes.** Demo Mode hides the per-sector holdings count (Macro Regime and weekly digest text); stablecoin supply reads `USD bn`; tiny percent changes read `<0.1%`. No migration; composite unchanged. Supersedes v1.157.1.
+
 ### v1.157.1 · 2026-12-12 · pass 178 · Shiller dividends and earnings stale after 200 days
 
 **Stale-after change.** `shiller_dividend` and `shiller_earnings`: 75 to 200 days, because the source publishes them about a quarter late. Seed change only, applied on service start; no migration. Supersedes v1.157.0.
 
+
 ### v1.157.0 · 2026-12-07 · pass 177 · Crypto Indicators: Price & Risk and On-chain sub-tabs
 
 **Crypto Indicators gets sub-tabs.** Composite (the existing page, unchanged), Price & Risk (price with 200-day average, drawdown, MVRV and MVRV Z-score, NUPL, Puell, market and realized cap) and On-chain (active addresses, transactions, fees, hash rate, exchange flows and supply, issuance, coins in circulation); all shadow, all labelled. Supersedes v1.156.0.
+
 
 
 ### v1.156.0 · 2026-12-07 · pass 176 · Macro & Markets: Growth & Labor sub-tab
@@ -462,9 +468,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.155.0 · 2026-12-07 · pass 175 · Macro & Markets: Inflation sub-tab
 
 **Inflation sub-tab.** Six charts: CPI and core CPI, PCE and core PCE and PPI all commodities year over year, price levels (log), PPI long history, 10-year breakeven. Charts show a button for the initial range (20Y) too. Supersedes v1.154.0.
+
 
 
 
@@ -477,9 +485,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.153.0 · 2026-12-07 · pass 173 · ITC Phase 1D-1 Macro & Markets host + TradFi
 
 **New tab Macro & Markets (replaces the Macro Regime tab; still 19 tabs).** Sub-nav helper, a series table and charts per page, the TradFi sub-tab (indices, 200-day average, drawdown, gold, WTI, dollar, Shiller CAPE and excess CAPE yield) and the old Macro Regime & Sector Rotation page as the last sub-tab, unchanged. Shadow labels everywhere; no alert, no scoring, no migration. Includes the shared chart (1C). Supersedes v1.152.0.
+
 
 
 
@@ -496,9 +506,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.151.0 · 2026-12-07 · pass 171 · ITC Phase 1A Stage 2 batch B
 
 **New derive ops, Shiller provider, 10 series (78 in all).** Expanding standard deviation, expanding z-score and linear combination (causal, tested); Shiller CAPE and related monthly series from `ie_data.xls` (layout-checked, fails loudly; provisional month left out of percentiles); MVRV Z-score (expanding-window definition), net liquidity. Migration 0080 allows the `shiller` provider. Composite untouched. Supersedes v1.150.0.
+
 
 
 
@@ -519,21 +531,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.149.0 · 2026-12-07 · pass 169 · ITC Phase 1A Stage 1 + 1B
-
-**19 more shadow series and a read API.** Stage 1: 5 Coin Metrics BTC, 3 derived (fees USD, Puell), 11 FRED rates/liquidity series (42 in all). `GET /api/series` (latest, absolute 4-week change, expanding-window percentile, freshness) and `/api/series/{id}/history`; Diagnostics table; the cache hash covers every `.js`/`.css`. No migration, no alert, composite untouched. Supersedes v1.148.1.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.157.1 -->
+<!-- END FT-master-spec v1.157.2 -->

@@ -71,7 +71,7 @@ test('clipBands drops unusable bands and orders the edges', () => {
   assert.deepEqual(clipBands(undefined), []);
 });
 
-import { drawdownPct, movingAverage, roiPct } from '../web/chartmath.js';
+import { drawdownPct, movingAverage, roiPct, pctText } from '../web/chartmath.js';
 
 test('drawdownPct is measured from the running high and never looks ahead', () => {
   assert.deepEqual(drawdownPct([100, 120, 90, 120, 60]).map((v) => Math.round(v * 100) / 100), [0, 0, -25, 0, -50]);
@@ -87,4 +87,12 @@ test('movingAverage is trailing and null until n values exist', () => {
 test('roiPct starts at the first point on or after the start', () => {
   const d = ['2026-01-01', '2026-02-01', '2026-03-01'];
   assert.deepEqual(roiPct(d, [100, 110, 121], toTs('2026-02-01')).map((v) => (v === null ? v : Math.round(v * 1e6) / 1e6)), [null, 0, 10]);
+});
+
+test('pctText never prints a signed zero', () => {
+  assert.equal(pctText(-0.0038, true), '<0.1%');
+  assert.equal(pctText(0.04), '<0.1%');
+  assert.equal(pctText(0, true), '0.0%');
+  assert.equal(pctText(0.06, true), '+0.1%');
+  assert.equal(pctText(-1.87), '-1.9%');
 });

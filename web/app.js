@@ -4,6 +4,7 @@
 // Dashboard renders a tab nav (Stocks / Crypto) with real tables.
 
 import { renderMacroHost, renderCryptoHost } from '/macro.js';
+import { pctText } from '/chartmath.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -10303,7 +10304,7 @@ async function renderCryptoIndicators(target) {
         : '—';
       const score = renderCIScoreChip(i.currentScore);
       const trend = i.trend4w != null
-        ? `<span class="${i.trend4w > 0.5 ? 'gain' : i.trend4w < -0.5 ? 'loss' : 'dim'}">${i.trend4w > 0.5 ? '▲' : i.trend4w < -0.5 ? '▼' : '▬'} ${Number(i.trend4w).toFixed(1)}%</span>`
+        ? `<span class="${i.trend4w > 0.5 ? 'gain' : i.trend4w < -0.5 ? 'loss' : 'dim'}">${i.trend4w > 0.5 ? '▲' : i.trend4w < -0.5 ? '▼' : '▬'} ${pctText(Number(i.trend4w))}</span>`
         : '<span class="dim">—</span>';
       // SC-18 serve-stale: a fetchError with a preserved value means the
       // last good reading is still showing — flag it ⚠ STALE (not a blank
@@ -12157,7 +12158,9 @@ async function renderSectorRotation(target) {
       <td>${sectorSparkSvg(s.sparkline, s.tag)}</td>
       <td class="num">${(s.holdingsCount || 0) + (s.watchlistCount || 0) === 0
         ? '<span class="dim">—</span>'
-        : `<span class="${s.holdingsCount > 0 ? '' : 'dim'}">${s.holdingsCount || 0}h${s.watchlistCount > 0 ? ` · ${s.watchlistCount}w` : ''}</span>`}</td>
+        : data.demo
+          ? `<span class="dim">${s.watchlistCount}w</span>`
+          : `<span class="${s.holdingsCount > 0 ? '' : 'dim'}">${s.holdingsCount || 0}h${s.watchlistCount > 0 ? ` · ${s.watchlistCount}w` : ''}</span>`}</td>
       <td class="sr-actions">
         ${(s.tag === 'rotating_in' && (s.holdingsCount || 0) === 0)
           ? `<button class="btn-ghost btn-mini sr-add-candidate" data-sr-add-sector="${s.sectorId}" data-sr-add-code="${escapeHTML(s.code)}" title="Add a candidate to the watchlist for this sub-sector">+ watchlist</button>`
