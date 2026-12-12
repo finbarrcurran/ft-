@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.157.0 · 2026-12-07** — latest change: Crypto Indicators gets sub-tabs (§13).
+> **Current version: v1.157.1 · 2026-12-12** — latest change: Stale-after change (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.157.0 2026-12-07 -->
+<!-- reference_reviewed: v1.157.1 2026-12-12 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -447,13 +447,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.157.1 · 2026-12-12 · pass 178 · Shiller dividends and earnings stale after 200 days
+
+**Stale-after change.** `shiller_dividend` and `shiller_earnings`: 75 to 200 days, because the source publishes them about a quarter late. Seed change only, applied on service start; no migration. Supersedes v1.157.0.
+
 ### v1.157.0 · 2026-12-07 · pass 177 · Crypto Indicators: Price & Risk and On-chain sub-tabs
 
 **Crypto Indicators gets sub-tabs.** Composite (the existing page, unchanged), Price & Risk (price with 200-day average, drawdown, MVRV and MVRV Z-score, NUPL, Puell, market and realized cap) and On-chain (active addresses, transactions, fees, hash rate, exchange flows and supply, issuance, coins in circulation); all shadow, all labelled. Supersedes v1.156.0.
 
+
 ### v1.156.0 · 2026-12-07 · pass 176 · Macro & Markets: Growth & Labor sub-tab
 
 **Growth & Labor sub-tab.** Eight charts: unemployment, Sahm rule with smoothed recession probability, payroll change, jobless claims, real GDP growth, industrial production, consumer sentiment, advance retail sales. With this the four planned data pages and the Macro Regime sub-tab are in place. Supersedes v1.155.0.
+
 
 
 ### v1.155.0 · 2026-12-07 · pass 175 · Macro & Markets: Inflation sub-tab
@@ -462,9 +468,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.154.0 · 2026-12-07 · pass 174 · Macro & Markets: Rates & Liquidity sub-tab
 
 **Rates & Liquidity sub-tab.** Nine charts: yields and funds rate, 10Y-2Y and 10Y-3M curve with an inverted band, real yield and breakeven, Fed assets with TGA and reverse repo, net liquidity, M2, credit spreads (history from Dec 2023, noted), NFCI and STLFSI4, VIX. Supersedes v1.153.0.
+
 
 
 
@@ -477,9 +485,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.152.0 · 2026-12-07 · pass 172 · ITC Phase 1C shared chart
 
 **Shared chart helper and vendored uPlot.** `web/chart.js` and `web/chartmath.js`: shadow label on every chart, range buttons, hover readout, log axis with a safe fallback, bands, recession shading, provisional-point marker; uPlot 1.6.32 vendored; import map in `index.html` keeps modules fresh after deploys. Not used by any tab yet. No Go behaviour change, no migration. Supersedes v1.151.0.
+
 
 
 
@@ -496,9 +506,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.150.0 · 2026-12-07 · pass 170 · ITC Phase 1A Stage 2 batch A
 
 **26 more shadow series, definitions only (68 in all).** Credit spreads (history from Dec 2023, noted), NFCI, STLFSI4, VIX, PCE, core PCE, core CPI, PPI all commodities, unemployment, payrolls, claims, recession probability, Sahm rule, GDP, industrial production, sentiment, retail sales, YoY versions, BTC NUPL. No code change, no migration, composite untouched. Supersedes v1.149.0.
+
 
 
 
@@ -519,21 +531,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.148.1 · 2026-12-07 · pass 168 · deploy installs the mirror script
-
-**deploy.sh installs `ft-bridge-spec`.** The Drive mirror timer runs the installed copy in `/usr/local/sbin`; a stale one re-uploaded the spec as one document. deploy.sh now installs that one script and, after the health check, fails with exit 5 if any of the four `ops/bridge` scripts there differs from the repo. No app change, no migration. Supersedes v1.148.0.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.157.0 -->
+<!-- END FT-master-spec v1.157.1 -->
