@@ -4,7 +4,7 @@
 // chart says so. Page contents live in macro-pages.js; this file is the engine.
 
 import { makeChart, fetchHistory, seriesFor, SHADOW_LABEL } from '/chart.js';
-import { drawdownPct, movingAverage, fmtNum } from '/chartmath.js';
+import { drawdownPct, movingAverage, fmtNum, pctText } from '/chartmath.js';
 import { renderSubNav, savedSub, saveSub } from '/subnav.js';
 import { MACRO_PAGES, CRYPTO_PAGES } from '/macro-pages.js';
 
@@ -54,7 +54,7 @@ function changeText(it) {
   const c = it.change;
   const sign = c.abs > 0 ? '+' : '';
   let t = `${sign}${fmtNum(c.abs, it.unit)}`;
-  if (c.pct !== undefined && c.pct !== null) t += ` (${c.pct > 0 ? '+' : ''}${c.pct.toFixed(1)}%)`;
+  if (c.pct !== undefined && c.pct !== null) t += ` (${pctText(c.pct, true)})`;
   return t + (c.basis === '4w' ? ' 4w' : ' vs prev');
 }
 

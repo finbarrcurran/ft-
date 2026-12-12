@@ -164,6 +164,11 @@ func (s *Service) listIndicatorsCore(ctx context.Context) ([]IndicatorRow, error
 		if unit.Valid {
 			r.Unit = unit.String
 		}
+		// The definitions file is the authority on units: rows seeded by an old migration can carry a wrong one
+		// (stablecoin supply is in USD bn, its row said "%").
+		if d, ok := DefsByID[r.ID]; ok && d.Unit != "" {
+			r.Unit = d.Unit
+		}
 		if cv.Valid {
 			v := cv.Float64
 			r.CurrentValue = &v

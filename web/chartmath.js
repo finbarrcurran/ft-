@@ -77,6 +77,14 @@ export function fmtNum(v, unit) {
   return s;
 }
 
+// pctText formats a percent change to one decimal. A real move too small for that reads "<0.1%", never "-0.0%".
+// plus adds a "+" to rises.
+export function pctText(p, plus = false) {
+  if (p === 0) return '0.0%';
+  if (Math.abs(p) < 0.05) return '<0.1%';
+  return `${plus && p > 0 ? '+' : ''}${p.toFixed(1)}%`;
+}
+
 // clipBands drops bands that are not usable (missing or NaN edges) and orders each one low to high.
 export function clipBands(bands) {
   return (bands || [])

@@ -14,6 +14,7 @@ package server
 import (
 	"ft/internal/sector_rotation"
 	"net/http"
+	"regexp"
 	"strconv"
 	"time"
 )
@@ -25,11 +26,22 @@ func (s *Server) handleSectorMetrics(w http.ResponseWriter, r *http.Request) {
 	if mapStoreError(w, err) {
 		return
 	}
+	// Demo mode: how many holdings sit in each sector is part of the real book, so it is not served.
+	demo := s.demoModeOn(r.Context())
+	if demo {
+		for i := range rows {
+			rows[i].HoldingsCount = 0
+		}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"asOf":    time.Now().UTC().Format(time.RFC3339),
 		"sectors": rows,
+		"demo":    demo,
 	})
 }
+
+// digestHoldings matches the per-sector holdings count written into the weekly digest text.
+var digestHoldings = regexp.MustCompile(` · holdings \d+`)
 
 // GET /api/sector-rotation/sectors — flat universe list (for dropdowns).
 func (s *Server) handleSectorUniverse(w http.ResponseWriter, r *http.Request) {
@@ -99,6 +111,11 @@ func (s *Server) handleSectorDigests(w http.ResponseWriter, r *http.Request) {
 	rows, err := s.store.ListSectorRotationDigests(r.Context(), limit)
 	if mapStoreError(w, err) {
 		return
+	}
+	if s.demoModeOn(r.Context()) {
+		for i := range rows {
+			rows[i].Markdown = digestHoldings.ReplaceAllString(rows[i].Markdown, "")
+		}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"digests": rows})
 }
