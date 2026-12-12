@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.157.2 · 2026-12-12** — latest change: Three small fixes (§13).
+> **Current version: v1.158.0 · 2026-12-12** — latest change: MSTR watch (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.157.2 2026-12-12 -->
+<!-- reference_reviewed: v1.158.0 2026-12-12 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -35,7 +35,7 @@ Nineteen tabs, in nav order:
 | 1 | Summary | 2, SC-22 | KPIs, donuts, stale-score / stale-thesis banners, regime pills, market pill, demo-mode toggle, AI Nexus summary card |
 | 2 | Stocks & ETFs | 3, 9c, 12, SC-35, SC-42, SC-44 | Holdings table with alerts, proposed SL/TP, eToro's own SL/TP shown as a second line (`⚠ no eToro SL` when none), 12m vol, score, sector-flow pill, HOLD/TRADE class. **"eToro changes need your approval" panel** at the top (SC-44). Toolbar: Add stock, Reconcile with eToro statement (manual fallback), Download CSV |
 | 3 | Crypto | 3, 9c, 12, SC-29 | Crypto holdings by wallet with classification (Core/Alt), current location, 12m vol, score; XLSX export |
-| 4 | Crypto Indicators | 9e, SC-20, ITC 1D | BTC-primary regime layer — Cowen 4-phase, Pal macro, ETF flows, F&G, stablecoin supply; indicator explainers. Sub-tabs (remembered per browser): **Composite** (this page, unchanged), **Price & Risk** and **On-chain** (shadow series from the shared series layer: price with 200-day average and drawdown, MVRV and MVRV Z-score, NUPL, Puell, market and realized cap; active addresses, transactions, fees, hash rate, exchange flows, issuance, supply), all labelled `shadow: not in the composite` |
+| 4 | Crypto Indicators | 9e, SC-20, ITC 1D | BTC-primary regime layer — Cowen 4-phase, Pal macro, ETF flows, F&G, stablecoin supply; indicator explainers. Sub-tabs (remembered per browser): **Composite** (this page, unchanged), **Price & Risk** and **On-chain** (shadow series from the shared series layer: price with 200-day average and drawdown, MVRV and MVRV Z-score, NUPL, Puell, market and realized cap; active addresses, transactions, fees, hash rate, exchange flows, issuance, supply), all labelled `shadow: not in the composite`. **MSTR watch** (read-only, v1.158.0): eight funding-health metrics for Strategy, solvency gate and market stress shown apart, information rows, reserve events, weekly charts, stale and stale-anchor warnings; no alerts, action on a red left blank |
 | 5 | Crypto Theses | 9l | 12-adapter repository + per-coin scored theses with lock / fork / cascade acknowledgement, and the crypto allocation table |
 | 6 | Signals | 9k, SC-23, SC-24 | Insider (SEC Form 4), Congress (Bargo feed, with a visible attribution line), executive-order, OGE 278-T, named political-figure tracker, 13F institutional tracker. Tab badge on alarms |
 | 7 | Performance | 9d, SC-17, SC-26, SC-30 | Leads with real eToro realised history (annual + YTD from statement imports), copy-vs-systematic split; closed-trade retrospective below. Hosts "Upload statement" and "Reconcile holdings". **SC-51:** a "Statement data through <date>" label (amber chip after 35 days) and a trade-statistics panel (win rate, payoff, profit factor, expectancy, median hold by scope/year). **One scope control (Discretionary default / Copy-CFD / All, v1.84.1)** drives the year tables and the statistics panel together; in the filtered views only realised P&L and trade counts are scoped, dividends/fees/interest/refunds show once as an "Account-level (not split by strategy)" row and no Net is computed; Net exists only in All and on the YTD card ("YTD <year> · realised"). Browser test: `tools/e2e/performance_scope.js` (Playwright) |
@@ -160,6 +160,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | Legislators / committees | 02:00, self-gated to the first day of each quarter | Signals reference data |
 | Visser 46 (Part B) | refresh every 30 min; daily close 00:35 | ONE keyed `/coins/markets` call for the 42 index tokens into `crypto_index_snapshot`; the close appends from it, insert-only, skipping held coins (no call; above the soft stop ONE exempt `partb_dailyclose_exempt` call a day). Dormant unless `coingecko_partb_enabled` = `on`; gated before every call (key, month's keyed calls below `coingecko_partb_soft_stop`). CLI `ft visser46-backfill [--dry-run]`, `ft visser46-report` |
 | Shadow series (ITC Phase 0) | 00:45 | `series.RunDaily` (§8a): refresh the shared series, one `shadow_snapshots` row each. Own 15-min timeout; writes only its own tables; idle while the switch is off |
+| MSTR watch | Mon and Tue 14:00 | v1.158.0: fetches new Strategy 8-Ks from SEC (1 request/s, contact from `FT_SEC_CONTACT`; unset = no SEC call), recomputes the eight metrics and history into `mstr_watch/status.json` beside the DB (atomic). Two SEC block pages stop it and pause scheduled fetching until a manual `ft mstr-watch-refresh` succeeds. Info-level logs only, no alerts. Thresholds: `internal/mstrwatch/config.json`; 10-Q baseline: `anchors.json` (update each quarter) |
 | Daily job | 04:00 | 365-day price history, calendar dates, beta, 12m vol, analyst forecasts, market stats (SC-57; a failed half keeps stored values; `ft market-stats-refresh`). CLI: `ft daily` |
 | Weekly FT snapshot (SC-46) | Sunday 18:00 UTC + Monday 07:00 UTC catch-up | `Server.RunScheduledSnapshot`: builds the deterministic weekly snapshot from the same in-process handlers the connector tools call (portfolio, YTD performance and trade statistics, thesis scores and locks, gap report, watchlist in-zone set, alerts raised, regimes, crypto indicators with data dates, non-ok monitor entries, the latest week of video digests), compares it with earlier weeks (deltas, 4-week trend, set changes, a Top-changes block of at most 8 lines), saves it to `ft_snapshots`, writes `/var/lib/ft/data/bridge/snapshot/ft-snapshot.md`, sends one Telegram note. The Monday run takes the week only if Sunday's did not run. A failed section is omitted with a note, never invented; demo mode refuses. **Snapshot v2 (v1.86.1):** regimes show set-at date, age and the 14-day stale flag; value changes carry an "of which" note from `holdings_audit`; the Watchlist section lists "In entry zone without a thesis"; header `ft_snapshot_version: 2`. Weeks before the first snapshot are filled only from existing history tables. Monitor `snapshot`: alert when the newest snapshot is older than 8 days (full text: spec archive, v1.86.0-1) |
 | Video digest sweep | 09:15, plus ~2 min after boot | SC-43: ingests any complete package in `/var/lib/video_digest` not yet digested (one governor LLM call per new video) |
@@ -253,7 +254,7 @@ Cookie auth unless marked **T** (cookie or bearer token). About 190 routes; grou
   **Loud ingest failures (SC-55, v1.103.0):** a locked file that cannot be ingested (bad header, duplicate ticker+version, unreadable, database error) is recorded in `thesis_ingest_failures` and shown in a red box on the Theses tab until it parses or is gone (`GET /api/theses/health`); monitor check `thesis_ingest` alerts once, `thesis_sync` alerts after 6 failed sync passes in a row (`thesis_sync_state`). A header fault is reported once, by the ingest check. An upload whose follow-up sync failed says so (`syncError`). `thesis_token` alerts when `FT_GITHUB_TOKEN` is missing while the clone exists; a rejected token (401/403) is a failed pass and counts toward the six.
   **Report dates (SC-56, v1.104.0):** `earnings_urgency` comes from `ticker_calendar`: `revision_needed` when the LAST REPORTED date is later than the thesis lock (a re-lock clears it; it survives the next date rolling forward and beats red/amber), else `red`/`amber` from the next date (≤3 / ≤14 days). `/api/theses` rows gain optional `earningsStatus`, `earningsIsEstimate`, `earningsSource`, `earningsFetchedAt`, `lastReportedDate`, `earningsNote`; holdings and watchlist rows gain a `calendar` object. A past date is never shown as next; the UI shows "reported <date>", "est", "n/a", "not announced" or ⚠ (fetch error), with source and fetch time on hover. Statuses: DATE_KNOWN, DATE_ESTIMATED, REPORTED, NOT_ANNOUNCED, NOT_APPLICABLE, FETCH_ERROR. **Alerts (v1.105.0):** monitor check `report_dates` (domain "report dates") flags holdings/watchlist stocks with a 404 or 3+ consecutive failed fetches, no row, or a past date shown as next (one message, daily reminder, recovery); a 07:30 UTC digest lists the last 24 h's date changes for owned and watchlist tickers (one a day at most, silent when none). **Follow-ups (v1.107.0):** a missing or 220+-day-old last-reported date is backfilled daily from `v7/quote`; `report_dates_second` alerts when 3+ tickers fail the earnings page twice in a row. Demo mode masks the calendar fields. **Re-score summary (v1.108.0):** held `revision_needed` theses are one Telegram message a day (07:35 UTC, days since the report), not per-holding bot alerts.
 
-**Crypto Indicators (9e):** `GET /api/crypto-indicators{,/composite/latest,/composite/history,/btc-history,/etf-flow/history,/ism}`, `POST /api/crypto-indicators/{refresh,backfill,ism}`
+**Crypto Indicators (9e):** `GET /api/crypto-indicators{,/composite/latest,/composite/history,/btc-history,/etf-flow/history,/ism}`, `POST /api/crypto-indicators/{refresh,backfill,ism}`; `GET /api/mstr-watch` (MSTR watch status file, read-only, with `stale` and `stale_reasons`)
 
 **Crypto Theses (9l):** adapters — `GET /api/crypto/adapters{,/{slug}{,/versions{,/{ver}}}}` **T**, `PUT /api/crypto/adapters/{slug}{,/status}`, `POST /api/crypto/adapters/preview`. Theses — `GET /api/crypto/theses` **T**, `GET /api/crypto/theses/drafts`, `POST /api/crypto/theses`, and per `{symbol}/{version}`: `GET` **T**, `PUT`, `DELETE`, `POST .../{lock,fork,acknowledge-cascade}`, `GET .../events` **T**. Allocation — `GET` **T** / `PUT /api/crypto/allocation`.
 
@@ -370,6 +371,8 @@ In `/etc/ft/env` (mode 0600, root:root). Names only — values never leave that 
 
 **Read by the code, optional / defaulted:** `CRYPTOPANIC_API_KEY`, `FT_TELEGRAM_BOT_TOKEN`, `FT_TELEGRAM_CHAT_ID`, `FT_ETORO_API_BASE`, `FT_VIDEO_DIGEST_ROOT` (default `/var/lib/video_digest`), `FT_THESIS_REPO_OWNER` / `_NAME` / `_DIR`, `FT_THESIS_SYNC_EVERY` (5m), `FT_CRYPTO_INDICATORS_DATA_DIR`.
 
+**MSTR watch:** `FT_SEC_CONTACT` ("Name email", a monitored mailbox; sent to sec.gov only, never logged). The older insider and 13F feeds still use a constant in the code.
+
 **Runtime:** `FT_ADDR` (`:8081`), `FT_BASE_URL`, `FT_DB_PATH`, `FT_SESSION_DAYS` (30), `FT_COOKIE_SECURE`, `FT_COOKIE_DOMAIN`, `FT_REFRESH_INTERVAL` (15m; 0 disables).
 
 Backups have their own credentials outside `/etc/ft/env` (`/etc/ft/backup.env` and the backup tools' own config — see SC-37 in the change log). The Google Drive mirror uses an rclone remote owned by user `curran`, scope `drive.file`.
@@ -411,6 +414,7 @@ ft crypto-tracking-import [--user-id N] [--dry-run] FILE.xlsx   import Fin's Cry
 ft series-backfill [--only ID,ID] [--dry-run] [--refetch]   ITC Phase 0: full history for the shared series; resumable (skips series with rows unless --refetch); needs series_shadow_enabled = on
 ft series-report                          ITC Phase 0: each shared series with rows, dates, state, last error (read-only)
 ft oauth status | revoke-all | revoke-client --id ID | create-client [--name N] [--redirect URI] [--secret]   SC-41b OAuth sign-ins
+ft mstr-watch-refresh [--no-fetch] [--dir DIR]   manual MSTR watch run (needs FT_SEC_CONTACT unless --no-fetch)
 ft help
 ```
 
@@ -447,13 +451,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.158.0 · 2026-12-12 · pass 180 · MSTR watch sub-tab
+
+**MSTR watch.** A fourth Crypto Indicators sub-tab: eight funding-health metrics for Strategy (solvency gate #1, #4, #5, #6, #7; market stress #2, #3, #8), information rows, reserve events and weekly charts. Computed from 8-Ks and the Q3 2026 10-Q by a Monday and Tuesday 14:00 UTC job into `mstr_watch/status.json`; `GET /api/mstr-watch`; CLI `ft mstr-watch-refresh`; needs `FT_SEC_CONTACT`. No schema, no alerts, not in the composite. #1, #3 and #4 history is short until older 10-Q/10-K anchors are built. Supersedes v1.157.2.
+
 ### v1.157.2 · 2026-12-12 · pass 179 · Cleanup: demo-mode sector count, stablecoin unit, tiny percent changes
 
 **Three small fixes.** Demo Mode hides the per-sector holdings count (Macro Regime and weekly digest text); stablecoin supply reads `USD bn`; tiny percent changes read `<0.1%`. No migration; composite unchanged. Supersedes v1.157.1.
 
+
 ### v1.157.1 · 2026-12-12 · pass 178 · Shiller dividends and earnings stale after 200 days
 
 **Stale-after change.** `shiller_dividend` and `shiller_earnings`: 75 to 200 days, because the source publishes them about a quarter late. Seed change only, applied on service start; no migration. Supersedes v1.157.0.
+
 
 
 ### v1.157.0 · 2026-12-07 · pass 177 · Crypto Indicators: Price & Risk and On-chain sub-tabs
@@ -462,9 +472,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.156.0 · 2026-12-07 · pass 176 · Macro & Markets: Growth & Labor sub-tab
 
 **Growth & Labor sub-tab.** Eight charts: unemployment, Sahm rule with smoothed recession probability, payroll change, jobless claims, real GDP growth, industrial production, consumer sentiment, advance retail sales. With this the four planned data pages and the Macro Regime sub-tab are in place. Supersedes v1.155.0.
+
 
 
 
@@ -477,9 +489,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.154.0 · 2026-12-07 · pass 174 · Macro & Markets: Rates & Liquidity sub-tab
 
 **Rates & Liquidity sub-tab.** Nine charts: yields and funds rate, 10Y-2Y and 10Y-3M curve with an inverted band, real yield and breakeven, Fed assets with TGA and reverse repo, net liquidity, M2, credit spreads (history from Dec 2023, noted), NFCI and STLFSI4, VIX. Supersedes v1.153.0.
+
 
 
 
@@ -496,9 +510,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.152.0 · 2026-12-07 · pass 172 · ITC Phase 1C shared chart
 
 **Shared chart helper and vendored uPlot.** `web/chart.js` and `web/chartmath.js`: shadow label on every chart, range buttons, hover readout, log axis with a safe fallback, bands, recession shading, provisional-point marker; uPlot 1.6.32 vendored; import map in `index.html` keeps modules fresh after deploys. Not used by any tab yet. No Go behaviour change, no migration. Supersedes v1.151.0.
+
 
 
 
@@ -519,21 +535,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.150.0 · 2026-12-07 · pass 170 · ITC Phase 1A Stage 2 batch A
-
-**26 more shadow series, definitions only (68 in all).** Credit spreads (history from Dec 2023, noted), NFCI, STLFSI4, VIX, PCE, core PCE, core CPI, PPI all commodities, unemployment, payrolls, claims, recession probability, Sahm rule, GDP, industrial production, sentiment, retail sales, YoY versions, BTC NUPL. No code change, no migration, composite untouched. Supersedes v1.149.0.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.157.2 -->
+<!-- END FT-master-spec v1.158.0 -->
