@@ -7,8 +7,11 @@ package signals
 // traded sector.
 //
 // Two JSON feeds, both free, both ASCII:
-//   https://theunitedstates.io/congress-legislators/legislators-current.json
-//   https://theunitedstates.io/congress-legislators/committee-membership-current.json
+//   https://unitedstates.github.io/congress-legislators/legislators-current.json
+//   https://unitedstates.github.io/congress-legislators/committee-membership-current.json
+//
+// The dataset used to be served from theunitedstates.io, which no longer
+// completes a TLS handshake (checked 2026-12-13).
 
 import (
 	"context"
@@ -21,9 +24,10 @@ import (
 	"time"
 )
 
-const (
-	rosterURL     = "https://theunitedstates.io/congress-legislators/legislators-current.json"
-	committeesURL = "https://theunitedstates.io/congress-legislators/committee-membership-current.json"
+// Vars so tests can point them at a local server.
+var (
+	rosterURL     = "https://unitedstates.github.io/congress-legislators/legislators-current.json"
+	committeesURL = "https://unitedstates.github.io/congress-legislators/committee-membership-current.json"
 )
 
 // Roster JSON entry — only the fields we actually use.
@@ -85,7 +89,10 @@ func (s *Service) IngestLegislators(ctx context.Context) (legCount, commCount in
 		if chamber == "house" && last.District > 0 {
 			district = fmt.Sprintf("%d", last.District)
 		}
-		res, err := s.DB.ExecContext(ctx, `
+		// RETURNING, not LastInsertId: an upsert that updates leaves the
+		// connection's last insert id pointing at some other row.
+		var id int64
+		err := s.DB.QueryRowContext(ctx, `
 			INSERT INTO legislators (full_name, chamber, party, state, district, bioguide_id, active)
 			VALUES (?, ?, ?, ?, ?, ?, 1)
 			ON CONFLICT(bioguide_id) DO UPDATE SET
@@ -95,22 +102,15 @@ func (s *Service) IngestLegislators(ctx context.Context) (legCount, commCount in
 				state=excluded.state,
 				district=excluded.district,
 				active=1,
-				last_refreshed=CURRENT_TIMESTAMP`,
-			fullName, chamber, nullStr(last.Party), last.State, nullStr(district), e.ID.Bioguide)
+				last_refreshed=CURRENT_TIMESTAMP
+			RETURNING id`,
+			fullName, chamber, nullStr(last.Party), last.State, nullStr(district), e.ID.Bioguide).Scan(&id)
 		if err != nil {
 			slog.Warn("signals: upsert legislator", "bioguide", e.ID.Bioguide, "err", err)
 			continue
 		}
-		// id may come from update (LastInsertId is 0 in that case).
-		id, _ := res.LastInsertId()
-		if id == 0 {
-			_ = s.DB.QueryRowContext(ctx,
-				`SELECT id FROM legislators WHERE bioguide_id=?`, e.ID.Bioguide).Scan(&id)
-		}
-		if id > 0 {
-			idByBioguide[e.ID.Bioguide] = id
-			legCount++
-		}
+		idByBioguide[e.ID.Bioguide] = id
+		legCount++
 	}
 
 	// 2. Committee assignments. Shape:

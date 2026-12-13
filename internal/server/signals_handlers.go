@@ -8,6 +8,7 @@ package server
 import (
 	"context"
 	"ft/internal/signals"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
@@ -383,7 +384,7 @@ func (s *Server) handleRefreshCommittees(w http.ResponseWriter, r *http.Request)
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancel()
 		if _, _, err := s.signals.IngestLegislators(ctx); err != nil {
-			_ = err
+			slog.Error("signals: manual legislator refresh", "err", err)
 		}
 	}()
 	writeJSON(w, http.StatusAccepted, map[string]any{

@@ -157,7 +157,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | Session GC | hourly | Purges expired sessions |
 | Crypto Indicators | 00:30, plus ~30 s after boot | Refresh all indicators + composite snapshot |
 | Macro Regime | 01:00, plus ~75 s after boot | FRED refresh + regime snapshot |
-| Legislators / committees | 02:00, self-gated to the first day of each quarter | Signals reference data |
+| Legislators / committees | 02:00, self-gated to the first day of each quarter | Signals reference data, from `unitedstates.github.io/congress-legislators` (current members and committee seats) |
 | Visser 46 (Part B) | refresh every 30 min; daily close 00:35 | ONE keyed `/coins/markets` call for the 42 index tokens into `crypto_index_snapshot`; the close appends from it, insert-only, skipping held coins (no call; above the soft stop ONE exempt `partb_dailyclose_exempt` call a day). Dormant unless `coingecko_partb_enabled` = `on`; gated before every call (key, month's keyed calls below `coingecko_partb_soft_stop`). CLI `ft visser46-backfill [--dry-run]`, `ft visser46-report` |
 | Shadow series (ITC Phase 0) | 00:45 | `series.RunDaily` (§8a): refresh the shared series, one `shadow_snapshots` row each. Own 15-min timeout; writes only its own tables; idle while the switch is off |
 | MSTR watch | Mon and Tue 14:00 | v1.158.0: fetches new Strategy 8-Ks from SEC (1 request/s, contact from `FT_SEC_CONTACT`; unset = no SEC call), recomputes the eight metrics and history into `mstr_watch/status.json` beside the DB (atomic). Two SEC block pages stop it and pause scheduled fetching until a manual `ft mstr-watch-refresh` succeeds. The refresh itself sends nothing; see MSTR watch alerts below. Thresholds: `internal/mstrwatch/config.json`; 10-Q/10-K anchors: `anchors.json` (update the top-level one each quarter and move the old one into `history.anchors`; a test checks this) |
@@ -453,18 +453,25 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
-### v1.160.0 · 2026-12-13 · pass 185 · MSTR watch funding health label and weekly alerts
+### v1.160.0 · 2026-12-13 · pass 186 · MSTR watch funding health label and weekly alerts
 
-**MSTR watch Phase 4C.** Funding health label (healthy / on watch / stressed) from gate metrics #1, #4–#7, with weekly history on the card. Telegram alerts on a state change, after two weekly readings (#5 and #6 at once), sent only 09:00–10:00 UTC; first run sends nothing. Dry run: `ft mstr-watch-alerts`. No migration, thresholds unchanged. Supersedes v1.159.2.
+**MSTR watch Phase 4C.** Funding health label (healthy / on watch / stressed) from gate metrics #1, #4–#7, with weekly history on the card. Telegram alerts on a state change, after two weekly readings (#5 and #6 at once), sent only 09:00–10:00 UTC; first run sends nothing. Dry run: `ft mstr-watch-alerts`. No migration, thresholds unchanged. Supersedes v1.159.3.
+
+### v1.159.3 · 2026-12-13 · pass 185 · Legislator refresh feed moved
+
+**Legislators.** The tables were empty: the job did not fire before v1.80.1 and `theunitedstates.io` no longer answers. Feeds now come from `unitedstates.github.io`. A second refresh no longer loses committee assignments. A failed manual refresh is logged. No schema change. Supersedes v1.159.2.
+
 
 ### v1.159.2 · 2026-12-12 · pass 184 · MSTR watch 8-K parser gaps
 
 **MSTR watch parser.** Quarter-end split weeks are summed; May 2025, December 2025 and March 2026 ATM tables are read (en spaces had stopped some matching); the quarterly table in the July and October 2025 filings is ignored. Hand-read weeks in `anchors.json` removed except the 2025-11-30 USD Reserve. Weekly history: #8 corrected at 2025-11-30 and 2026-03-08, two week-ending dates fixed. Current table unchanged. No schema, threshold or definition change. Supersedes v1.159.1.
 
 
+
 ### v1.159.1 · 2026-12-12 · pass 183 · No contact address in the code
 
 **Public-feed contact.** Legislators, Congress trades and executive-order fetches no longer send an address written into the code; `FT_HTTP_CONTACT` is optional and unset by default. SEC requests unchanged. No schema change. Supersedes v1.159.0.
+
 
 
 
@@ -475,9 +482,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.158.1 · 2026-12-12 · pass 181 · Insider and 13F feeds use the declared SEC contact
 
 **SEC contact.** Insider Form 4 and 13F requests send `FT_SEC_CONTACT` instead of an address in the code; unset or invalid means no SEC request. Redirects off sec.gov are refused and SEC errors carry the status only. No schema change. Supersedes v1.158.0.
+
 
 
 
@@ -492,9 +501,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.157.2 · 2026-12-12 · pass 179 · Cleanup: demo-mode sector count, stablecoin unit, tiny percent changes
 
 **Three small fixes.** Demo Mode hides the per-sector holdings count (Macro Regime and weekly digest text); stablecoin supply reads `USD bn`; tiny percent changes read `<0.1%`. No migration; composite unchanged. Supersedes v1.157.1.
+
 
 
 
@@ -513,21 +524,10 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.157.0 · 2026-12-07 · pass 177 · Crypto Indicators: Price & Risk and On-chain sub-tabs
 
 **Crypto Indicators gets sub-tabs.** Composite (the existing page, unchanged), Price & Risk (price with 200-day average, drawdown, MVRV and MVRV Z-score, NUPL, Puell, market and realized cap) and On-chain (active addresses, transactions, fees, hash rate, exchange flows and supply, issuance, coins in circulation); all shadow, all labelled. Supersedes v1.156.0.
-
-
-
-
-
-
-
-
-
-### v1.156.0 · 2026-12-07 · pass 176 · Macro & Markets: Growth & Labor sub-tab
-
-**Growth & Labor sub-tab.** Eight charts: unemployment, Sahm rule with smoothed recession probability, payroll change, jobless claims, real GDP growth, industrial production, consumer sentiment, advance retail sales. With this the four planned data pages and the Macro Regime sub-tab are in place. Supersedes v1.155.0.
 
 
 
