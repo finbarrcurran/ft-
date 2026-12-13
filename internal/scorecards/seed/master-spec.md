@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.159.1 · 2026-12-12** — latest change: Public-feed contact (§13).
+> **Current version: v1.159.2 · 2026-12-12** — latest change: MSTR watch parser (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.159.1 2026-12-12 -->
+<!-- reference_reviewed: v1.159.2 2026-12-12 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -451,13 +451,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.159.2 · 2026-12-12 · pass 184 · MSTR watch 8-K parser gaps
+
+**MSTR watch parser.** Quarter-end split weeks are summed; May 2025, December 2025 and March 2026 ATM tables are read (en spaces had stopped some matching); the quarterly table in the July and October 2025 filings is ignored. Hand-read weeks in `anchors.json` removed except the 2025-11-30 USD Reserve. Weekly history: #8 corrected at 2025-11-30 and 2026-03-08, two week-ending dates fixed. Current table unchanged. No schema, threshold or definition change. Supersedes v1.159.1.
+
 ### v1.159.1 · 2026-12-12 · pass 183 · No contact address in the code
 
 **Public-feed contact.** Legislators, Congress trades and executive-order fetches no longer send an address written into the code; `FT_HTTP_CONTACT` is optional and unset by default. SEC requests unchanged. No schema change. Supersedes v1.159.0.
 
+
 ### v1.159.0 · 2026-12-12 · pass 182 · MSTR watch history back to June 2025
 
 **MSTR watch history.** #3 and #4 weekly history now starts 2025-06-01 and #1 at 2025-11-30 (all three started 2026-10-25). Six earlier 10-Q/10-K anchors (Q1 2025 to Q2 2026), each week using the one in force, plus dated entries for offerings, the May 2026 note repurchase and weeks the parser misses. USD Cash (from 2026-08-24) and the USD Reserve (from 2025-12-01) count as zero before they existed. Current table, thresholds and definitions unchanged. No schema. Supersedes v1.158.0.
+
 
 
 ### v1.158.1 · 2026-12-12 · pass 181 · Insider and 13F feeds use the declared SEC contact
@@ -466,9 +472,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.158.0 · 2026-12-12 · pass 180 · MSTR watch sub-tab
 
 **MSTR watch.** A fourth Crypto Indicators sub-tab: eight funding-health metrics for Strategy (solvency gate #1, #4, #5, #6, #7; market stress #2, #3, #8), information rows, reserve events and weekly charts. Computed from 8-Ks and the Q3 2026 10-Q by a Monday and Tuesday 14:00 UTC job into `mstr_watch/status.json`; `GET /api/mstr-watch`; CLI `ft mstr-watch-refresh`; needs `FT_SEC_CONTACT`. No schema, no alerts, not in the composite. #1, #3 and #4 history is short until older 10-Q/10-K anchors are built. Supersedes v1.157.2.
+
 
 
 
@@ -481,9 +489,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.157.1 · 2026-12-12 · pass 178 · Shiller dividends and earnings stale after 200 days
 
 **Stale-after change.** `shiller_dividend` and `shiller_earnings`: 75 to 200 days, because the source publishes them about a quarter late. Seed change only, applied on service start; no migration. Supersedes v1.157.0.
+
 
 
 
@@ -500,9 +510,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.156.0 · 2026-12-07 · pass 176 · Macro & Markets: Growth & Labor sub-tab
 
 **Growth & Labor sub-tab.** Eight charts: unemployment, Sahm rule with smoothed recession probability, payroll change, jobless claims, real GDP growth, industrial production, consumer sentiment, advance retail sales. With this the four planned data pages and the Macro Regime sub-tab are in place. Supersedes v1.155.0.
+
 
 
 
@@ -523,21 +535,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.154.0 · 2026-12-07 · pass 174 · Macro & Markets: Rates & Liquidity sub-tab
-
-**Rates & Liquidity sub-tab.** Nine charts: yields and funds rate, 10Y-2Y and 10Y-3M curve with an inverted band, real yield and breakeven, Fed assets with TGA and reverse repo, net liquidity, M2, credit spreads (history from Dec 2023, noted), NFCI and STLFSI4, VIX. Supersedes v1.153.0.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.159.1 -->
+<!-- END FT-master-spec v1.159.2 -->

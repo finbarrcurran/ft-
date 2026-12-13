@@ -67,12 +67,14 @@ type Weekly struct {
 var (
 	tagRe    = regexp.MustCompile(`(?s)<(script|style)[^>]*>.*?</(script|style)>`)
 	anyTagRe = regexp.MustCompile(`(?s)<[^>]*>`)
-	wsRe     = regexp.MustCompile(`[\s\x{00a0}\x{200b}]+`)
+	wsRe     = regexp.MustCompile(`[\s\p{Zs}\x{200b}]+`) // Zs: non-breaking, en and em spaces
 	markerRe = regexp.MustCompile(`\s*\((?:\d{1,2}|\*)\)`)
 	dateRe   = `([A-Z][a-z]+ \d{1,2}, \d{4})`
 	periodRe = regexp.MustCompile(`During Period ` + dateRe + ` to ` + dateRe)
-	numTok   = `(-|\(?[\d,]*\d(?:\.\d+)?\)?)`
-	secRe    = `(STRF|STRC|STRK|STRD|MSTR)`
+	// The dates at the start of a block, after "During Period".
+	blockDatesRe = regexp.MustCompile(`^ ` + dateRe + ` to ` + dateRe)
+	numTok       = `(-|\(?[\d,]*\d(?:\.\d+)?\)?)`
+	secRe        = `(STRF|STRC|STRK|STRD|MSTR)`
 )
 
 // HTMLToText turns a filing's HTML into one whitespace-collapsed line.
@@ -144,11 +146,16 @@ var (
 	atmRowOld     = regexp.MustCompile(`(STRF|STRC|STRK|STRD|MSTR|Common) ATM (-|[\d,]+)(?: (?:STRF|STRC|STRK|STRD|MSTR) Shares)? (-|\$ ?[\d,.]+) (-|\$ ?[\d,.]+) \$ ?[\d,.]+`)
 	ratePastRe    = regexp.MustCompile(`(increased|raised|decreased|reduced|lowered) the (?:monthly )?regular dividend rate per annum.{0,260}?from (\d+\.\d+)% to (\d+\.\d+)%`)
 	reserveUsed   = regexp.MustCompile(`used \$([\d.,]+) (million|billion) of the USD Reserve`)
-	atmRow        = regexp.MustCompile(secRe + ` Stock ` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok + ` \$ ?` + numTok)
-	repoRow       = regexp.MustCompile(secRe + ` Stock ` + numTok + ` \$ ?` + numTok + ` (?:[0-9]{1,2}\.[0-9]{2}% |Variable |Class |Series |Total)`)
-	ratePctRe     = regexp.MustCompile(`(\d+\.\d+)%`)
-	rateVerbRe    = regexp.MustCompile(`will (maintain|increase|decrease|raise|reduce|lower)`)
-	rateFromRe    = regexp.MustCompile(`(?:commencing on or after|record dates from|record dates on or after) ` + dateRe + `(?: through ` + dateRe + `)?`)
+	// Since late 2025 the security's description may sit between its name and
+	// the numbers (March 2026), and dashes may carry no dollar sign (December
+	// 2025).
+	atmRow = regexp.MustCompile(secRe + ` Stock(?: (?:\d{1,2}\.\d{2}% |Variable Rate |Class A )[A-Za-z ]*?Stock)? ` + numTok + ` (?:\$ ?)?` + numTok + ` (?:\$ ?)?` + numTok + ` \$ ?` + numTok)
+	// May 2025 layout: shares and net proceeds only, no notional column.
+	atmRowEarly = regexp.MustCompile(`(STRF|STRC|STRK|STRD|Common) ATM (-|[\d,]+)(?: (?:STRF|STRC|STRK|STRD|MSTR) Shares)? (-|\$ ?[\d,.]+ (?:million|billion)) (?:\$ ?[\d,.]+ (?:million|billion) of|- Securities)`)
+	repoRow     = regexp.MustCompile(secRe + ` Stock ` + numTok + ` \$ ?` + numTok + ` (?:[0-9]{1,2}\.[0-9]{2}% |Variable |Class |Series |Total)`)
+	ratePctRe   = regexp.MustCompile(`(\d+\.\d+)%`)
+	rateVerbRe  = regexp.MustCompile(`will (maintain|increase|decrease|raise|reduce|lower)`)
+	rateFromRe  = regexp.MustCompile(`(?:commencing on or after|record dates from|record dates on or after) ` + dateRe + `(?: through ` + dateRe + `)?`)
 	// Weeks, or parts of weeks, where the filing says in a sentence that nothing
 	// happened instead of printing a table of dashes.
 	quietPeriodRe = regexp.MustCompile(`during the period (?:between|from) ` + dateRe + ` (?:and|to) ` + dateRe + `, Strategy did not`)
@@ -162,6 +169,17 @@ var (
 	divFlagRe     = regexp.MustCompile(`[^.]{0,200}(?:not to declare|will not declare|suspend|defer|skip)[^.]{0,80}dividend[^.]{0,200}\.|[^.]{0,200}dividend[^.]{0,80}(?:suspend|defer|skip|not be paid)[^.]{0,200}\.`)
 )
 
+// reportingPeriod reads "DATE to DATE". The quarterly tables that some filings
+// carry ("During Period April 1 to June 30") are not reporting periods.
+func reportingPeriod(from, to string) (time.Time, time.Time, bool) {
+	a, b := pdate(from), pdate(to)
+	return a, b, !a.IsZero() && !b.IsZero() && b.Sub(a) <= 31*24*time.Hour
+}
+
+// sum adds v to what the filing has already given for key: a week over a
+// quarter end has one table for each side of it.
+func sum(m map[string]Val, key string, v float64) { m[key] = found(m[key].V + v) }
+
 // ParseWeekly extracts a Weekly from the text of an 8-K (already run through
 // HTMLToText). It never guesses: unmatched fields stay Found=false. ok is
 // false when the filing has none of the weekly sections.
@@ -171,14 +189,18 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 	w.ATMShares, w.ATMNotional, w.ATMNetUSDM = map[string]Val{}, map[string]Val{}, map[string]Val{}
 	w.RepoShares, w.RepoUSDM = map[string]Val{}, map[string]Val{}
 
-	if m := periodRe.FindStringSubmatch(t); m != nil {
-		w.PeriodStart, w.PeriodEnd = pdate(m[1]), pdate(m[2])
-	}
-	// The last "During Period" is the one that goes with the BTC table in
-	// the two-block (June/July 2026) layout, so take the end date from the
-	// last block; the start from the first.
-	if all := periodRe.FindAllStringSubmatch(t, -1); len(all) > 1 {
-		w.PeriodEnd = pdate(all[len(all)-1][2])
+	// The week runs from the earliest block to the latest.
+	for _, m := range periodRe.FindAllStringSubmatch(t, -1) {
+		from, to, ok := reportingPeriod(m[1], m[2])
+		if !ok {
+			continue
+		}
+		if w.PeriodStart.IsZero() || from.Before(w.PeriodStart) {
+			w.PeriodStart = from
+		}
+		if to.After(w.PeriodEnd) {
+			w.PeriodEnd = to
+		}
 	}
 
 	// --- BTC table(s)
@@ -192,6 +214,11 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 		}
 		seg := t[btcStart:end]
 		for _, blk := range strings.Split(seg, "During Period")[1:] {
+			if m := blockDatesRe.FindStringSubmatch(blk); m != nil {
+				if _, _, ok := reportingPeriod(m[1], m[2]); !ok {
+					continue
+				}
+			}
 			kind := ""
 			if m := hdrKind.FindStringSubmatch(blk); m != nil {
 				kind = m[1]
@@ -303,9 +330,9 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 			net, k3 := pnum(m[4])
 			if k1 && k2 && k3 {
 				w.ATMFound = true
-				w.ATMShares[m[1]] = found(sh)
-				w.ATMNotional[m[1]] = found(no)
-				w.ATMNetUSDM[m[1]] = found(net)
+				sum(w.ATMShares, m[1], sh)
+				sum(w.ATMNotional, m[1], no)
+				sum(w.ATMNetUSDM, m[1], net)
 			}
 		}
 		for _, m := range atmRowOld.FindAllStringSubmatch(strings.ReplaceAll(t[atmAt:endATM], "—", "-"), -1) {
@@ -319,10 +346,35 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 			net, k3 := money(m[4])
 			if k1 && k2 && k3 {
 				w.ATMFound = true
-				w.ATMShares[sec] = found(sh)
-				w.ATMNotional[sec] = found(no)
-				w.ATMNetUSDM[sec] = found(net)
+				sum(w.ATMShares, sec, sh)
+				sum(w.ATMNotional, sec, no)
+				sum(w.ATMNetUSDM, sec, net)
 			}
+		}
+		for _, m := range atmRowEarly.FindAllStringSubmatch(t[atmAt:endATM], -1) {
+			sec := m[1]
+			if sec == "Common" {
+				sec = "MSTR"
+			}
+			sh, k1 := pnum(m[2])
+			net, k2 := 0.0, true
+			if m[3] != "-" {
+				amt, unit, _ := strings.Cut(strings.TrimSpace(strings.TrimPrefix(m[3], "$")), " ")
+				net, k2 = pnum(amt)
+				net = scale(net, unit) / 1e6
+			}
+			if !k1 || !k2 {
+				continue
+			}
+			// Face value is $100 a preferred share; common stock has none.
+			no := 0.0
+			if sec != "MSTR" {
+				no = sh * 100 / 1e6
+			}
+			w.ATMFound = true
+			sum(w.ATMShares, sec, sh)
+			sum(w.ATMNotional, sec, no)
+			sum(w.ATMNetUSDM, sec, net)
 		}
 	}
 	if repoAt >= 0 {
@@ -331,8 +383,8 @@ func ParseWeekly(text string) (w Weekly, ok bool) {
 			us, k2 := pnum(m[3])
 			if k1 && k2 {
 				w.RepoFound = true
-				w.RepoShares[m[1]] = found(sh)
-				w.RepoUSDM[m[1]] = found(us)
+				sum(w.RepoShares, m[1], sh)
+				sum(w.RepoUSDM, m[1], us)
 			}
 		}
 	}

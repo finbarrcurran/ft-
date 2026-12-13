@@ -256,75 +256,11 @@
     }
    ],
    "weeks": {
-    "2025-05-11": {
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000095017025068580/mstr-20250331.htm",
-     "why": "table not read by the parser",
-     "mstr_shares": 3222875,
-     "preferred_usd_m": {
-      "STRK": 27.3987
-     }
-    },
-    "2025-05-18": {
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000095017025073962/mstr-20250331.htm",
-     "why": "table not read by the parser",
-     "mstr_shares": 1712708,
-     "preferred_usd_m": {
-      "STRK": 62.1555
-     }
-    },
-    "2025-05-25": {
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000095017025077387/mstr-20250526.htm",
-     "why": "table not read by the parser (Exhibit 99.1)",
-     "mstr_shares": 847000,
-     "preferred_usd_m": {
-      "STRK": 67.897,
-      "STRF": 10.4423
-     }
-    },
-    "2025-06-01": {
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000095017025080022/mstr-20250331.htm",
-     "why": "table not read by the parser",
-     "mstr_shares": 0,
-     "preferred_usd_m": {
-      "STRK": 35.3511,
-      "STRF": 37.4968
-     }
-    },
-    "2025-11-30": {
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312525303157/d69948d8k.htm",
-     "why": "table not read by the parser; USD Reserve of $1.44B announced 2025-12-01",
-     "mstr_shares": 8214000,
-     "reserve_usd_m": 1440.0
-    },
-    "2026-01-04": {
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312526001550/mstr-20260105.htm",
-     "why": "quarter-end split week: the parser keeps only the second block",
-     "mstr_shares": 1990911
-    },
-    "2026-03-08": {
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312526097598/d122015d8k.htm",
-     "why": "table not read by the parser",
-     "mstr_shares": 6327541,
-     "preferred_usd_m": {
-      "STRC": 377.6
-     }
-    },
-    "2026-04-05": {
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312526142925/mstr-20260406.htm",
-     "why": "quarter-end split week: the parser keeps only the second block",
-     "mstr_shares": 1175844,
-     "preferred_usd_m": {
-      "STRC": 330.3
-     }
-    },
-    "2026-10-04": {
-     "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312526413164/mstr-20261005.htm",
-     "why": "quarter-end split week: the parser keeps only the second block of repurchases (1,033,168 STRC to 09-30, 740,634 after)",
-     "mstr_shares": 92894,
-     "repurchased_shares": {
-      "STRC": 1773802
-     }
-    }
+   "2025-11-30": {
+    "source_url": "https://www.sec.gov/Archives/edgar/data/1050446/000119312525303157/d69948d8k.htm",
+    "why": "USD Reserve of $1.44B announced 2025-12-01 in prose the parser does not read",
+    "reserve_usd_m": 1440.0
    }
+  }
   }
 }
