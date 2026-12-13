@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"ft/internal/store"
 )
@@ -78,6 +79,11 @@ func newEnv(t *testing.T) *testEnv {
 	env := &testEnv{t: t, db: st.DB, origin: origin, work: work,
 		eng: New(st.DB, clone, "owner", "repo", "token")}
 	env.eng.Alerts.Notify = fakeNotifier{msgs: &env.alerts}
+	// The monitor holds alerts from 22:00 to 10:00 UTC, so pin its clock to midday. Today's date, because
+	// the checks compare it with timestamps the engine writes from the real clock (36 h allowance).
+	now := time.Now().UTC()
+	noon := time.Date(now.Year(), now.Month(), now.Day(), 12, 0, 0, 0, time.UTC)
+	env.eng.Alerts.Now = func() time.Time { return noon }
 	return env
 }
 
