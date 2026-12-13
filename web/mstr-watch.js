@@ -1,6 +1,6 @@
 // mstr-watch.js — the "MSTR watch" sub-tab under Crypto Indicators (MSTR watch Phase 4B).
-// Read-only view of GET /api/mstr-watch: eight funding-health metrics from Strategy's filings. No alerts, no
-// timing prompts, and nothing here feeds the composite. All text is set with textContent.
+// Read-only view of GET /api/mstr-watch: eight funding-health metrics from Strategy's filings and the funding
+// health label. No timing prompts, and nothing here feeds the composite. All text is set with textContent.
 
 import { makeChart } from '/chart.js';
 
@@ -9,6 +9,8 @@ const GROUPS = [
   { id: 'gate', title: 'Solvency gate', blurb: 'Cash cover, asset cover, bitcoin sales, dividends and the reserve. A red here is the serious kind.' },
   { id: 'stress', title: 'Market stress and valuation', blurb: 'How the market is pricing Strategy. Read these separately from the gate: the same colour means something different.' },
 ];
+const LABEL_CLASS = { healthy: 'green', 'on watch': 'amber', stressed: 'red' };
+const LABEL_TEXT = { healthy: 'Healthy', 'on watch': 'On watch', stressed: 'Stressed' };
 const ZONE_COLOR = { amber: 'rgba(255,178,64,0.12)', red: 'rgba(245,80,110,0.12)' };
 
 function el(tag, cls, text) {
@@ -66,6 +68,66 @@ function tile(m) {
   return t;
 }
 
+const labelText = (f) => LABEL_TEXT[f.label] || 'Not known';
+const labelClass = (f) => `mstr-${LABEL_CLASS[f.label] || 'not_found'}`;
+const ids = (list) => (list || []).map((i) => `#${i}`).join(', ');
+
+function labelDetail(f) {
+  const parts = [];
+  if ((f.drivers || []).length) parts.push(`driven by ${ids(f.drivers)}`);
+  if ((f.missing || []).length) parts.push(`${f.checked} of 5 checked, no figure for ${ids(f.missing)}`);
+  return parts.join('; ');
+}
+
+function fundingLine(f) {
+  const box = el('div', 'mstr-funding');
+  box.title = f.description;
+  const line = el('div', 'mstr-asof');
+  line.append(
+    el('span', 'mstr-funding-title', 'Funding health'),
+    el('span', `mstr-pill ${labelClass(f)}`, labelText(f)),
+    el('span', null, `week ending ${f.as_of}`),
+    el('span', null, labelDetail(f)),
+  );
+  box.append(line, explain(f.description, [], []));
+  return box;
+}
+
+// stretches: consecutive weeks with the same label and the same drivers.
+function stretches(history) {
+  const out = [];
+  for (const f of history) {
+    const key = `${f.label}|${ids(f.drivers)}|${ids(f.missing)}`;
+    const last = out[out.length - 1];
+    if (last && last.key === key) {
+      last.to = f.as_of;
+      last.weeks += 1;
+    } else {
+      out.push({ key, f, from: f.as_of, to: f.as_of, weeks: 1 });
+    }
+  }
+  return out;
+}
+
+function fundingHistory(history) {
+  const box = el('div', 'mstr-funding-history');
+  const strip = el('div', 'mstr-strip');
+  for (const f of history) {
+    const cell = el('span', `mstr-cell ${labelClass(f)}`);
+    cell.title = [`${f.as_of}: ${labelText(f)}`, labelDetail(f)].filter(Boolean).join(', ');
+    strip.append(cell);
+  }
+  box.append(strip);
+  const d = el('details', 'mstr-explain');
+  d.append(el('summary', null, 'Week by week'));
+  for (const s of stretches(history).reverse()) {
+    const when = s.weeks === 1 ? s.from : `${s.from} to ${s.to} (${s.weeks} weeks)`;
+    d.append(el('p', 'mstr-small', [`${when}: ${labelText(s.f)}`, labelDetail(s.f)].filter(Boolean).join(', ')));
+  }
+  box.append(d);
+  return box;
+}
+
 function header(v) {
   const r = v.result;
   const box = el('div', 'mstr-head');
@@ -78,6 +140,7 @@ function header(v) {
     el('span', `mstr-pill ${v.stale ? 'mstr-red' : 'mstr-green'}`, v.stale ? 'Stale' : 'Current'),
   );
   box.append(line);
+  if (v.funding) box.append(fundingLine(v.funding));
   if (v.stale) box.append(el('div', 'mstr-warn', `Stale: ${(v.stale_reasons || []).join('; ')}`));
   for (const w of r.warnings || []) box.append(el('div', 'mstr-warn', w));
   box.append(el('div', 'mstr-rollup', `Roll-up: ${r.rollup}`));
@@ -161,6 +224,11 @@ export async function renderMstrWatch(body) {
   }
   const r = v.result;
   body.append(header(v));
+  if ((v.funding_history || []).length) {
+    const fh = section('Funding health by week', `Since ${v.history_since}. One cell per week, oldest first. Point at a cell to see the week. Early weeks had figures for only some of the five checks.`);
+    fh.append(fundingHistory(v.funding_history));
+    body.append(fh);
+  }
   for (const g of GROUPS) {
     const s = section(g.title, g.blurb);
     const grid = el('div', 'mstr-grid');

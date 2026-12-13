@@ -5828,3 +5828,12 @@ body.demo-active a[href^="/api/export.csv"] { display: none !important; }
 .mstr-event-date { color: rgb(var(--color-text-muted)); }
 .mstr-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr)); gap: 0 0.8rem; margin-top: 0.5rem; }
 .mstr-chart { min-width: 0; }
+
+/* MSTR watch: funding health label and its weekly strip (Phase 4C) */
+.mstr-funding { margin: 8px 0; }
+.mstr-funding-title { font-weight: 600; }
+.mstr-strip { display: flex; gap: 2px; margin: 6px 0; }
+.mstr-cell { flex: 1 1 0; min-width: 0; height: 22px; border-radius: 2px; background: rgba(140,140,140,0.35); }
+.mstr-cell.mstr-green { background: rgba(60,190,120,0.85); }
+.mstr-cell.mstr-amber { background: rgba(255,178,64,0.9); }
+.mstr-cell.mstr-red { background: rgba(245,80,110,0.9); }
