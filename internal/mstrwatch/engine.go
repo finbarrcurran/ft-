@@ -61,17 +61,12 @@ type CapEvent struct {
 	DebtM     float64            `json:"debt_usd_m"`
 }
 
-// ManualWeek replaces one week's ATM sales, and if given its repurchases, with
-// figures read by hand from the filing, where the parser reads none or only
-// part of them.
+// ManualWeek gives a week a figure read by hand from the filing because it is
+// announced in prose the parser does not read.
 type ManualWeek struct {
-	SourceURL  string             `json:"source_url"`
-	Why        string             `json:"why"`
-	MSTRShares float64            `json:"mstr_shares"`
-	Preferred  map[string]float64 `json:"preferred_usd_m"`
-	ReserveM   float64            `json:"reserve_usd_m"`
-	// Repurchased, when given, replaces the week's repurchases too (shares).
-	Repurchased map[string]float64 `json:"repurchased_shares"`
+	SourceURL string  `json:"source_url"`
+	Why       string  `json:"why"`
+	ReserveM  float64 `json:"reserve_usd_m"`
 }
 
 // At returns the anchor in force on d: the latest one dated on or before d,
@@ -257,21 +252,6 @@ func Compute(cfg *Config, a *Anchors, ws []Weekly, px Prices, asof time.Time) Re
 			continue
 		}
 		rolled++
-		if a.past != nil {
-			if m, ok := a.past.Weeks[isoDay(w.PeriodEnd)]; ok {
-				st.shares += m.MSTRShares
-				for s, v := range m.Preferred {
-					st.pref[s] += v
-				}
-				w.ATMNotional, w.ATMShares, w.ATMFound = nil, nil, true
-				if m.Repurchased != nil {
-					w.RepoShares = map[string]Val{}
-					for s, v := range m.Repurchased {
-						w.RepoShares[s] = found(v)
-					}
-				}
-			}
-		}
 		for _, s := range []string{"STRF", "STRC", "STRK", "STRD"} {
 			if v, ok := w.ATMNotional[s]; ok && v.Found {
 				st.pref[s] += v.V

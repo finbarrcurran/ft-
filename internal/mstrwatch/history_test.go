@@ -70,8 +70,8 @@ func TestAnchorDataIsSourced(t *testing.T) {
 			t.Errorf("unexpected history key %q", k)
 		}
 	}
-	if n := len(a.History.Weeks); n != 9 {
-		t.Errorf("%d manual weeks, want 9", n)
+	if n := len(a.History.Weeks); n != 1 {
+		t.Errorf("%d manual weeks, want 1", n)
 	}
 	prev := ""
 	for _, o := range a.History.Anchors {
@@ -119,7 +119,7 @@ func TestCurrentTableIgnoresHistory(t *testing.T) {
 
 func lastNote(r Result) string { return r.Notes[len(r.Notes)-1] }
 
-func TestOfferingsBuybackAndManualWeeks(t *testing.T) {
+func TestOfferingsBuybackAndRollForward(t *testing.T) {
 	for _, c := range []struct {
 		day, note string
 		senior    float64
@@ -132,12 +132,12 @@ func TestOfferingsBuybackAndManualWeeks(t *testing.T) {
 		cfg, a, old := pastAnchor(t, c.day)
 		ws := []Weekly{histWeek(c.day)}
 		if c.day == "2025-06-08" {
-			// Manual weeks 05-11 to 06-01 add STRK and STRF and MSTR shares.
-			ws = []Weekly{histWeek("2025-05-11"), histWeek("2025-05-18"), histWeek("2025-05-25"), histWeek("2025-06-01"), histWeek(c.day)}
+			// The May 2025 filings add STRK and STRF and MSTR shares.
+			ws = []Weekly{filing(t, "2025-05-12"), filing(t, "2025-05-19"), filing(t, "2025-05-27"), filing(t, "2025-06-02"), histWeek(c.day)}
 			r := Compute(cfg, old, ws, histPx, regDay(c.day))
 			// 850 + 875.158 + STRK 192.801 + STRF 47.939; shares + 5,782,583.
 			if !strings.Contains(lastNote(r), "preferred $1966M") || !strings.Contains(lastNote(r), "basic shares 279.19M") {
-				t.Errorf("manual weeks: %s", lastNote(r))
+				t.Errorf("May weeks: %s", lastNote(r))
 			}
 			continue
 		}
@@ -169,8 +169,7 @@ func TestOfferingsBuybackAndManualWeeks(t *testing.T) {
 // The week over the September 2026 quarter end has two blocks in one filing.
 func TestSplitWeekRepurchases(t *testing.T) {
 	cfg, _, old := pastAnchor(t, "2026-10-04")
-	w := histWeek("2026-10-04")
-	w.RepoShares = map[string]Val{"STRC": found(740634)} // what the parser reads
+	w := filing(t, "2026-10-05")
 	r := Compute(cfg, old, []Weekly{w}, histPx, w.PeriodEnd)
 	// 10460.578 - 177.380 + STRF, STRK, STRD 4088.465 + STRE 852.5.
 	if !strings.Contains(lastNote(r), "preferred $15224M") {
