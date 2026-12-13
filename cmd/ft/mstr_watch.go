@@ -124,3 +124,41 @@ func runMstrWatchRefresh(args []string) {
 		os.Exit(1)
 	}
 }
+
+// runMstrWatchAlerts: ft mstr-watch-alerts [--dir DIR]
+// Dry run: the funding health label by week and the alerts the history would have
+// produced. Sends nothing and writes nothing.
+func runMstrWatchAlerts(args []string) {
+	fs := flag.NewFlagSet("mstr-watch-alerts", flag.ExitOnError)
+	dir := fs.String("dir", "", "data directory (default: mstr_watch beside the database)")
+	fs.Parse(args)
+	if *dir == "" {
+		cfg, err := config.Load()
+		must("load config", err)
+		*dir = mstrWatchDir(cfg.DBPath)
+	}
+	out, err := mstrwatch.ReplayReport(*dir)
+	must("mstr watch alerts", err)
+	fmt.Print(out)
+}
+
+// sendMstrWatchAlerts checks every five minutes; SendAlerts itself only sends
+// between 09:00 and 10:00 UTC.
+func sendMstrWatchAlerts(ctx context.Context, dbPath string, n mstrwatch.Sender) {
+	t := time.NewTicker(5 * time.Minute)
+	defer t.Stop()
+	for {
+		sent, err := mstrwatch.SendAlerts(ctx, mstrWatchDir(dbPath), n, time.Now())
+		switch {
+		case err != nil:
+			slog.Warn("mstr watch alerts not sent", "err", err)
+		case sent > 0:
+			slog.Info("mstr watch alerts sent", "changes", sent)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}

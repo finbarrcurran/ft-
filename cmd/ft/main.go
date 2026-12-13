@@ -62,7 +62,7 @@ import (
 // FT_ALLOW_NEW_DB=1 overrides for any other command.
 func requireExistingDB(cmd string) {
 	switch cmd {
-	case "serve", "seed", "help", "-h", "--help", "mstr-watch-report", "mstr-watch-refresh": // the MSTR watch uses filings and files only, no DB
+	case "serve", "seed", "help", "-h", "--help", "mstr-watch-report", "mstr-watch-refresh", "mstr-watch-alerts": // the MSTR watch uses filings and files only, no DB
 		return
 	}
 	if os.Getenv("FT_ALLOW_NEW_DB") == "1" {
@@ -142,6 +142,8 @@ func main() {
 		runCryptoTrackingImport(os.Args[2:])
 	case "mstr-watch-refresh":
 		runMstrWatchRefresh(os.Args[2:])
+	case "mstr-watch-alerts":
+		runMstrWatchAlerts(os.Args[2:])
 	case "mstr-watch-report":
 		runMstrWatch(os.Args[2:])
 	case "video-digest-vote":
@@ -827,13 +829,14 @@ func runServe() {
 	}()
 
 	// MSTR watch: Monday 14:00 UTC, after the weekly 8-K, with a second run on
-	// Tuesday. Info-level logging only: this job raises no alerts.
+	// Tuesday. State changes are sent separately, between 09:00 and 10:00 UTC.
 	scheduleAt(bgCtx, 14, 0, func() {
 		if d := time.Now().UTC().Weekday(); d != time.Monday && d != time.Tuesday {
 			return
 		}
 		runMstrWatchScheduled(bgCtx, cfg.DBPath)
 	})
+	go sendMstrWatchAlerts(bgCtx, cfg.DBPath, &monitor.Telegram{})
 
 	// SC-42 — eToro direct sync: holdings + broker SL/TP every 30 min, around the
 	// clock (Fin decision). One portfolio call per run against a 60/min limit.

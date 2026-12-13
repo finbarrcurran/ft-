@@ -65,12 +65,15 @@ type Series struct {
 // StatusFile is status.json: everything the card shows. It can be rebuilt from
 // the cached filings plus public price history.
 type StatusFile struct {
-	Schema       int        `json:"schema"`
-	GeneratedAt  string     `json:"generated_at"`
-	Result       Result     `json:"result"`
-	HistorySince string     `json:"history_since"`
-	History      []Series   `json:"history"`
-	Fetch        FetchState `json:"fetch"`
+	Schema       int      `json:"schema"`
+	GeneratedAt  string   `json:"generated_at"`
+	Result       Result   `json:"result"`
+	HistorySince string   `json:"history_since"`
+	History      []Series `json:"history"`
+	// Funding health for the as-of week and for every week of the history.
+	Funding        *Funding   `json:"funding,omitempty"`
+	FundingHistory []Funding  `json:"funding_history,omitempty"`
+	Fetch          FetchState `json:"fetch"`
 }
 
 type Options struct {
@@ -179,6 +182,7 @@ func Refresh(ctx context.Context, o Options) (*StatusFile, error) {
 		Result: res, HistorySince: HistorySince,
 		History: BuildHistory(cfg, anc, ws, book, weeks), Fetch: fst,
 	}
+	out.Funding, out.FundingHistory = currentFunding(res), FundingHistory(out.History)
 	b, err := json.Marshal(out)
 	if err != nil {
 		return nil, err
@@ -281,6 +285,9 @@ func ReadView(dir string, now time.Time) (View, error) {
 	// The newest fetch outcome wins over the copy inside the status file.
 	if f := readFetchState(dir); f.LastAttempt != "" {
 		s.Fetch = f
+	}
+	if s.Funding == nil { // a status file written before the label existed
+		s.Funding, s.FundingHistory = currentFunding(s.Result), FundingHistory(s.History)
 	}
 	v.Available, v.StatusFile = true, &s
 	add := func(m string) { v.Stale, v.StaleReasons = true, append(v.StaleReasons, m) }
