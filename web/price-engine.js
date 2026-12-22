@@ -11,6 +11,11 @@
 import { makeChart, fetchHistory, PERSONAL_LABEL, SHADOW_LABEL } from '/chart.js';
 import { weekly } from '/price-math.js';
 import { TREND_VIEWS } from '/price-trend.js';
+// momentum views
+// regression views
+// returns views
+// cycles views
+// extras views
 
 export const ASSETS = [
   { id: 'btc', series: 'cm_btc_price_usd', name: 'BTC', crypto: true },
@@ -25,6 +30,11 @@ export const ASSETS = [
 
 export const VIEWS = [
   ...TREND_VIEWS,
+  // momentum
+  // regression
+  // returns
+  // cycles
+  // extras
 ];
 
 const GROUPS = ['Trend', 'Momentum', 'Risk', 'Returns', 'Cycles'];
