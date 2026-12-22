@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.161.0 · 2026-12-22** — latest change: Risk v2 (shadow, not validated) (§13).
+> **Current version: v1.161.1 · 2026-12-22** — latest change: Documentation only (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.161.0 2026-12-22 -->
+<!-- reference_reviewed: v1.161.1 2026-12-22 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -24,7 +24,7 @@ Built in Go + SQLite + vanilla HTML/JS, no framework, no bundler. One binary (`/
 
 **Who can read it:** the browser UI (cookie login), the FT Telegram bot (bearer token), and Claude through a **read-only** MCP connector at `/mcp` (SC-41). **Demo / privacy mode** (SC-22) is a server-side toggle that serves a synthetic book; broker data (eToro positions, proposals) is never served in demo mode.
 
-**LLM use** goes through one governor (`internal/llm`, Spec 9c.1): Haiku default, per-call caps of 30,000 input / 4,000 output tokens, hard stops at $0.50/day and $5/month, per-feature kill switches. The only scheduled LLM feature is the video digest (SC-43). The eToro sync and reconcile make no LLM calls.
+**LLM use** goes through one governor (`internal/llm`, Spec 9c.1): Haiku default, per-call caps of 30,000 input / 4,000 output tokens, hard stops at $0.50/day and $15/month (the live preferences `llm_budget_daily_usd` and `llm_budget_monthly_usd`; the monthly default in code is $5), per-feature kill switches. The only scheduled LLM feature is the video digest (SC-43). The eToro sync and reconcile make no LLM calls.
 
 ## 2. Layout — tabs in order
 
@@ -454,13 +454,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.161.1 · 2026-12-22 · pass 188 · Spec correction: monthly LLM cap
+
+**Documentation only.** §1 now gives the live monthly LLM cap, $15 (code default $5); daily cap unchanged at $0.50. No code, setting or schema change. Supersedes v1.161.0.
+
 ### v1.161.0 · 2026-12-22 · pass 187 · Risk v2 phase R1: BTC cycle score, shadow series
 
 **Risk v2 (shadow, not validated).** Eleven derived BTC series ending in `d_btc_cycle_score` (0-100), three new causal operations (drawdown, log-trend gap, mean of started inputs), and blanking of the score and its groups when an input is stale (§8a). No migration, card or alert; composite unchanged. Supersedes v1.160.0.
 
+
 ### v1.160.0 · 2026-12-13 · pass 186 · MSTR watch funding health label and weekly alerts
 
 **MSTR watch Phase 4C.** Funding health label (healthy / on watch / stressed) from gate metrics #1, #4–#7, with weekly history on the card. Telegram alerts on a state change, after two weekly readings (#5 and #6 at once), sent only 09:00–10:00 UTC; first run sends nothing. Dry run: `ft mstr-watch-alerts`. No migration, thresholds unchanged. Supersedes v1.159.3.
+
 
 
 ### v1.159.3 · 2026-12-13 · pass 185 · Legislator refresh feed moved
@@ -469,9 +475,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.159.2 · 2026-12-12 · pass 184 · MSTR watch 8-K parser gaps
 
 **MSTR watch parser.** Quarter-end split weeks are summed; May 2025, December 2025 and March 2026 ATM tables are read (en spaces had stopped some matching); the quarterly table in the July and October 2025 filings is ignored. Hand-read weeks in `anchors.json` removed except the 2025-11-30 USD Reserve. Weekly history: #8 corrected at 2025-11-30 and 2026-03-08, two week-ending dates fixed. Current table unchanged. No schema, threshold or definition change. Supersedes v1.159.1.
+
 
 
 
@@ -484,9 +492,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.159.0 · 2026-12-12 · pass 182 · MSTR watch history back to June 2025
 
 **MSTR watch history.** #3 and #4 weekly history now starts 2025-06-01 and #1 at 2025-11-30 (all three started 2026-10-25). Six earlier 10-Q/10-K anchors (Q1 2025 to Q2 2026), each week using the one in force, plus dated entries for offerings, the May 2026 note repurchase and weeks the parser misses. USD Cash (from 2026-08-24) and the USD Reserve (from 2025-12-01) count as zero before they existed. Current table, thresholds and definitions unchanged. No schema. Supersedes v1.158.0.
+
 
 
 
@@ -503,9 +513,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.158.0 · 2026-12-12 · pass 180 · MSTR watch sub-tab
 
 **MSTR watch.** A fourth Crypto Indicators sub-tab: eight funding-health metrics for Strategy (solvency gate #1, #4, #5, #6, #7; market stress #2, #3, #8), information rows, reserve events and weekly charts. Computed from 8-Ks and the Q3 2026 10-Q by a Monday and Tuesday 14:00 UTC job into `mstr_watch/status.json`; `GET /api/mstr-watch`; CLI `ft mstr-watch-refresh`; needs `FT_SEC_CONTACT`. No schema, no alerts, not in the composite. #1, #3 and #4 history is short until older 10-Q/10-K anchors are built. Supersedes v1.157.2.
+
 
 
 
@@ -526,21 +538,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.157.1 · 2026-12-12 · pass 178 · Shiller dividends and earnings stale after 200 days
-
-**Stale-after change.** `shiller_dividend` and `shiller_earnings`: 75 to 200 days, because the source publishes them about a quarter late. Seed change only, applied on service start; no migration. Supersedes v1.157.0.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.161.0 -->
+<!-- END FT-master-spec v1.161.1 -->
