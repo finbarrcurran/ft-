@@ -14,21 +14,24 @@ const shaded = (v, full, mark = '', p = 1) => {
 };
 
 const ROI = [30, 90, 365, 1460];
+const LOG = { key: 'log', label: 'Log scale', type: 'toggle', def: true };
+const FLAT = [{ y: 1, label: 'no change' }];
+const times = (xs) => xs.map((v) => (v === null ? null : 1 + v / 100)); // percent to a multiple: 2 = doubled
 function runningRoi(ctx) {
   const { a } = ctx;
   const n = Number(ctx.opt.n);
-  const values = roiOver(a.dates, a.values, n);
+  const values = times(roiOver(a.dates, a.values, n));
   if (values.every((v) => v === null)) return { empty: `Not enough history for a ${n}-day return.` };
-  return { charts: [{ title: `${a.name}: return over ${n} calendar days (%)`, range: 'max', lines: [{ y: 0 }], series: [{ label: `${n}-day return`, dates: a.dates, values, unit: '%' }] }] };
+  return { charts: [{ title: `${a.name}: price now / price ${n} calendar days earlier`, log: ctx.opt.log, range: 'max', lines: FLAT, series: [{ label: `${n}-day return`, dates: a.dates, values }], note: '2 means doubled, 0.5 means halved.' }] };
 }
 
 function roiBands(ctx) {
   const { a } = ctx;
-  const roi = roiOver(a.dates, a.values, 365);
+  const roi = times(roiOver(a.dates, a.values, 365));
   const [lo, mid, hi] = expandingQuantiles(roi, [0.1, 0.5, 0.9], 365);
   if (mid.every((v) => v === null)) return { empty: 'Not enough history: the bands need 365 one-year returns first.' };
-  const s = (label, values, color, dash) => ({ label, dates: a.dates, values, unit: '%', color, dash });
-  return { charts: [{ title: `${a.name}: one-year return against its past (%)`, range: 'max', lines: [{ y: 0 }], series: [s('1-year return', roi, '#4a9eff'), s('10th percentile', lo, UP), s('Middle', mid, '#ffb840', [5, 4]), s('90th percentile', hi, DOWN)], note: 'Percentiles of all one-year returns up to each date; they need 365 first.' }] };
+  const s = (label, values, color, dash) => ({ label, dates: a.dates, values, color, dash });
+  return { charts: [{ title: `${a.name}: price now / price a year earlier, against its past`, log: ctx.opt.log, range: 'max', lines: FLAT, series: [s('1-year return', roi, '#4a9eff'), s('10th percentile', lo, UP), s('Middle', mid, '#ffb840', [5, 4]), s('90th percentile', hi, DOWN)], note: '2 means doubled. Percentiles of all one-year returns up to each date; they need 365 first.' }] };
 }
 
 function periodTable(rows, kind, names, a, limit) {
@@ -96,8 +99,8 @@ function years(ctx) {
 
 const v = (id, label, build, tip, controls) => ({ id, group: G, label, build, tip, controls });
 export const RETURNS_VIEWS = [
-  v('roi', 'Running ROI', runningRoi, 'What you would have made holding for that long, ending each day.', [{ key: 'n', label: 'Days', type: 'select', choices: ROI.map((n) => [String(n), String(n)]), def: '365' }]),
-  v('roibands', 'ROI bands', roiBands, 'Whether the past year was strong or weak against history.'),
+  v('roi', 'Running ROI', runningRoi, 'What you would have made holding for that long, ending each day.', [{ key: 'n', label: 'Days', type: 'select', choices: ROI.map((n) => [String(n), String(n)]), def: '365' }, LOG]),
+  v('roibands', 'ROI bands', roiBands, 'Whether the past year was strong or weak against history.', [LOG]),
   v('periods', 'Monthly and quarterly returns', periods, 'Return for each month or quarter.', [{ key: 'years', label: 'Years', type: 'select', choices: [['15', 'latest 15'], ['all', 'all']], def: '15' }]),
   v('seasonal', 'Average return by month', seasonal, 'Seasonal pattern. Small samples; weak evidence.'),
   v('dailyavg', 'Average daily returns', daily, 'Average move by day. Differences are usually noise.'),
