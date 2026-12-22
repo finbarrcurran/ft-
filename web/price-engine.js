@@ -122,15 +122,24 @@ function renderControls(view, opt, onChange) {
   return box;
 }
 
-/** renderPriceEngine(host, { asset }) draws the block into host, opening on asset. */
-export async function renderPriceEngine(host, { asset = 'btc', views = VIEWS } = {}) {
+/** renderPriceEngine(host, { asset }) draws the price block into host, opening on asset. */
+export function renderPriceEngine(host, { asset = 'btc' } = {}) {
+  return renderViews(host, { title: 'Price charts', views: VIEWS, groups: GROUPS, assets: ASSETS, asset, overview: 'Overview: price, fall from the high, RSI' });
+}
+
+/**
+ * renderViews(host, opts) is the block itself, usable without an asset picker (leave assets out: ctx.a is then empty).
+ * Views marked main are the overview; the rest load only when picked.
+ */
+export async function renderViews(host, { title, views, groups, overview, assets = [], asset = null }) {
   const root = el('section', 'pe-root');
-  root.append(el('h3', 'pe-title', 'Price charts'));
+  root.append(el('h3', 'pe-title', title));
   const bar = el('div', 'pe-bar');
   const picks = el('div', 'pe-assets');
   const sel = el('select', 'pe-view');
-  sel.setAttribute('aria-label', 'Chart');
-  bar.append(picks, sel);
+  sel.setAttribute('aria-label', `${title}: chart`);
+  if (assets.length) bar.append(picks);
+  bar.append(sel);
   const body = el('div', 'pe-body');
   root.append(bar, body);
   host.append(root);
@@ -142,10 +151,10 @@ export async function renderPriceEngine(host, { asset = 'btc', views = VIEWS } =
   const usable = () => views.filter((v) => !v.assets || v.assets.includes(state.asset));
   function fillViews() {
     sel.textContent = '';
-    const o = el('option', null, 'Overview: price, fall from the high, RSI');
+    const o = el('option', null, overview);
     o.value = DEFAULT;
     sel.append(o);
-    for (const g of GROUPS) {
+    for (const g of groups) {
       const vs = usable().filter((v) => v.group === g);
       if (!vs.length) continue;
       const og = el('optgroup');
@@ -173,7 +182,7 @@ export async function renderPriceEngine(host, { asset = 'btc', views = VIEWS } =
     async function redraw() {
       const mine = ++turn;
       const ctx = {
-        a, opt, today, assets: ASSETS, load: loadAsset, history: fetchHistory,
+        a, opt, today, assets, load: loadAsset, history: fetchHistory,
         weekly: () => (wk ||= weekly(a.dates, a.values, today)),
         price: (extra = {}) => ({ label: a.name, dates: a.dates, values: a.values, unit: a.unit, ...extra }),
       };
@@ -191,7 +200,7 @@ export async function renderPriceEngine(host, { asset = 'btc', views = VIEWS } =
       for (const cfg of r.charts || []) {
         const c = el('div');
         out.append(c);
-        const span = a.crypto ? 'Daily windows count calendar days.' : 'Daily windows count trading days.';
+        const span = !a.id ? '' : a.crypto ? 'Daily windows count calendar days.' : 'Daily windows count trading days.';
         const prov = (cfg.series || []).some((s) => s.provisionalLast) ? 'Hollow ring: the current week is not finished.' : '';
         mineCharts.push(makeChart(c, { ranges: ['1y', '3y', '5y', 'max'], range: '5y', ...cfg, note: [cfg.note, a.note, prov, span].filter(Boolean).join(' ') }));
       }
@@ -208,9 +217,9 @@ export async function renderPriceEngine(host, { asset = 'btc', views = VIEWS } =
     for (const cs of live.splice(0)) for (const c of cs) c.destroy();
     body.textContent = '';
     body.append(el('div', 'empty', 'loading…'));
-    let a;
+    let a = {};
     try {
-      a = await loadAsset(state.asset);
+      if (state.asset) a = await loadAsset(state.asset);
     } catch (e) {
       if (mine !== run) return;
       body.textContent = '';
@@ -219,7 +228,7 @@ export async function renderPriceEngine(host, { asset = 'btc', views = VIEWS } =
     }
     if (mine !== run) return;
     body.textContent = '';
-    if (!a.dates.length) {
+    if (state.asset && !a.dates.length) {
       body.append(el('div', 'chart-empty', 'No stored prices yet: they arrive with the next nightly run.'));
       return;
     }
@@ -232,7 +241,7 @@ export async function renderPriceEngine(host, { asset = 'btc', views = VIEWS } =
     }
   }
 
-  for (const as of ASSETS) {
+  for (const as of assets) {
     const b = el('button', 'pe-asset', as.name);
     b.type = 'button';
     b.dataset.id = as.id;

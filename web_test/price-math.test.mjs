@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './loader.mjs';
 
-const { sma, ema, rsi, weekly, crosses, ratioOf } = await import('../web/price-math.js');
+const { sma, ema, rsi, weekly, crosses, ratioOf, expandingPercentile, expandingQuantiles } = await import('../web/price-math.js');
 const { drawdownPct, alignNumeric } = await import('../web/chartmath.js');
 const E = JSON.parse(readFileSync(new URL('./expected/price_trend.json', import.meta.url)));
 const near = (got, want, what) => got.forEach((g, i) => assert.ok(Math.abs(g - want[i]) < 1e-6 * Math.max(1, Math.abs(want[i])), `${what}[${i}] ${g} vs ${want[i]}`));
@@ -16,6 +16,10 @@ test('formulas match values worked out separately on three dates', () => {
   near(pick(rsi(v, 14), E.at), E.rsi14, 'rsi');
   near(pick(drawdownPct(v), E.at), E.drawdown, 'drawdown');
   near(pick(ratioOf(v, sma(v, 200)), E.at), E.mayer, 'mayer');
+  near(pick(expandingPercentile(v, 100), E.at), E.pctile, 'percentile');
+  const [q05, q95] = expandingQuantiles(v, [0.05, 0.95], 100);
+  near(pick(q05, E.at), E.q05, 'q05');
+  near(pick(q95, E.at), E.q95, 'q95');
   assert.deepEqual(crosses(sma(v, 50), sma(v, 200)).map((c) => E.dates[c.i]), E.crosses);
 });
 
@@ -29,7 +33,7 @@ test('weekly closes and weekly formulas match', () => {
 });
 
 test('prefix: adding later data never changes an earlier value', () => {
-  for (const f of [(x) => sma(x, 50), (x) => ema(x, 21), (x) => rsi(x, 14), drawdownPct]) {
+  for (const f of [(x) => sma(x, 50), (x) => ema(x, 21), (x) => rsi(x, 14), drawdownPct, (x) => expandingPercentile(x, 50), (x) => expandingQuantiles(x, [0.1], 50)[0]]) {
     const full = f(E.values);
     for (const n of [10, 60, 333, 700]) assert.deepEqual(f(E.values.slice(0, n)), full.slice(0, n));
   }
