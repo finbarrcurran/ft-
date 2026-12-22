@@ -13,7 +13,7 @@ import (
 // have been KNOWN each Friday, so a month's figure is not used before it was published. FT stores today's revised data,
 // not the first print, so the history still flatters the record; the cards say so.
 
-// knownOn is the first day an observation dated d may be used. delay: "day" (the next day), "week" (7 days on), "month"
+// knownOn is the first day an observation dated d may be used. delay: "none" (the same day), "day" (the next day), "week" (7 days on), "month"
 // (one month after the month d falls in has ended), "month_end" (the day after that month ended), "quarter" (3 months on).
 func knownOn(d, delay string) (string, error) {
 	t, err := day(d)
@@ -22,6 +22,7 @@ func knownOn(d, delay string) (string, error) {
 	}
 	first := time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC)
 	switch delay {
+	case "none":
 	case "day":
 		t = t.AddDate(0, 0, 1)
 	case "week":
