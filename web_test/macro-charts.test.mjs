@@ -5,6 +5,8 @@ import './loader.mjs';
 
 const { CHARTS } = await import('../web/macro-charts.js');
 const { MACRO_PAGES } = await import('../web/macro-pages.js');
+const { TILES } = await import('../web/macro-states-math.js');
+const STATES = Object.keys(TILES);
 const { applyTransform } = await import('../web/chartmath.js');
 const E = JSON.parse(readFileSync(new URL('./expected/transforms.json', import.meta.url)));
 const seed = (f) => { const j = JSON.parse(readFileSync(new URL(`../internal/cryptoindicators/definitions/${f}`, import.meta.url))); return j.series || j; };
@@ -25,6 +27,7 @@ test('every chart is complete and names only defined series', () => {
 
 test('every display series is used by a chart or by another series, and has a later schedule', () => {
   const used = new Set(CHARTS.flatMap((c) => (c.series || []).flatMap((s) => [s.id || s, s.minus])));
+  for (const st of STATES) for (const k of ['ur', 'iclaims', 'cclaims', 'pop']) used.add(`st_${st.toLowerCase()}_${k}`);
   for (const s of macro) for (const i of (s.derive || {}).inputs || []) used.add(i);
   for (const s of macro) {
     assert.ok(used.has(s.id), `${s.id} is fetched but never shown`);

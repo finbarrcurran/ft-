@@ -5802,6 +5802,9 @@ body.demo-active a[href^="/api/export.csv"] { display: none !important; }
 .pe-asset { background: transparent; border: 1px solid rgb(var(--color-border)); color: rgb(var(--color-text-muted)); border-radius: var(--radius2); padding: 0.25rem 0.6rem; font-size: 0.8rem; cursor: pointer; }
 .pe-asset.active { border-color: rgb(var(--color-accent)); color: rgb(var(--color-text)); }
 .pe-view, .pe-control select, .pe-control input[type="number"] { background: rgb(var(--color-surface)); color: rgb(var(--color-text)); border: 1px solid rgb(var(--color-border)); border-radius: var(--radius2); padding: 0.25rem 0.4rem; font-size: 0.8rem; max-width: 100%; }
+.st-grid { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; max-width: 640px; margin: 0.4rem 0 0.8rem; }
+.st-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 1; padding: 0; border: 1px solid rgb(var(--color-text-muted) / 0.25); border-radius: 4px; color: inherit; font-size: clamp(0.5rem, 1.6vw, 0.72rem); cursor: pointer; overflow: hidden; }
+.st-code { font-weight: 700; }
 .pe-tip { font-size: 0.8rem; color: rgb(var(--color-text-muted)); margin-bottom: 0.3rem; }
 .pe-controls { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; margin-bottom: 0.4rem; }
 .pe-control { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.78rem; color: rgb(var(--color-text-muted)); }

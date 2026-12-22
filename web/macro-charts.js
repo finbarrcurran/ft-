@@ -136,4 +136,9 @@ export const CHARTS = [
   { page: 'rates', group: 'Credit & Debt', id: 'deficit-monthly', title: 'Federal Surplus or Deficit, monthly (USD mn)', tip: 'Public debt, deficit and interest bill.', series: ['fred_mtsds133fms'], lines: [{ y: 0 }] },
   { page: 'rates', group: 'Credit & Debt', id: 'deficit-12m', title: 'Federal Surplus or Deficit Total, past 12 months (USD mn)', tip: 'Public debt, deficit and interest bill.', series: [{ id: 'fred_mtsds133fms', transform: 'sum:12', label: 'Past 12 months' }], lines: [{ y: 0 }] },
   { page: 'rates', group: 'Credit & Debt', id: 'federal-interest', title: 'Federal Interest Payments (USD bn, annual rate)', tip: 'Public debt, deficit and interest bill.', series: ['fred_a091rc1q027sbea'], yoy: true, log: true },
+  { page: 'growth', group: 'States', id: 'states-unemployment', title: 'Unemployment by State (%)', tip: 'How widespread a change is across states.', custom: 'states', view: 'unemployment' },
+  { page: 'growth', group: 'States', id: 'states-sahm', title: 'Sahm Rule by State', tip: 'How widespread a change is across states.', custom: 'states', view: 'sahm' },
+  { page: 'growth', group: 'States', id: 'states-rising', title: 'Number of States with Rising Unemployment', tip: 'How widespread a change is across states.', custom: 'states', view: 'rising' },
+  { page: 'growth', group: 'States', id: 'states-claims', title: 'Number of States with Claims Up Year on Year', tip: 'How widespread a change is across states.', custom: 'states', view: 'claimsUp' },
+  { page: 'growth', group: 'States', id: 'states-claims-share', title: 'States by Claims per Head', tip: 'How widespread a change is across states.', custom: 'states', view: 'claimsShare' },
 ];
