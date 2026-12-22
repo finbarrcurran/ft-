@@ -14,6 +14,7 @@ import { TREND_VIEWS } from '/price-trend.js';
 // momentum views
 // regression views
 // returns views
+import { RETURNS_VIEWS } from '/price-returns.js';
 // cycles views
 // extras views
 
@@ -33,6 +34,7 @@ export const VIEWS = [
   // momentum
   // regression
   // returns
+  ...RETURNS_VIEWS,
   // cycles
   // extras
 ];
