@@ -765,6 +765,16 @@ func runServe() {
 		}
 	})
 
+	// ITC Wave 1 (W1-08) — tracked-coin market cap at 01:20 UTC, in its own slot after the 00:45 and 01:00 jobs. Same shadow
+	// switch and tables as the job above.
+	scheduleAt(bgCtx, 1, 20, func() {
+		ctx, cancel := context.WithTimeout(bgCtx, 15*time.Minute)
+		defer cancel()
+		if err := seriesRunner.RunBasket(ctx); err != nil {
+			slog.Error("series: tracked-coin job", "err", err)
+		}
+	})
+
 	// Spec 9p — daily Macro Regime refresh + snapshot at 01:00 UTC, plus a
 	// startup refresh after a 45s warm-up so the macro band has a regime read
 	// on first visit. FRED-only (reuses cryptoindicators/providers.FREDClient).
