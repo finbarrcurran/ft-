@@ -3,6 +3,8 @@ package series
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"fmt"
 	"math"
 	"strings"
 	"time"
@@ -36,7 +38,11 @@ type Item struct {
 	// Its percentile is taken at the last finalised observation (PercentileAsOf), not at the provisional one.
 	Provisional    bool   `json:"provisional,omitempty"`
 	PercentileAsOf string `json:"percentileAsOf,omitempty"`
-	Freshness      Status `json:"freshness"`
+	// NoValue says why Latest is withheld (Risk v2 and its groups only: an input is stale). Empty otherwise.
+	NoValue   string `json:"noValue,omitempty"`
+	Freshness Status `json:"freshness"`
+
+	derive *DeriveSpec
 }
 
 // ProvisionalLatest reports whether a provider's newest observation is still being revised. Shiller's file holds the
@@ -80,7 +86,7 @@ func groupOf(family string) string {
 // that crosses zero, or a flag).
 func rateUnit(u string) bool {
 	switch strings.ToLower(strings.TrimSpace(u)) {
-	case "%", "pct pts", "0/1", "0-1", "ratio", "pct", "percentage points":
+	case "%", "pct pts", "0/1", "0-1", "0-100", "ratio", "pct", "percentage points":
 		return true
 	}
 	return false
@@ -97,19 +103,25 @@ func List(ctx context.Context, db *sql.DB, now time.Time) ([]Item, error) {
 		state[s.ID] = s
 	}
 	rows, err := db.QueryContext(ctx, `SELECT id, name, family, provider, frequency, unit, class, note, attribution,
-	       derive_json IS NOT NULL FROM series_def WHERE enabled = 1 ORDER BY family, id`)
+	       derive_json FROM series_def WHERE enabled = 1 ORDER BY family, id`)
 	if err != nil {
 		return nil, err
 	}
 	var items []Item
 	for rows.Next() {
 		var it Item
-		var derived int
-		if err := rows.Scan(&it.ID, &it.Name, &it.Family, &it.Provider, &it.Frequency, &it.Unit, &it.Class, &it.Note, &it.Attribution, &derived); err != nil {
+		var dj sql.NullString
+		if err := rows.Scan(&it.ID, &it.Name, &it.Family, &it.Provider, &it.Frequency, &it.Unit, &it.Class, &it.Note, &it.Attribution, &dj); err != nil {
 			rows.Close()
 			return nil, err
 		}
-		it.Derived = derived == 1
+		if it.Derived = dj.Valid; it.Derived {
+			it.derive = &DeriveSpec{}
+			if err := json.Unmarshal([]byte(dj.String), it.derive); err != nil {
+				rows.Close()
+				return nil, fmt.Errorf("series %s: derive_json: %w", it.ID, err)
+			}
+		}
 		it.Provisional = ProvisionalLatest(it.Provider)
 		it.Group = groupOf(it.Family)
 		it.Shadow, it.Label = true, ShadowLabel
@@ -122,14 +134,14 @@ func List(ctx context.Context, db *sql.DB, now time.Time) ([]Item, error) {
 	}
 	rows.Close()
 	for i := range items {
-		if err := fill(ctx, db, &items[i]); err != nil {
+		if err := fill(ctx, db, &items[i], now); err != nil {
 			return nil, err
 		}
 	}
 	return items, nil
 }
 
-func fill(ctx context.Context, db *sql.DB, it *Item) error {
+func fill(ctx context.Context, db *sql.DB, it *Item, now time.Time) error {
 	var d string
 	var v float64
 	err := db.QueryRowContext(ctx, `SELECT obs_date, value FROM series_obs WHERE series_id = ? ORDER BY obs_date DESC LIMIT 1`, it.ID).Scan(&d, &v)
@@ -138,6 +150,10 @@ func fill(ctx context.Context, db *sql.DB, it *Item) error {
 	}
 	if err != nil {
 		return err
+	}
+	if it.derive.blankNow(d, it.Freshness.StaleAfter, now) {
+		it.NoValue = fmt.Sprintf("no value: an input is stale (newest complete date %s, limit %d days)", d, it.Freshness.StaleAfter)
+		return nil
 	}
 	it.Latest = &Point{d, v}
 

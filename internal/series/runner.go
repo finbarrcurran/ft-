@@ -284,7 +284,7 @@ func (r *Runner) deriveOne(ctx context.Context, d Def, opt Options) Result {
 
 // statisticalOp is true for ops that rank or standardise a value against its own history.
 func statisticalOp(op string) bool {
-	return op == "expanding_percentile" || op == "expanding_std" || op == "expanding_zscore"
+	return op == "expanding_percentile" || op == "expanding_std" || op == "expanding_zscore" || op == "log_trend_gap"
 }
 
 func (r *Runner) finish(ctx context.Context, d Def, res *Result) {
@@ -421,7 +421,7 @@ func orderDerived(defs []Def) ([]Def, error) {
 
 // Snapshot writes one shadow_snapshots row per enabled series for date (YYYY-MM-DD): the newest observation on or
 // before that date. A series with no observation gets a row with a NULL value, so every enabled series appears daily.
-// It writes nothing else.
+// So does a series marked blank_when_stale (Risk v2) whose newest value is past its stale limit. It writes nothing else.
 func (r *Runner) Snapshot(ctx context.Context, date string) (int, error) {
 	defs, err := r.LoadDefs(ctx)
 	if err != nil {
@@ -442,6 +442,9 @@ func (r *Runner) Snapshot(ctx context.Context, date string) (int, error) {
 		err := tx.QueryRowContext(ctx, `SELECT obs_date, value FROM series_obs WHERE series_id = ? AND obs_date <= ? ORDER BY obs_date DESC LIMIT 1`, d.ID, date).Scan(&od, &v)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return n, err
+		}
+		if on, derr := day(date); derr == nil && od.Valid && d.Derive.blankNow(od.String, d.StaleAfterDays, on) {
+			od, v = sql.NullString{}, sql.NullFloat64{} // stale input: no score today, never the last one carried forward
 		}
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO shadow_snapshots (snapshot_date, series_id, value, score, obs_date) VALUES (?,?,?,NULL,?)
