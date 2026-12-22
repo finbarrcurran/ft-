@@ -2,7 +2,7 @@
 // its series in internal/cryptoindicators/definitions/macro_seed.json (or series_seed.json for a stored one).
 //
 // { page, group, id, title, tip,
-//   series: ['id' or { id, minus?: 'id' (difference on shared dates), label?, axis?: 'right', transform?: 'yoy' | 'sum:N' | 'ma:N' | 'drawdown' }],
+//   series: ['id' or { id, minus?: 'id' (difference on shared dates), label?, axis?: 'right', transform?: 'yoy' | 'sum:N' | 'ma:N' | 'drawdown' | 'base100' }],
 //   yoy: true        offers Level / Year on year; 'first' opens on year on year; mom: true adds Month on month,
 //   log, range ('5y' | '10y' | '20y' | 'max', default max), bands, lines, note, recessions: false,
 //   custom: 'name'   drawn by a function in macro-custom.js instead of the plain chart }
@@ -103,4 +103,20 @@ export const CHARTS = [
   { page: 'growth', group: 'Recessions', id: 'gdp-recession', title: 'RGDP Recession Indicator (%)', tip: 'A GDP-based estimate, published late.', series: ['fred_jhgdpbrindx'] },
   { page: 'growth', group: 'Recessions', id: 'cli', title: 'Leading Indicator (CLI), normal = 100', tip: 'Blends meant to lead or track the economy.', series: ['fred_usalolitoaastsam'], lines: [{ y: 100 }] },
   { page: 'growth', group: 'Recessions', id: 'coincident', title: 'Coincident Index (2007 = 100)', tip: 'Blends meant to lead or track the economy.', series: ['fred_usphci'], yoy: true },
+  { page: 'housing', group: 'Home prices', id: 'house-price-indexes', title: 'Purchase-Only Index and Case-Shiller (index)', tip: 'How home prices are moving.', series: ['fred_hpiponm226s', 'fred_csushpinsa'], yoy: true, mom: true, log: true },
+  { page: 'housing', group: 'Home prices', id: 'zillow', title: 'Zillow Home Value Index (USD)', tip: 'A typical home value.', series: ['fred_usaucsfrcondosmsamid'], yoy: true },
+  { page: 'housing', group: 'Home prices', id: 'price-to-rent', title: 'Price-to-rent (January 1987 = 100)', tip: 'Home prices against rents.', series: [{ id: 'd_price_to_rent', transform: 'base100' }] },
+  { page: 'housing', group: 'Home prices', id: 'listing-price', title: 'Median Listing Price (USD)', tip: 'What sellers are asking, and how often they change it.', series: ['fred_medlisprius'], yoy: true },
+  { page: 'housing', group: 'Home prices', id: 'listing-changes', title: 'Prices Increased and Reduced: number of listings', tip: 'What sellers are asking, and how often they change it.', series: ['fred_priinccouus', 'fred_priredcouus'], yoy: true },
+  { page: 'housing', group: 'Rates and loans', id: 're-delinquency', title: 'Delinquency on Real Estate Loans (%)', tip: 'Cost of home loans and signs of strain.', series: ['fred_drsreacbs'] },
+  { page: 'housing', group: 'Rates and loans', id: 're-demand', title: 'Demand for Real Estate Loans (net % of banks seeing stronger demand)', tip: 'Cost of home loans and signs of strain.', series: ['fred_sublpdhmdenq', 'fred_sublpdhmdgnq', 'fred_sublpdrcdn'], lines: [{ y: 0 }] },
+  { page: 'housing', group: 'Sales and building', id: 'sales-price', title: 'Sales Price of Houses Sold: median and average (USD)', tip: 'What is selling, at what price and how quickly.', series: ['fred_mspus', 'fred_aspus'], yoy: true, note: 'Census survey of new houses.' },
+  { page: 'housing', group: 'Sales and building', id: 'new-home-price', title: 'Sales Price of New Houses: median, monthly (USD)', tip: 'What is selling, at what price and how quickly.', series: ['fred_mspnhsus'], yoy: true },
+  { page: 'housing', group: 'Sales and building', id: 'new-home-sales', title: 'New Home Sales (annual rate) and New Homes For Sale (thousands)', tip: 'What is selling, at what price and how quickly.', series: ['fred_hsn1f', 'fred_hnfsepussa'], yoy: true },
+  { page: 'housing', group: 'Sales and building', id: 'months-supply', title: 'For Sale / Sold: months of supply, and Months To Sell', tip: 'What is selling, at what price and how quickly.', series: ['fred_msacsr', 'fred_mnmfs'] },
+  { page: 'housing', group: 'Sales and building', id: 'housing-starts', title: 'Units Started (annual rate) and Under Construction (thousands)', tip: 'How much is being built.', series: ['fred_houst', 'fred_undcontsa'], yoy: true },
+  { page: 'housing', group: 'Ownership and wealth', id: 'homeownership', title: 'Homeownership Rate (%)', tip: 'Ownership, vacancies and household wealth.', series: ['fred_rhorusq156n'] },
+  { page: 'housing', group: 'Ownership and wealth', id: 'rental-vacancy', title: 'Rental Vacancy Rate (%)', tip: 'Ownership, vacancies and household wealth.', series: ['fred_rrvrusq156n'] },
+  { page: 'housing', group: 'Ownership and wealth', id: 'owners-equity', title: 'Owners\' Equity in Real Estate and Household Net Worth (USD mn)', tip: 'Ownership, vacancies and household wealth.', series: ['fred_oehrenwbshno', 'fred_tnwbshno'], yoy: true, log: true },
+  { page: 'housing', group: 'Ownership and wealth', id: 'furniture', title: 'Furniture Sales (USD mn a month)', tip: 'Ownership, vacancies and household wealth.', series: ['fred_rsfhfs'], yoy: true },
 ];
