@@ -96,3 +96,11 @@ test('pctText never prints a signed zero', () => {
   assert.equal(pctText(0.06, true), '+0.1%');
   assert.equal(pctText(-1.87), '-1.9%');
 });
+
+import { logTicks } from '../web/chartmath.js';
+
+test('logTicks gives round values inside the range', () => {
+  assert.deepEqual(logTicks(0.05, 120000), [0.1, 1, 10, 100, 1000, 10000, 100000]);
+  assert.deepEqual(logTicks(14000, 130000), [20000, 50000, 100000]);
+  assert.deepEqual(logTicks(3100, 7900), [4000, 5000, 6000]);
+});

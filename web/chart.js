@@ -10,9 +10,10 @@
 // Pure helpers live in chartmath.js so they can be tested without a browser.
 
 import uPlot from '/vendor/uplot.esm.js';
-import { alignSeries, canLog, clipBands, fmtNum, rangeStart, recessionSpans, toTs } from '/chartmath.js';
+import { alignNumeric, alignSeries, canLog, clipBands, fmtNum, logTicks, rangeStart, recessionSpans, toTs } from '/chartmath.js';
 
 export const SHADOW_LABEL = 'shadow: not in the composite';
+export const PERSONAL_LABEL = 'Personal use only, not investment advice.';
 const PALETTE = ['#4a9eff', '#ffb840', '#10c87c', '#f55070', '#b48cff', '#40d0e0'];
 
 const cache = new Map(); // id -> Promise<history>; one fetch per series per page load
@@ -50,7 +51,12 @@ function el(tag, cls, text) {
  * makeChart(container, cfg) -> { update(cfg), destroy() }
  * cfg: {
  *   title: string,
- *   series: [{ label, dates:[YYYY-MM-DD], values:[number], color?, axis?: 'left'|'right', unit?, provisionalLast?, width? }],
+ *   series: [{ label, dates:[YYYY-MM-DD], values:[number], color?, axis?: 'left'|'right', unit?, provisionalLast?, width?,
+ *              x?:[number] (with xLabel: a number axis instead of dates), dash?:[on,off], bars?:true,
+ *              gaps?:true (a missing date breaks the line), pointColors?:[css] (one dot per value instead of a line) }],
+ *   xLabel: string,                     // turns on the number axis, e.g. 'day'; series then give x, not dates
+ *   lines: [{ y, label?, color? }],     // horizontal lines on the left axis
+ *   markers: [{ date, label?, color?, up? }],  // triangles on the first series
  *   log: boolean,                       // ask for a log y axis (left axis)
  *   bands: [{ from, to, color?, label? }],   // horizontal bands on the left axis
  *   recessions: { dates, values } | null,    // fred_usrec history
@@ -67,6 +73,7 @@ export function makeChart(container, cfg) {
   let bands = [];
   let readoutSeries = [];
   let logNote = '';
+  let idle = null;
 
   container.textContent = '';
   const card = el('div', 'chart-card');
@@ -78,21 +85,26 @@ export function makeChart(container, cfg) {
   const readout = el('div', 'chart-readout', ' ');
   const host = el('div', 'chart-host');
   const note = el('div', 'chart-note');
-  card.append(head, readout, host, note);
+  card.append(head, readout, host, note, el('div', 'chart-personal', PERSONAL_LABEL));
   container.append(card);
 
   function build(c) {
     cur = c;
     title.textContent = c.title || '';
-    const series = c.series.filter((s) => s.dates && s.dates.length);
+    const numeric = !!c.xLabel;
+    const series = c.series.filter((s) => (numeric ? s.x && s.x.length : s.dates && s.dates.length));
     readoutSeries = series;
     note.textContent = c.note || '';
     if (!series.length) {
       host.textContent = '';
-      host.append(el('div', 'chart-empty', 'No data yet'));
+      host.append(el('div', 'chart-empty', c.empty || 'No data yet'));
+      ranges.textContent = '';
+      readout.textContent = ' ';
+      if (plot) plot.destroy();
+      plot = null;
       return;
     }
-    const { x, ys } = alignSeries(series);
+    const { x, ys } = numeric ? alignNumeric(series) : alignSeries(series);
     const wantLog = !!c.log;
     const useLog = wantLog && canLog(ys);
     logNote = wantLog && !useLog ? 'Log scale needs every value above zero; shown linear.' : '';
@@ -107,25 +119,28 @@ export function makeChart(container, cfg) {
     series.forEach((s, i) => {
       uSeries.push({
         label: s.label,
-        stroke: s.color || PALETTE[i % PALETTE.length],
+        stroke: s.pointColors ? 'transparent' : s.color || PALETTE[i % PALETTE.length],
         width: s.width || 1.5,
         scale: s.axis === 'right' ? 'y2' : 'y',
-        spanGaps: true,
+        spanGaps: !s.gaps,
+        ...(s.dash ? { dash: s.dash } : {}),
+        ...(s.bars ? { paths: uPlot.paths.bars({ size: [0.7, 40] }), fill: s.color || PALETTE[i % PALETTE.length], spanGaps: false } : {}),
         points: { show: false },
       });
     });
     const axes = [
-      { stroke: text, grid: { stroke: grid, width: 1 }, ticks: { stroke: grid } },
+      { stroke: text, grid: { stroke: grid, width: 1 }, ticks: { stroke: grid }, ...(numeric ? { values: (u, vals) => vals.map((v) => (c.xFormat ? c.xFormat(v) : String(v))) } : {}) },
       {
         scale: 'y',
         stroke: text,
         grid: { stroke: grid, width: 1 },
         ticks: { stroke: grid },
         size: 64,
+        ...(useLog ? { splits: (u, ax, lo, hi) => logTicks(lo, hi), filter: (u, splits) => splits } : {}),
         values: (u, vals) => vals.map((v) => fmtNum(v, series[0].unit)),
       },
     ];
-    const scales = { x: { time: true }, y: { distr: useLog ? 3 : 1, log: 10, auto: true } };
+    const scales = { x: { time: !numeric }, y: { distr: useLog ? 3 : 1, log: 10, auto: true, ...(useLog ? { range: (u, lo, hi) => [lo * 0.92, hi * 1.08] } : {}) } };
     if (hasRight) {
       const rs = series.find((s) => s.axis === 'right');
       axes.push({ scale: 'y2', side: 1, stroke: text, grid: { show: false }, ticks: { stroke: grid }, size: 64, values: (u, vals) => vals.map((v) => fmtNum(v, rs.unit)) });
@@ -171,8 +186,57 @@ export function makeChart(container, cfg) {
         ],
         draw: [
           (u) => {
-            // hollow ring on a provisional last point
             const { ctx } = u;
+            const { left, top, width, height } = u.bbox;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(left, top, width, height);
+            ctx.clip();
+            for (const ln of c.lines || []) {
+              const y = Math.round(u.valToPos(ln.y, 'y', true));
+              if (!(y >= top && y <= top + height)) continue;
+              ctx.strokeStyle = ln.color || text;
+              ctx.lineWidth = devicePixelRatio;
+              ctx.setLineDash([5 * devicePixelRatio, 4 * devicePixelRatio]);
+              ctx.beginPath();
+              ctx.moveTo(left, y);
+              ctx.lineTo(left + width, y);
+              ctx.stroke();
+              if (ln.label) {
+                ctx.font = `${Math.round(10 * devicePixelRatio)}px sans-serif`;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'alphabetic';
+                ctx.fillStyle = ln.color || text;
+                ctx.fillText(ln.label, left + 6, y - 4 * devicePixelRatio);
+              }
+            }
+            ctx.setLineDash([]);
+            series.forEach((s, i) => {
+              if (!s.pointColors) return;
+              const sc = s.axis === 'right' ? 'y2' : 'y';
+              const r = 1.6 * devicePixelRatio;
+              const col = new Map((numeric ? s.x : s.dates.map(toTs)).map((t, k) => [t, s.pointColors[k]]));
+              for (let k = 0; k < x.length; k++) {
+                if (ys[i][k] === null || !col.get(x[k])) continue;
+                ctx.fillStyle = col.get(x[k]);
+                ctx.fillRect(u.valToPos(x[k], 'x', true) - r, u.valToPos(ys[i][k], sc, true) - r, 2 * r, 2 * r);
+              }
+            });
+            for (const m of c.markers || []) {
+              const k = x.indexOf(toTs(m.date));
+              if (k < 0 || ys[0][k] === null) continue;
+              const px = u.valToPos(x[k], 'x', true);
+              const py = u.valToPos(ys[0][k], 'y', true);
+              const d = (m.up ? 1 : -1) * 6 * devicePixelRatio;
+              ctx.fillStyle = m.color || text;
+              ctx.beginPath();
+              ctx.moveTo(px, py + d * 0.6);
+              ctx.lineTo(px - 5 * devicePixelRatio, py + d * 2.2);
+              ctx.lineTo(px + 5 * devicePixelRatio, py + d * 2.2);
+              ctx.fill();
+            }
+            ctx.restore();
+            // hollow ring on a provisional last point
             series.forEach((s, i) => {
               if (!s.provisionalLast) return;
               const col = ys[i];
@@ -197,10 +261,10 @@ export function makeChart(container, cfg) {
           (u) => {
             const i = u.cursor.idx;
             if (i === null || i === undefined) {
-              readout.textContent = ' ';
+              if (idle) idle();
               return;
             }
-            const d = new Date(u.data[0][i] * 1000).toISOString().slice(0, 10);
+            const d = numeric ? `${c.xLabel} ${c.xFormat ? c.xFormat(u.data[0][i]) : u.data[0][i]}` : new Date(u.data[0][i] * 1000).toISOString().slice(0, 10);
             readout.textContent = '';
             readout.append(el('span', 'chart-readout-date', d));
             readoutSeries.forEach((s, k) => {
@@ -216,12 +280,28 @@ export function makeChart(container, cfg) {
       },
     };
 
+    // With no cursor on the chart the readout is its legend.
+    idle = () => {
+      readout.textContent = '';
+      series.forEach((s, k) => {
+        const chip = el('span', 'chart-readout-item');
+        const sw = el('i', 'chart-swatch');
+        sw.style.background = s.color || PALETTE[k % PALETTE.length];
+        chip.append(sw, document.createTextNode(s.label));
+        readout.append(chip);
+      });
+    };
+    idle();
     if (plot) plot.destroy();
     host.textContent = '';
     plot = new uPlot(opts, [x, ...ys], host);
     // initial range
-    applyRange(c.range || '10y', x);
-    renderRanges(c, x);
+    if (numeric) {
+      ranges.textContent = '';
+    } else {
+      applyRange(c.range || '10y', x);
+      renderRanges(c, x);
+    }
   }
 
   function applyRange(key, x) {
