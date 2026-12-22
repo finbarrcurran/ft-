@@ -92,9 +92,16 @@ func rateUnit(u string) bool {
 	return false
 }
 
-// List returns every enabled series with its latest value, four-week change, expanding-window percentile and freshness.
-func List(ctx context.Context, db *sql.DB, now time.Time) ([]Item, error) {
-	sts, err := Statuses(ctx, db, now)
+// List returns the named series, or without names every enabled series of the 00:45 job, with its latest value, four-week change, expanding-window percentile and freshness.
+func List(ctx context.Context, db *sql.DB, now time.Time, ids ...string) ([]Item, error) {
+	where, args := "d.schedule = 'daily'", []any(nil)
+	if len(ids) > 0 {
+		where = "d.id IN (?" + strings.Repeat(",?", len(ids)-1) + ")"
+		for _, id := range ids {
+			args = append(args, id)
+		}
+	}
+	sts, err := statuses(ctx, db, now, where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +110,7 @@ func List(ctx context.Context, db *sql.DB, now time.Time) ([]Item, error) {
 		state[s.ID] = s
 	}
 	rows, err := db.QueryContext(ctx, `SELECT id, name, family, provider, frequency, unit, class, note, attribution,
-	       derive_json FROM series_def WHERE enabled = 1 ORDER BY family, id`)
+	       derive_json FROM series_def d WHERE enabled = 1 AND `+where+` ORDER BY family, id`, args...)
 	if err != nil {
 		return nil, err
 	}

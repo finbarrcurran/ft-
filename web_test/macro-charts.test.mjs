@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import './loader.mjs';
+
+const { CHARTS } = await import('../web/macro-charts.js');
+const { MACRO_PAGES } = await import('../web/macro-pages.js');
+const { applyTransform } = await import('../web/chartmath.js');
+const E = JSON.parse(readFileSync(new URL('./expected/transforms.json', import.meta.url)));
+const seed = (f) => { const j = JSON.parse(readFileSync(new URL(`../internal/cryptoindicators/definitions/${f}`, import.meta.url))); return j.series || j; };
+const macro = seed('macro_seed.json');
+const all = new Set([...seed('series_seed.json'), ...macro].map((s) => s.id));
+
+test('every chart is complete and names only defined series', () => {
+  const ids = new Set();
+  for (const c of CHARTS) {
+    assert.ok(MACRO_PAGES.find((p) => p.id === c.page && p.more), `${c.id}: page ${c.page}`);
+    for (const k of ['group', 'id', 'title', 'tip']) assert.ok(c[k], `${c.id}: ${k}`);
+    assert.ok(!ids.has(c.id), `duplicate chart ${c.id}`);
+    ids.add(c.id);
+    assert.ok(c.custom || (c.series || []).length, c.id);
+    for (const s of c.series || []) assert.ok(all.has(s.id || s), `${c.id}: ${s.id || s} is not defined`);
+  }
+});
+
+test('every display series is used by a chart or by another series, and has a later schedule', () => {
+  const used = new Set(CHARTS.flatMap((c) => (c.series || []).map((s) => s.id || s)));
+  for (const s of macro) for (const i of (s.derive || {}).inputs || []) used.add(i);
+  for (const s of macro) {
+    assert.ok(used.has(s.id), `${s.id} is fetched but never shown`);
+    assert.ok(['national', 'states'].includes(s.schedule), s.id);
+    assert.ok(s.unit, `${s.id}: unit`);
+  }
+});
+
+const near = (got, want) => {
+  assert.deepEqual(got.dates, want.map((r) => r[0]));
+  got.values.forEach((v, i) => assert.ok(Math.abs(v - want[i][1]) < 1e-9, got.dates[i]));
+};
+test('year on year and trailing sums match a separate calculation, and never use later data', () => {
+  near(applyTransform(E.daily, 'yoy'), E.yoyDaily);
+  near(applyTransform(E.month, 'yoy'), E.yoyMonth);
+  near(applyTransform(E.month, 'sum:12'), E.sum);
+  const n = 800;
+  const part = applyTransform({ dates: E.daily.dates.slice(0, n), values: E.daily.values.slice(0, n) }, 'yoy');
+  assert.deepEqual(part.values, applyTransform(E.daily, 'yoy').values.slice(0, part.values.length));
+});

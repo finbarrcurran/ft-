@@ -1,0 +1,107 @@
+// macro-more.js — the "More charts" picker of a Macro & Markets sub-tab. The list is macro-charts.js; nothing is fetched
+// until a chart is picked.
+
+import { makeChart, fetchHistory, seriesFor } from '/chart.js';
+import { applyTransform } from '/chartmath.js';
+import { CHARTS } from '/macro-charts.js';
+
+// Charts that are more than lines over time: name -> async (host, chart, ctx).
+const CUSTOM = {};
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+async function items(ids) {
+  const r = await fetch(`/api/series?ids=${ids.map(encodeURIComponent).join(',')}`, { credentials: 'same-origin' });
+  if (!r.ok) throw new Error(`series list: HTTP ${r.status}`);
+  return new Map(((await r.json()).series || []).map((s) => [s.id, s]));
+}
+
+async function plain(host, chart, ctx) {
+  const specs = chart.series.map((s) => (typeof s === 'string' ? { id: s } : s));
+  const [hist, list] = await Promise.all([Promise.all(specs.map((s) => fetchHistory(s.id))), items([...new Set(specs.map((s) => s.id))])]);
+  if (ctx.gone()) return;
+  let yoy = chart.yoy === 'first';
+  const slot = el('div', 'macro-panel');
+  const cfg = () => ({
+    title: chart.title + (yoy ? ' – year on year (%)' : ''),
+    series: specs.map((s, i) => {
+      const t = applyTransform(hist[i], yoy ? 'yoy' : s.transform);
+      return seriesFor({ ...hist[i], ...t, name: s.label || hist[i].name }, { axis: yoy ? undefined : s.axis, unit: t.unit });
+    }),
+    log: !!chart.log && !yoy,
+    bands: chart.bands,
+    lines: yoy ? [{ y: 0 }] : chart.lines,
+    recessions: chart.recessions === false ? null : ctx.recessions,
+    note: chart.note,
+    range: chart.range || 'max',
+  });
+  if (chart.yoy) {
+    const bar = el('div', 'pe-controls');
+    const sel = el('select');
+    sel.setAttribute('aria-label', 'Level or year on year');
+    for (const [v, t] of [['level', 'Level'], ['yoy', 'Year on year']]) {
+      const o = el('option', null, t);
+      o.value = v;
+      sel.append(o);
+    }
+    sel.value = yoy ? 'yoy' : 'level';
+    bar.append(sel);
+    host.append(bar);
+    sel.addEventListener('change', () => { yoy = sel.value === 'yoy'; plot.update(cfg()); });
+  }
+  host.append(slot);
+  const plot = makeChart(slot, cfg());
+  host.append(ctx.table([...new Set(specs.map((s) => s.id))], list));
+}
+
+/** renderMore(host, { page, list, recessions, table }) adds the picker. table is macro.js's series table. */
+export function renderMore(host, { page, list, recessions, table }) {
+  const charts = CHARTS.filter((c) => c.page === page);
+  if (!charts.length) return;
+  const box = el('section', 'pe-card');
+  const bar = el('div', 'pe-controls');
+  const sel = el('select');
+  sel.setAttribute('aria-label', 'More charts');
+  const first = el('option', null, `More charts (${charts.length})`);
+  first.value = '';
+  sel.append(first);
+  const groups = new Map();
+  for (const c of charts) {
+    if (!groups.has(c.group)) {
+      const g = el('optgroup');
+      g.label = c.group;
+      groups.set(c.group, g);
+      sel.append(g);
+    }
+    const o = el('option', null, c.title);
+    o.value = c.id;
+    groups.get(c.group).append(o);
+  }
+  const out = el('div');
+  bar.append(sel);
+  box.append(bar, out);
+  host.append(box);
+  let turn = 0;
+  sel.addEventListener('change', async () => {
+    const my = ++turn;
+    const chart = charts.find((c) => c.id === sel.value);
+    out.textContent = '';
+    if (!chart) return;
+    const slot = el('div');
+    slot.append(el('div', 'pe-tip', chart.tip));
+    out.append(slot);
+    const wait = el('div', 'macro-note', 'loading…');
+    slot.append(wait);
+    try {
+      await (chart.custom ? CUSTOM[chart.custom] : plain)(slot, chart, { list, recessions, table, items, gone: () => my !== turn });
+    } catch (e) {
+      slot.append(el('div', 'macro-error', `${chart.title}: ${e.message}`));
+    }
+    wait.remove();
+  });
+}
