@@ -3,7 +3,7 @@
 
 import { makeChart, fetchHistory } from '/chart.js';
 import { renderTable } from '/price-engine.js';
-import { shiftDate, valueOn, curveOn, inversionEpisodes, pathOf, nextRecession, daysBetween } from '/macro-custom-math.js';
+import { shiftDate, valueOn, curveOn, inversionEpisodes, pathOf, nextRecession, daysBetween, recessionStats } from '/macro-custom-math.js';
 
 const COLORS = ['#ffb840', '#10c87c', '#b48cff', '#40d0e0', '#f55070', '#d8a0a0', '#9fb870', '#8894c8', '#c89060', '#70b0a0'];
 
@@ -93,4 +93,16 @@ async function inversion(host, chart, ctx) {
   draw();
 }
 
-export const CUSTOM = { curve, inversion };
+// recessionStats: one row per NBER recession, newest first.
+async function pastRecessions(host, chart, ctx) {
+  const [usrec, unrate, spx] = await Promise.all(chart.series.map(fetchHistory));
+  if (ctx.gone()) return;
+  const pc = (v) => (v === null ? null : `${v.toFixed(1)}%`);
+  host.append(renderTable({
+    head: ['First month', 'Last month', 'Months', 'Rise in unemployment (pct pts)', 'Largest fall in the S&P'],
+    rows: recessionStats(usrec, unrate, spx).reverse().map((r) => [r.start.slice(0, 7), r.end ? r.end.slice(0, 7) : 'not over', r.months, r.rise === null ? null : `+${r.rise.toFixed(1)}`, pc(r.fall)]),
+    note: 'Unemployment: lowest rate in the year up to the first month, to the highest rate from then until a year after the last month; data from 1948. S&P: largest fall from a high to a later low between a year before the first month and the last month, on monthly averages, without dividends; daily falls are deeper.',
+  }));
+}
+
+export const CUSTOM = { curve, inversion, recessionStats: pastRecessions };

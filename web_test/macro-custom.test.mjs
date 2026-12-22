@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './loader.mjs';
 
-const { shiftDate, valueOn, curveOn, inversionEpisodes, pathOf, nextRecession } = await import('../web/macro-custom-math.js');
+const { shiftDate, valueOn, curveOn, inversionEpisodes, pathOf, nextRecession, recessionStats } = await import('../web/macro-custom-math.js');
 const { minusSeries } = await import('../web/chartmath.js');
 const E = JSON.parse(readFileSync(new URL('./expected/macro_custom.json', import.meta.url)));
 const H = { dates: E.dates, values: E.values };
@@ -26,4 +26,17 @@ test('values and curves on a date', () => {
   assert.equal(nextRecession({ dates: ['2020-02-01', '2020-03-01'], values: [1, 0] }, '2020-02-17'), null);
   const m = minusSeries({ dates: ['1', '2', '3'], values: [5, 6, 7], unit: '%' }, { dates: ['1', '3'], values: [1, 2] });
   assert.deepEqual([m.dates, m.values, m.unit], [['1', '3'], [4, 5], 'pct pts']);
+});
+
+test('past recession table matches a separate calculation', () => {
+  const h = (values) => ({ dates: E.months, values });
+  const got = recessionStats(h(E.rec), h(E.un), h(E.px));
+  assert.equal(got.length, E.stats.length);
+  got.forEach((r, i) => {
+    const [start, end, months, rise, fall] = E.stats[i];
+    assert.deepEqual([r.start, r.end, r.months], [start, end, months]);
+    assert.ok(Math.abs(r.rise - rise) < 1e-9 && Math.abs(r.fall - fall) < 1e-9, start);
+  });
+  const late = recessionStats(h(E.rec), { dates: ['2000-01-01'], values: [5] }, { dates: ['2000-01-01'], values: [5] });
+  assert.deepEqual([late[0].rise, late[0].fall], [null, null]);
 });
