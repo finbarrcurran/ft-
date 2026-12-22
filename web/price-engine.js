@@ -126,14 +126,14 @@ function renderControls(view, opt, onChange) {
 
 /** renderPriceEngine(host, { asset }) draws the price block into host, opening on asset. */
 export function renderPriceEngine(host, { asset = 'btc' } = {}) {
-  return renderViews(host, { title: 'Price charts', views: VIEWS, groups: GROUPS, assets: ASSETS, asset, overview: 'Overview: price, fall from the high, RSI' });
+  return renderViews(host, { title: 'Price charts', views: VIEWS, groups: GROUPS, assets: ASSETS, asset, shade: true, overview: 'Overview: price, fall from the high, RSI' });
 }
 
 /**
  * renderViews(host, opts) is the block itself, usable without an asset picker (leave assets out: ctx.a is then empty).
- * Views marked main are the overview; the rest load only when picked.
+ * shade: recession shading on every dated chart (never on a crypto asset). Views marked main are the overview; the rest load only when picked.
  */
-export async function renderViews(host, { title, views, groups, overview, assets = [], asset = null }) {
+export async function renderViews(host, { title, views, groups, overview, assets = [], asset = null, shade = false }) {
   const root = el('section', 'pe-root');
   root.append(el('h3', 'pe-title', title));
   const bar = el('div', 'pe-bar');
@@ -194,6 +194,7 @@ export async function renderViews(host, { title, views, groups, overview, assets
       } catch (e) {
         r = { error: `${view.label}: ${e.message}` };
       }
+      const rec = shade && !a.crypto ? await fetchHistory('fred_usrec').catch(() => null) : null;
       if (mine !== turn || !out.isConnected) return;
       while (mineCharts.length) mineCharts.pop().destroy();
       out.textContent = '';
@@ -204,7 +205,7 @@ export async function renderViews(host, { title, views, groups, overview, assets
         out.append(c);
         const span = !a.id ? '' : a.crypto ? 'Daily windows count calendar days.' : 'Daily windows count trading days.';
         const prov = (cfg.series || []).some((s) => s.provisionalLast) ? 'Hollow ring: the current week is not finished.' : '';
-        mineCharts.push(makeChart(c, { ranges: ['1y', '3y', '5y', 'max'], range: '5y', ...cfg, note: [cfg.note, a.note, prov, span].filter(Boolean).join(' ') }));
+        mineCharts.push(makeChart(c, { ranges: ['1y', '3y', '5y', 'max'], range: '5y', recessions: rec, ...cfg, note: [cfg.note, a.note, prov, span].filter(Boolean).join(' ') }));
       }
       for (const t of r.tables || []) out.append(renderTable(t));
       if (r.note) out.append(el('div', 'macro-note', r.note));
