@@ -1211,6 +1211,126 @@
       "enabled": true
     },
     {
+      "id": "d_btc_price_vs_140d",
+      "name": "BTC price / 140-day average",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_btc_price_usd"
+        ],
+        "n": 140
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "price against its 20-week (140-day) average",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_mayer",
+      "name": "BTC Mayer multiple (price / 200-day average)",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_btc_price_usd"
+        ],
+        "n": 200
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_corridor_position",
+      "name": "BTC position in the FT corridor",
+      "family": "C03",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_btc_price_vs_140d"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of days up to that date with price / 140-day average at or below today's (no look-ahead); needs 365 values first. FT's own version, not Cowen's Corridor",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_eth_price_vs_140d",
+      "name": "ETH price / 140-day average",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_eth_price_usd"
+        ],
+        "n": 140
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "price against its 20-week (140-day) average",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_eth_mayer",
+      "name": "ETH Mayer multiple (price / 200-day average)",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_eth_price_usd"
+        ],
+        "n": 200
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_eth_corridor_position",
+      "name": "ETH position in the FT corridor",
+      "family": "C03",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_eth_price_vs_140d"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of days up to that date with price / 140-day average at or below today's (no look-ahead); needs 365 values first. FT's own version, not Cowen's Corridor",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "d_btc_price_1400dma",
       "name": "BTC price, 200-week (1,400-day) average",
       "family": "C05",

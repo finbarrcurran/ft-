@@ -13,6 +13,7 @@ import { weekly } from '/price-math.js';
 import { TREND_VIEWS } from '/price-trend.js';
 // momentum views
 // regression views
+import { REGRESSION_VIEWS } from '/price-regression.js';
 // returns views
 // cycles views
 // extras views
@@ -32,6 +33,7 @@ export const VIEWS = [
   ...TREND_VIEWS,
   // momentum
   // regression
+  ...REGRESSION_VIEWS,
   // returns
   // cycles
   // extras
