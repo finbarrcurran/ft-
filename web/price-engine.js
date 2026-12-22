@@ -107,7 +107,7 @@ function renderControls(view, opt, onChange) {
       lab.append(document.createTextNode(c.label), i);
     } else {
       const s = el('select');
-      for (const ch of c.choices) {
+      for (const ch of typeof c.choices === 'function' ? c.choices() : c.choices) {
         const [v, text] = Array.isArray(ch) ? ch : [ch, ch];
         const o = el('option', null, text);
         o.value = v;
