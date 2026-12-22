@@ -460,6 +460,268 @@
       "enabled": true
     },
     {
+      "id": "fred_permit",
+      "name": "Building permits, total units",
+      "family": "M12",
+      "provider": "fred",
+      "provider_key": "PERMIT",
+      "frequency": "monthly",
+      "unit": "thousands, annual rate",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_drtscilm",
+      "name": "Banks tightening standards on business loans (net share, large and middle-market firms)",
+      "family": "M07",
+      "provider": "fred",
+      "provider_key": "DRTSCILM",
+      "frequency": "quarterly",
+      "unit": "%",
+      "stale_after_days": 220,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "Senior Loan Officer Opinion Survey, dated the first day of the quarter",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_curve",
+      "name": "Recession signal: months of the last 18 with an inverted 10y-3m curve",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "months",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_t10y3m"
+        ],
+        "form": "below_zero_18m",
+        "delay": "month_end",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_lending",
+      "name": "Recession signal: banks tightening business lending",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_drtscilm"
+        ],
+        "form": "level",
+        "delay": "quarter",
+        "max_age": 220
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_nfci",
+      "name": "Recession signal: financial conditions (NFCI)",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "index",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_nfci"
+        ],
+        "form": "level",
+        "delay": "week",
+        "max_age": 14
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_permits",
+      "name": "Recession signal: building permits, year on year",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_permit"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_sahm",
+      "name": "Recession signal: Sahm rule",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "pct pts",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_sahmrealtime"
+        ],
+        "form": "level",
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_indpro",
+      "name": "Recession signal: industrial production, year on year",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_indpro"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_payrolls",
+      "name": "Recession signal: payrolls, average monthly change over 3 months",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "thousands",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_payems"
+        ],
+        "form": "avg_change_3m",
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_claims",
+      "name": "Recession signal: jobless claims, 4-week average, year on year",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_icsa"
+        ],
+        "form": "yoy_4w",
+        "delay": "week",
+        "max_age": 14
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_early_count",
+      "name": "Recession risk: early-warning signals on",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "count",
+      "derive": {
+        "op": "count",
+        "inputs": [
+          "d_rec_curve",
+          "d_rec_lending",
+          "d_rec_nfci",
+          "d_rec_permits"
+        ],
+        "rules": [
+          ">=3",
+          ">20",
+          ">0",
+          "<=-10"
+        ],
+        "blank_when_stale": true
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "shadow, not validated",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_now_count",
+      "name": "Recession risk: signals of a recession now",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "count",
+      "derive": {
+        "op": "count",
+        "inputs": [
+          "d_rec_sahm",
+          "d_rec_indpro",
+          "d_rec_payrolls",
+          "d_rec_claims"
+        ],
+        "rules": [
+          ">=0.5",
+          "<0",
+          "<0",
+          ">=15"
+        ],
+        "blank_when_stale": true
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "shadow, not validated",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "d_btc_puell",
       "name": "BTC Puell multiple (issuance / its 365-day mean)",
       "family": "C14",

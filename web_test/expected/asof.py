@@ -1,0 +1,41 @@
+"""Expected values for internal/series/asof_test.go: for each Friday, everything known by then is looked up and worked
+out from scratch.
+Run: python3 web_test/expected/asof.py > internal/series/testdata/asof.json"""
+import calendar, datetime as dt, json, random, statistics as st
+random.seed(33)
+D = dt.date; one = dt.timedelta(1)
+def add(d, m): y, k = divmod(d.year * 12 + d.month - 1 + m, 12); return D(y, k + 1, d.day)
+end = lambda d: D(d.year, d.month, calendar.monthrange(d.year, d.month)[1])
+daily, x, v = [], D(2018, 1, 2), 0.3
+while x <= D(2022, 6, 30):
+    v = v * 0.99 + random.gauss(0, 0.12)
+    if x.weekday() < 5: daily.append((x, round(v, 4)))
+    x += one
+monthly = [(add(D(2017, 1, 1), i), round(1000 + 12 * i + random.gauss(0, 60), 2)) for i in range(66) if i != 40]
+weekly = [(D(2018, 1, 6) + dt.timedelta(7 * i), round(220 + random.gauss(0, 25), 1)) for i in range(230)]
+quarterly = [(add(D(2018, 1, 1), 3 * i), round(random.gauss(5, 20), 1)) for i in range(17)]
+known = {"day": lambda d: d + one, "week": lambda d: d + 7 * one, "month_end": lambda d: end(d) + one,
+         "month": lambda d: end(add(d.replace(day=1), 1)), "quarter": lambda d: add(d, 3)}
+def newest(rows, T, delay):
+    k = [r for r in rows if known[delay](r[0]) <= T]
+    return k[-1] if k else None
+def level(rows, T, delay, age):
+    r = newest(rows, T, delay); return r[1] if r and (T - r[0]).days <= age else None
+def yoy(T):
+    r = newest(monthly, T, "month")
+    m = dict(monthly); p = m.get(add(r[0], -12)) if r else None
+    return None if not r or p is None or (T - r[0]).days > 100 else (r[1] / p - 1) * 100
+def avg3(T):
+    r = newest(monthly, T, "month"); m = dict(monthly); p = m.get(add(r[0], -3)) if r else None
+    return None if not r or p is None or (T - r[0]).days > 100 else (r[1] - p) / 3
+def claims(T):
+    r = [w for w in weekly if known["week"](w[0]) <= T]
+    return (st.fmean(w[1] for w in r[-4:]) / st.fmean(w[1] for w in r[-56:-52]) - 1) * 100
+def below(T):
+    first = D(T.year, T.month, 1); ms = [add(first, -k) for k in range(1, 19)]
+    return sum(st.fmean(v for d, v in daily if (d.year, d.month) == (m.year, m.month)) < 0 for m in ms)
+F = [D(2020, 3, 27), D(2021, 1, 1), D(2022, 5, 27)]
+s = lambda rows: [[d.isoformat(), v] for d, v in rows]
+print(json.dumps({"daily": s(daily), "monthly": s(monthly), "weekly": s(weekly), "quarterly": s(quarterly), "at": [f.isoformat() for f in F],
+  "below_zero_18m": [below(f) for f in F], "yoy": [yoy(f) for f in F], "avg_change_3m": [avg3(f) for f in F], "yoy_4w": [claims(f) for f in F],
+  "weekly_level": [level(weekly, f, "week", 14) for f in F], "quarterly_level": [level(quarterly, f, "quarter", 220) for f in F]}))

@@ -46,6 +46,7 @@ export const MACRO_PAGES = [
   {
     id: 'growth',
     label: 'Growth & Labor',
+    dash: ['recession'], // risk dashboards at the top (dash.js)
     panels: [
       { title: 'Unemployment rate (%)', series: [{ id: 'fred_unrate' }], range: '20y' },
       { title: 'Sahm rule (pct pts; 0.5 or more has marked the start of every recession since 1970) and smoothed recession probability (%, right)', series: [{ id: 'fred_sahmrealtime' }, { id: 'fred_recprousm156n', axis: 'right' }], bands: [{ from: 0.5, to: 20, label: '0.5', color: 'rgba(245,80,110,0.10)' }], range: '20y' },

@@ -46,7 +46,7 @@ type Def struct {
 }
 
 // DeriveSpec is a JSON transform. Op is one of ratio, difference, product, yoy, change, rolling_mean,
-// expanding_percentile, expanding_std, expanding_zscore, linear_combination, running_sum, drawdown, log_trend_gap, mean. Every op uses only observations dated on or before the output date.
+// expanding_percentile, expanding_std, expanding_zscore, linear_combination, running_sum, drawdown, log_trend_gap, mean, asof, count. Every op uses only observations dated on or before the output date.
 type DeriveSpec struct {
 	Op     string    `json:"op"`
 	Inputs []string  `json:"inputs"`
@@ -57,8 +57,16 @@ type DeriveSpec struct {
 	Origin string    `json:"origin,omitempty"`  // log_trend_gap: day zero of the log-days axis (YYYY-MM-DD)
 	Coeffs []float64 `json:"coeffs,omitempty"`  // linear_combination: one coefficient per input (the scale constants)
 
+	// The risk dashboards (asof.go). asof: the input shaped by Form, sampled every Friday as it was known then (Delay), with
+	// nothing once it is more than MaxAge days old. count: how many inputs pass their rule.
+	Form   string    `json:"form,omitempty"`
+	Delay  string    `json:"delay,omitempty"`
+	MaxAge int       `json:"max_age,omitempty"`
+	Rules  []string  `json:"rules,omitempty"`
+	Today  time.Time `json:"-"` // run date, set by the runner
+
 	// BlankWhenStale: once the newest value is older than the series' stale limit, the API and the nightly snapshot give
-	// no current value instead of the last one. Stored history is untouched. Only Risk v2 and its two groups use it.
+	// no current value instead of the last one. Stored history is untouched. Risk v2, its two groups and the risk dashboards use it.
 	BlankWhenStale bool `json:"blank_when_stale,omitempty"`
 }
 

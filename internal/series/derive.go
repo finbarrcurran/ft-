@@ -140,6 +140,14 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 			scale = *spec.Const
 		}
 		return meanOfStarted(ins, scale), nil
+	case "asof":
+		return asOfWeekly(a, spec)
+	case "count":
+		ins := make([][]Obs, len(spec.Inputs))
+		for i, id := range spec.Inputs {
+			ins[i] = in[id]
+		}
+		return countRules(ins, spec.Rules)
 	case "running_sum":
 		out := make([]Obs, len(a))
 		sum := 0.0
@@ -323,6 +331,26 @@ func (s *DeriveSpec) Validate(id string) error {
 		if s.Const == nil {
 			need = 2
 		}
+	case "asof":
+		if _, err := shape(nil, s.Form); err != nil {
+			return fmt.Errorf("series %s: %w", id, err)
+		}
+		if _, err := knownOn("2000-01-01", s.Delay); err != nil {
+			return fmt.Errorf("series %s: %w", id, err)
+		}
+		if s.MaxAge <= 0 {
+			return fmt.Errorf("series %s: asof needs max_age", id)
+		}
+	case "count":
+		if len(s.Inputs) == 0 || len(s.Rules) != len(s.Inputs) {
+			return fmt.Errorf("series %s: count needs one rule per input", id)
+		}
+		for _, r := range s.Rules {
+			if _, err := passes(0, r); err != nil {
+				return fmt.Errorf("series %s: %w", id, err)
+			}
+		}
+		return nil
 	case "yoy", "running_sum", "drawdown":
 	case "log_trend_gap":
 		if _, err := day(s.Origin); err != nil {
