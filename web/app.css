@@ -5792,6 +5792,31 @@ body.demo-active a[href^="/api/export.csv"] { display: none !important; }
 .macro-chip-error { color: rgb(var(--color-loss)); border-color: rgb(var(--color-loss) / 0.5); }
 .macro-error { color: rgb(var(--color-loss)); font-size: 0.8rem; padding: 0.6rem; border: 1px solid rgb(var(--color-loss) / 0.4); border-radius: var(--radius); margin-bottom: 0.9rem; }
 
+/* ----- Risk v2 card (Crypto Indicators > Price & Risk) ----------------- */
+.rv2-card { background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-border)); border-radius: var(--radius); padding: 0.8rem 0.9rem; margin-bottom: 1.1rem; }
+.rv2-title { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; }
+.rv2-title h3 { margin: 0; font-size: 1rem; }
+.rv2-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.6rem; margin: 0.6rem 0; }
+.rv2-score { display: flex; align-items: baseline; gap: 0.6rem; }
+.rv2-num { font-size: 2.4rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.rv2-none { font-size: 1.4rem; color: rgb(var(--color-text-muted)); }
+.rv2-zone { font-size: 0.85rem; font-weight: 600; border: 1px solid currentColor; border-radius: 999px; padding: 0.1rem 0.6rem; }
+.rv2-low { color: #4a9eff; } /* same blue as its band on the chart; the accent colour is amber, like High */
+.rv2-card td.dim { white-space: nowrap; }
+.rv2-mid { color: rgb(var(--color-text-muted)); }
+.rv2-high { color: rgb(var(--color-amber)); }
+.rv2-facts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.3rem; }
+.rv2-fact { display: flex; flex-direction: column; font-size: 0.82rem; }
+.rv2-fact-label { font-size: 0.7rem; color: rgb(var(--color-text-dim)); }
+.rv2-fact-value { font-variant-numeric: tabular-nums; }
+.rv2-why { flex-basis: 100%; font-size: 0.82rem; color: rgb(var(--color-amber)); }
+.rv2-fixed { font-size: 0.88rem; font-weight: 600; margin-bottom: 0.6rem; }
+.rv2-details { font-size: 0.8rem; margin-bottom: 0.8rem; }
+.rv2-details summary { cursor: pointer; color: rgb(var(--color-text-muted)); }
+.rv2-details dt { font-weight: 600; margin-top: 0.4rem; }
+.rv2-details dd { margin: 0; color: rgb(var(--color-text-muted)); }
+.rv2-misled h4 { margin: 0.4rem 0 0.3rem; font-size: 0.88rem; }
+
 /* ----- MSTR watch (Crypto Indicators sub-tab) ------------------------- */
 .mstr-head { background: rgb(var(--color-surface)); border: 1px solid rgb(var(--color-border)); border-radius: var(--radius); padding: 0.7rem 0.8rem; margin-bottom: 1rem; }
 .mstr-asof { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; align-items: center; font-size: 0.82rem; color: rgb(var(--color-text-muted)); }

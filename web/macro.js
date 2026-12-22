@@ -8,6 +8,7 @@ import { drawdownPct, movingAverage, fmtNum, pctText } from '/chartmath.js';
 import { renderSubNav, savedSub, saveSub } from '/subnav.js';
 import { MACRO_PAGES, CRYPTO_PAGES } from '/macro-pages.js';
 import { renderMstrWatch } from '/mstr-watch.js';
+import { renderRiskV2 } from '/risk-v2.js';
 
 const BANNER = `${SHADOW_LABEL}. Free public data, shown for research. Personal use only, not investment advice.`;
 
@@ -156,6 +157,10 @@ export async function renderPage(body, page) {
   }
   if (body.dataset.token !== token) return;
   loading.remove();
+  if (page.riskV2) {
+    await renderRiskV2(body, list);
+    if (body.dataset.token !== token) return;
+  }
   body.append(renderTable(pageSeriesIds(page), list));
   const prov = pageSeriesIds(page).some((id) => list.get(id) && list.get(id).provisional);
   if (prov) body.append(el('div', 'macro-note', '* provisional: the newest month is still being revised and is left out of the percentile.'));
