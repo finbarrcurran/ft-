@@ -959,6 +959,302 @@
       "enabled": true
     },
     {
+      "id": "d_spx_1000dma",
+      "name": "S&P 500 average of the last 1,000 closes",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "index",
+      "derive": {
+        "op": "rolling_mean",
+        "inputs": [
+          "yh_spx"
+        ],
+        "n": 1000
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_vs_1000d",
+      "name": "S&P 500 price / its 1,000-close average",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "ratio",
+        "inputs": [
+          "yh_spx",
+          "d_spx_1000dma"
+        ]
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "about 200 weeks",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_drawdown",
+      "name": "S&P 500 fall from its highest close",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "%",
+      "derive": {
+        "op": "drawdown",
+        "inputs": [
+          "yh_spx"
+        ]
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_trend_gap",
+      "name": "S&P 500 gap from its constant-growth line",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ln",
+      "derive": {
+        "op": "log_trend_gap",
+        "inputs": [
+          "yh_spx"
+        ],
+        "origin": "1970-01-01",
+        "min_obs": 1000,
+        "mode": "linear"
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "ln(price) less a straight line fitted on time, refitted each day on data up to that day; needs 1,000 closes",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_vs_1000d_pctile",
+      "name": "S&P 500 price / 1,000-close average: percentile",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_spx_vs_1000d"
+        ],
+        "min_obs": 2520
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_drawdown_pctile",
+      "name": "S&P 500 fall from its high: percentile",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_spx_drawdown"
+        ],
+        "min_obs": 2520
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_trend_gap_pctile",
+      "name": "S&P 500 gap from its growth line: percentile",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_spx_trend_gap"
+        ],
+        "min_obs": 2520
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cape_pctile",
+      "name": "Shiller CAPE: percentile",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "shiller_cape"
+        ],
+        "min_obs": 120
+      },
+      "stale_after_days": 100,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "finalised months only",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_ecy_pctile",
+      "name": "Excess CAPE yield: percentile, turned round (low yield = stretched)",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "shiller_ecy"
+        ],
+        "min_obs": 120,
+        "invert": true
+      },
+      "stale_after_days": 100,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "finalised months only",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_cape_known",
+      "name": "CAPE percentile as known each day",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "asof_on",
+        "inputs": [
+          "d_cape_pctile",
+          "yh_spx"
+        ],
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 6,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "a month counts from one month after it ends",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_ecy_known",
+      "name": "Excess CAPE yield percentile as known each day (low yield = stretched)",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "asof_on",
+        "inputs": [
+          "d_ecy_pctile",
+          "yh_spx"
+        ],
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 6,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "a month counts from one month after it ends",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_price_group",
+      "name": "S&P 500 risk: price group",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-100",
+      "derive": {
+        "op": "mean",
+        "inputs": [
+          "d_spx_vs_1000d_pctile",
+          "d_spx_drawdown_pctile",
+          "d_spx_trend_gap_pctile"
+        ],
+        "const": 100,
+        "blank_when_stale": true
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "shadow, not validated",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_valuation_group",
+      "name": "S&P 500 risk: valuation group",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-100",
+      "derive": {
+        "op": "mean",
+        "inputs": [
+          "d_spx_cape_known",
+          "d_spx_ecy_known"
+        ],
+        "const": 100,
+        "blank_when_stale": true
+      },
+      "stale_after_days": 6,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "shadow, not validated",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_risk_score",
+      "name": "S&P 500 risk score",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-100",
+      "derive": {
+        "op": "linear_combination",
+        "inputs": [
+          "d_spx_price_group",
+          "d_spx_valuation_group"
+        ],
+        "coeffs": [
+          0.5,
+          0.5
+        ],
+        "blank_when_stale": true
+      },
+      "stale_after_days": 6,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "shadow, not validated. High = stretched against its own past",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "d_btc_puell",
       "name": "BTC Puell multiple (issuance / its 365-day mean)",
       "family": "C14",

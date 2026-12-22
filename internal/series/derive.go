@@ -133,7 +133,7 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 		}
 		return out, nil
 	case "log_trend_gap":
-		return logTrendGap(a, spec.Origin, spec.MinObs)
+		return logTrendGap(a, spec.Origin, spec.MinObs, spec.Mode == "linear")
 	case "mean":
 		ins := make([][]Obs, len(spec.Inputs))
 		for i, id := range spec.Inputs {
@@ -146,6 +146,16 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 		return meanOfStarted(ins, scale), nil
 	case "asof":
 		return asOfWeekly(a, spec)
+	case "asof_on":
+		b, err := get(1)
+		if err != nil {
+			return nil, err
+		}
+		grid := make([]string, len(b))
+		for i, o := range b {
+			grid[i] = o.Date
+		}
+		return asOf(a, grid, spec.Delay, spec.MaxAge)
 	case "count":
 		ins := make([][]Obs, len(spec.Inputs))
 		for i, id := range spec.Inputs {
@@ -223,7 +233,9 @@ next:
 // logTrendGap is ln(value) minus a straight-line fit of ln(value) on ln(days since origin). The line is refitted at every
 // date by least squares on the observations dated on or before it, so nothing later is used. min is how many
 // observations the fit needs before the first gap is given.
-func logTrendGap(a []Obs, origin string, min int) ([]Obs, error) {
+//
+// linear fits against the days themselves instead of their logarithm (a constant growth rate).
+func logTrendGap(a []Obs, origin string, min int, linear bool) ([]Obs, error) {
 	o0, err := day(origin)
 	if err != nil {
 		return nil, fmt.Errorf("log_trend_gap: bad origin %q", origin)
@@ -240,6 +252,9 @@ func logTrendGap(a []Obs, origin string, min int) ([]Obs, error) {
 			continue // no logarithm
 		}
 		x, y := math.Log(days), math.Log(o.Value)
+		if linear {
+			x = days
+		}
 		n++
 		dx := x - mx
 		mx += dx / n
@@ -345,6 +360,14 @@ func (s *DeriveSpec) Validate(id string) error {
 		if s.MaxAge <= 0 {
 			return fmt.Errorf("series %s: asof needs max_age", id)
 		}
+	case "asof_on":
+		need = 2
+		if _, err := knownOn("2000-01-01", s.Delay); err != nil {
+			return fmt.Errorf("series %s: %w", id, err)
+		}
+		if s.MaxAge <= 0 {
+			return fmt.Errorf("series %s: asof_on needs max_age", id)
+		}
 	case "count":
 		if len(s.Inputs) == 0 || len(s.Rules) != len(s.Inputs) {
 			return fmt.Errorf("series %s: count needs one rule per input", id)
@@ -387,7 +410,7 @@ func (s *DeriveSpec) Validate(id string) error {
 	if len(s.Inputs) != need {
 		return fmt.Errorf("series %s: %s needs %d input(s), has %d", id, s.Op, need, len(s.Inputs))
 	}
-	if s.Mode != "" && s.Mode != "pct" && s.Mode != "abs" {
+	if s.Mode != "" && s.Mode != "pct" && s.Mode != "abs" && !(s.Mode == "linear" && s.Op == "log_trend_gap") {
 		return fmt.Errorf("series %s: mode must be pct or abs", id)
 	}
 	return nil

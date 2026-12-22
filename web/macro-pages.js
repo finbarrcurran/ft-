@@ -6,6 +6,7 @@ export const MACRO_PAGES = [
   {
     id: 'tradfi',
     label: 'TradFi',
+    dash: ['spx'],
     priceEngine: 'spx',
     panels: [
       { title: 'US equity indices (log scale)', log: true, series: [{ id: 'yh_spx' }, { id: 'yh_ndx' }, { id: 'yh_rut' }] },
