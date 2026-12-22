@@ -31,6 +31,9 @@ func NewRunner(db *sql.DB, fredKey string) *Runner {
 			ProviderCoinMetrics: NewCoinMetrics(),
 			ProviderYahoo:       NewYahoo(),
 			ProviderShiller:     NewShiller(),
+
+			ProviderAlternativeMe: NewAlternativeMe(),
+			ProviderDefiLlama:     NewDefiLlama(),
 		},
 		Now:     time.Now,
 		Overlap: 7 * 24 * time.Hour,

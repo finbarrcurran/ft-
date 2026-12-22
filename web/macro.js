@@ -10,6 +10,7 @@ import { MACRO_PAGES, CRYPTO_PAGES } from '/macro-pages.js';
 import { renderMstrWatch } from '/mstr-watch.js';
 import { renderRiskV2 } from '/risk-v2.js';
 import { renderPriceEngine } from '/price-engine.js';
+import { renderSentiment } from '/sentiment.js';
 
 const BANNER = `${SHADOW_LABEL}. Free public data, shown for research. Personal use only, not investment advice.`;
 
@@ -166,6 +167,11 @@ export async function renderPage(body, page) {
     const slot = el('div');
     body.append(slot);
     renderPriceEngine(slot, { asset: page.priceEngine }); // draws itself; the rest of the page does not wait for it
+  }
+  if (page.sentiment) {
+    const slot = el('div');
+    body.append(slot);
+    renderSentiment(slot);
   }
   body.append(renderTable(pageSeriesIds(page), list));
   const prov = pageSeriesIds(page).some((id) => list.get(id) && list.get(id).provisional);
