@@ -117,6 +117,29 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 			ins[i] = in[spec.Inputs[i]]
 		}
 		return combine(ins, spec.Coeffs), nil
+	case "drawdown":
+		// Percent below the highest value so far (0 at a new high, negative otherwise).
+		var out []Obs
+		hi := math.Inf(-1)
+		for _, o := range a {
+			hi = math.Max(hi, o.Value)
+			if hi > 0 {
+				out = append(out, Obs{o.Date, (o.Value/hi - 1) * 100})
+			}
+		}
+		return out, nil
+	case "log_trend_gap":
+		return logTrendGap(a, spec.Origin, spec.MinObs)
+	case "mean":
+		ins := make([][]Obs, len(spec.Inputs))
+		for i, id := range spec.Inputs {
+			ins[i] = in[id]
+		}
+		scale := 1.0
+		if spec.Const != nil {
+			scale = *spec.Const
+		}
+		return meanOfStarted(ins, scale), nil
 	case "running_sum":
 		out := make([]Obs, len(a))
 		sum := 0.0
@@ -185,6 +208,78 @@ next:
 	return out
 }
 
+// logTrendGap is ln(value) minus a straight-line fit of ln(value) on ln(days since origin). The line is refitted at every
+// date by least squares on the observations dated on or before it, so nothing later is used. min is how many
+// observations the fit needs before the first gap is given.
+func logTrendGap(a []Obs, origin string, min int) ([]Obs, error) {
+	o0, err := day(origin)
+	if err != nil {
+		return nil, fmt.Errorf("log_trend_gap: bad origin %q", origin)
+	}
+	var out []Obs
+	var n, mx, my, sxx, sxy float64 // running means and centred sums (numerically stable)
+	for _, o := range a {
+		t, err := day(o.Date)
+		if err != nil {
+			return nil, err
+		}
+		days := t.Sub(o0).Hours() / 24
+		if days <= 0 || o.Value <= 0 {
+			continue // no logarithm
+		}
+		x, y := math.Log(days), math.Log(o.Value)
+		n++
+		dx := x - mx
+		mx += dx / n
+		my += (y - my) / n
+		sxx += dx * (x - mx)
+		sxy += dx * (y - my)
+		if int(n) < min || sxx == 0 {
+			continue
+		}
+		out = append(out, Obs{o.Date, y - (my + sxy/sxx*(x-mx))})
+	}
+	return out, nil
+}
+
+// meanOfStarted is scale x the plain mean of the inputs. An input is left out only on dates before its first ever
+// observation (it has too little history to exist yet). From that date on it is required: a date where any started input
+// is missing gives no value, so the mean is never reweighted over a gap or a late input.
+func meanOfStarted(ins [][]Obs, scale float64) []Obs {
+	dates := map[string]bool{}
+	vals := make([]map[string]float64, len(ins))
+	for i, in := range ins {
+		vals[i] = make(map[string]float64, len(in))
+		for _, o := range in {
+			vals[i][o.Date] = o.Value
+			dates[o.Date] = true
+		}
+	}
+	ds := make([]string, 0, len(dates))
+	for d := range dates {
+		ds = append(ds, d)
+	}
+	sort.Strings(ds)
+	var out []Obs
+next:
+	for _, d := range ds {
+		sum, n := 0.0, 0
+		for i, in := range ins {
+			if len(in) == 0 || d < in[0].Date {
+				continue // not started
+			}
+			v, ok := vals[i][d]
+			if !ok {
+				continue next
+			}
+			sum += v
+			n++
+		}
+		out = append(out, Obs{d, scale * sum / float64(n)})
+	}
+	return out
+}
+
 // lookback compares each value with the latest observation dated on or before target(date). maxGap (days) limits
 // how stale that earlier observation may be (0 = any); mode "abs" gives the difference, otherwise percent change.
 func lookback(a []Obs, mode string, target func(time.Time) time.Time, maxGap int) []Obs {
@@ -228,7 +323,19 @@ func (s *DeriveSpec) Validate(id string) error {
 		if s.Const == nil {
 			need = 2
 		}
-	case "yoy", "running_sum":
+	case "yoy", "running_sum", "drawdown":
+	case "log_trend_gap":
+		if _, err := day(s.Origin); err != nil {
+			return fmt.Errorf("series %s: log_trend_gap needs origin (YYYY-MM-DD)", id)
+		}
+		if s.MinObs < 2 {
+			return fmt.Errorf("series %s: log_trend_gap needs min_obs of at least 2", id)
+		}
+	case "mean":
+		if len(s.Inputs) < 2 {
+			return fmt.Errorf("series %s: mean needs at least 2 inputs", id)
+		}
+		return nil
 	case "change", "rolling_mean":
 		if s.N <= 0 {
 			return fmt.Errorf("series %s: %s needs n > 0", id, s.Op)

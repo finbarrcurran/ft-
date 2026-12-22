@@ -46,15 +46,25 @@ type Def struct {
 }
 
 // DeriveSpec is a JSON transform. Op is one of ratio, difference, product, yoy, change, rolling_mean,
-// expanding_percentile, expanding_std, expanding_zscore, linear_combination, running_sum. Every op uses only observations dated on or before the output date.
+// expanding_percentile, expanding_std, expanding_zscore, linear_combination, running_sum, drawdown, log_trend_gap, mean. Every op uses only observations dated on or before the output date.
 type DeriveSpec struct {
 	Op     string    `json:"op"`
 	Inputs []string  `json:"inputs"`
 	N      int       `json:"n,omitempty"`       // change: calendar days; rolling_mean: observations
 	Mode   string    `json:"mode,omitempty"`    // yoy, change: "pct" (default) or "abs"
-	MinObs int       `json:"min_obs,omitempty"` // expanding_percentile: observations needed first (default 30)
-	Const  *float64  `json:"const,omitempty"`   // product: multiply by a constant instead of a second input
+	MinObs int       `json:"min_obs,omitempty"` // expanding_percentile and log_trend_gap: observations needed first (default 30)
+	Const  *float64  `json:"const,omitempty"`   // product: multiply by a constant instead of a second input; mean: scale (default 1)
+	Origin string    `json:"origin,omitempty"`  // log_trend_gap: day zero of the log-days axis (YYYY-MM-DD)
 	Coeffs []float64 `json:"coeffs,omitempty"`  // linear_combination: one coefficient per input (the scale constants)
+
+	// BlankWhenStale: once the newest value is older than the series' stale limit, the API and the nightly snapshot give
+	// no current value instead of the last one. Stored history is untouched. Only Risk v2 and its two groups use it.
+	BlankWhenStale bool `json:"blank_when_stale,omitempty"`
+}
+
+// blankNow reports whether a series' current value must be withheld at now because its newest observation is too old.
+func (s *DeriveSpec) blankNow(lastObs string, staleAfterDays int, now time.Time) bool {
+	return s != nil && s.BlankWhenStale && StateOf(lastObs, "", staleAfterDays, now) != "ok"
 }
 
 // Obs is one observation.

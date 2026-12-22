@@ -1195,6 +1195,232 @@
       "note": "WALCL - WTREGEN - 1000 x RRPONTSYD (reverse repo is in USD bn, the others in USD mn); on the Wednesdays all three have a value",
       "class": "A",
       "enabled": true
+    },
+    {
+      "id": "d_btc_price_1400dma",
+      "name": "BTC price, 200-week (1,400-day) average",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "USD",
+      "derive": {
+        "op": "rolling_mean",
+        "inputs": [
+          "cm_btc_price_usd"
+        ],
+        "n": 1400
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "mean of the last 1,400 daily closes",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_price_vs_200w",
+      "name": "BTC price / 200-week average",
+      "family": "C26",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "ratio",
+        "inputs": [
+          "cm_btc_price_usd",
+          "d_btc_price_1400dma"
+        ]
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "Risk v2 input 1. Separate from the live composite's 200-week indicator, which uses btc_price_history",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_price_vs_200w_pctile",
+      "name": "BTC price / 200-week average, percentile",
+      "family": "C26",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_btc_price_vs_200w"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of days up to that date at or below it (no look-ahead); needs 365 values first",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_drawdown",
+      "name": "BTC drawdown from the highest close so far",
+      "family": "C26",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "%",
+      "derive": {
+        "op": "drawdown",
+        "inputs": [
+          "cm_btc_price_usd"
+        ]
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "Risk v2 input 2: price / highest close so far, minus 1",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_drawdown_pctile",
+      "name": "BTC drawdown, percentile",
+      "family": "C26",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_btc_drawdown"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of days up to that date at or below it (no look-ahead); needs 365 values first; 1 at every new high",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_log_trend_gap",
+      "name": "BTC gap from its long-run log trend",
+      "family": "C26",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ln",
+      "derive": {
+        "op": "log_trend_gap",
+        "inputs": [
+          "cm_btc_price_usd"
+        ],
+        "origin": "2009-01-03",
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "Risk v2 input 3: ln(price) minus a straight-line fit of ln(price) on ln(days since 2009-01-03), refitted each day on data up to that day; needs 365 prices first",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_log_trend_gap_pctile",
+      "name": "BTC gap from its long-run log trend, percentile",
+      "family": "C26",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_btc_log_trend_gap"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of days up to that date at or below it (no look-ahead); needs 365 values first",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_puell_pctile",
+      "name": "BTC Puell multiple, percentile",
+      "family": "C26",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_btc_puell"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of days up to that date at or below it (no look-ahead); needs 365 values first",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_cycle_price_group",
+      "name": "Risk v2: price group",
+      "family": "C26",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-100",
+      "derive": {
+        "op": "mean",
+        "inputs": [
+          "d_btc_price_vs_200w_pctile",
+          "d_btc_drawdown_pctile",
+          "d_btc_log_trend_gap_pctile"
+        ],
+        "const": 100,
+        "blank_when_stale": true
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "mean of the three price percentiles x 100. An input joins from its first percentile; after that a day missing any input has no value. Blank when stale",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_cycle_onchain_group",
+      "name": "Risk v2: on-chain group",
+      "family": "C26",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-100",
+      "derive": {
+        "op": "mean",
+        "inputs": [
+          "d_btc_mvrv_pctile",
+          "d_btc_puell_pctile"
+        ],
+        "const": 100,
+        "blank_when_stale": true
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "mean of the MVRV and Puell percentiles x 100. An input joins from its first percentile; after that a day missing any input has no value. Blank when stale",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_cycle_score",
+      "name": "Risk v2: BTC cycle score",
+      "family": "C26",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-100",
+      "derive": {
+        "op": "mean",
+        "inputs": [
+          "d_btc_cycle_price_group",
+          "d_btc_cycle_onchain_group"
+        ],
+        "blank_when_stale": true
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "mean of the price and on-chain groups; low means cheap against its own history, not that a fall is over. Shadow, not validated. An input joins from its first percentile; after that a day missing any input has no value. Blank when stale",
+      "class": "A",
+      "enabled": true
     }
   ]
 }
