@@ -89,3 +89,44 @@ export function crosses(a, b) {
 export function ratioOf(a, b) {
   return a.map((v, i) => (v === null || b[i] === null || b[i] === undefined || b[i] === 0 ? null : v / b[i]));
 }
+
+// insertSorted puts v into an ascending array and returns how many of its values are <= v.
+function insertSorted(sorted, v) {
+  let lo = 0;
+  let hi = sorted.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (sorted[mid] <= v) lo = mid + 1;
+    else hi = mid;
+  }
+  sorted.splice(lo, 0, v);
+  return lo + 1;
+}
+
+// expandingPercentile: share (0 to 1) of the values so far, this one included, that are at or below it. Same rule as the
+// stored percentiles. Null until min values exist; nulls in the input stay null and are not counted.
+export function expandingPercentile(values, min) {
+  const sorted = [];
+  return values.map((v) => {
+    if (v === null || v === undefined) return null;
+    const le = insertSorted(sorted, v);
+    return sorted.length < min ? null : le / sorted.length;
+  });
+}
+
+// expandingQuantiles: for each probability, the quantile (straight line between neighbours) of the values so far.
+export function expandingQuantiles(values, probs, min) {
+  const sorted = [];
+  const out = probs.map(() => new Array(values.length).fill(null));
+  values.forEach((v, i) => {
+    if (v === null || v === undefined) return;
+    insertSorted(sorted, v);
+    if (sorted.length < min) return;
+    probs.forEach((p, k) => {
+      const pos = p * (sorted.length - 1);
+      const j = Math.floor(pos);
+      out[k][i] = j + 1 < sorted.length ? sorted[j] + (pos - j) * (sorted[j + 1] - sorted[j]) : sorted[j];
+    });
+  });
+  return out;
+}
