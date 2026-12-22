@@ -46,3 +46,18 @@ test('the misled table has Fin\'s three rounded-score rows', () => {
   assert.deepEqual(row('2022-05-12'), { zone: 'Low', date: '2022-05-12', price: 29031, after: 'a further 46% fall' });
   assert.deepEqual(row('2024-02-27'), { zone: 'High', date: '2024-02-27', price: 57050, after: 'rose a further 86%' });
 });
+
+test('share of days in each zone matches a plain count', async () => {
+  const { zoneShare, yearsBefore } = await import('../web/risk-v2-math.js');
+  const dates = [];
+  for (let t = Date.UTC(2018, 0, 1); t <= Date.UTC(2026, 5, 30); t += 86400000) dates.push(new Date(t).toISOString().slice(0, 10));
+  const values = dates.map((_, i) => 50 + 50 * Math.sin(i / 97));
+  const plain = (from) => {
+    const xs = values.filter((_, i) => i >= from).map((v) => Math.round(v));
+    return { days: xs.length, share: [xs.filter((v) => v <= 25), xs.filter((v) => v > 25 && v < 70), xs.filter((v) => v >= 70)].map((a) => (100 * a.length) / xs.length) };
+  };
+  assert.deepEqual(zoneShare({ dates, values }), plain(0));
+  assert.deepEqual(zoneShare({ dates, values }, yearsBefore('2026-06-30', 4)), plain(dates.indexOf('2022-07-01')));
+  assert.deepEqual(zoneShare({ dates: [], values: [] }), { days: 0, share: [null, null, null] });
+  assert.deepEqual([yearsBefore('2024-02-29', 1), yearsBefore('2024-02-29', 4)], ['2023-02-28', '2020-02-29']);
+});

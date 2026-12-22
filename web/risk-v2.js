@@ -5,7 +5,7 @@ import { makeChart, fetchHistory, seriesFor } from '/chart.js';
 import { fmtNum } from '/chartmath.js';
 import {
   SCORE_ID, GROUPS, INPUTS, TIPS, FIXED_LINE, STATUS_LABEL, LAST_TOP, MISLED, MISLED_TESTED, MISLED_NOTE, ZONES,
-  zoneOf, daysSince, lastHalving, noScoreReason,
+  zoneOf, daysSince, lastHalving, noScoreReason, VIEWS_TIP, STRETCH_ID, yearsBefore, zoneShare,
 } from '/risk-v2-math.js';
 
 function el(tag, cls, text) {
@@ -64,6 +64,8 @@ function headline(list) {
   const halving = lastHalving(today);
   fact('Days since halving', `${daysSince(halving, today)} (${halving})`, TIPS.halving);
   fact('Days since last top', `${daysSince(LAST_TOP, today)} (${LAST_TOP})`, TIPS.top);
+  const st = list.get(STRETCH_ID);
+  if (st && st.latest) fact('Short-term stretch', `${Math.round(st.latest.value * 100)} of 100 (${st.latest.date})`, 'Share of days so far when price against its 140-day average was at or below today. Not part of the score.');
   box.append(facts);
   if (why) box.append(el('div', 'rv2-why', why));
   return box;
@@ -117,6 +119,28 @@ function misled() {
   return box;
 }
 
+const ZONE_COLOR = { Low: '#4a9eff', Mid: '#8e98aa', High: '#ffb840' };
+
+// timeInZones: BTC price coloured by the score, and the share of days in each zone (W3-05).
+async function timeInZones(host, score) {
+  const price = await fetchHistory('cm_btc_price_usd');
+  const from = price.dates.findIndex((d) => d >= score.dates[0]);
+  const dates = price.dates.slice(from);
+  const zone = new Map(score.dates.map((d, i) => [d, zoneOf(score.values[i])]));
+  const slot = el('div', 'rv2-chart');
+  host.append(slot);
+  makeChart(slot, {
+    title: 'BTC price coloured by score (blue Low, grey Mid, amber High)',
+    log: true,
+    series: [{ label: 'BTC price', dates, values: price.values.slice(from), color: ZONE_COLOR.High, pointColors: dates.map((d) => ZONE_COLOR[zone.get(d)] || null) }],
+    range: 'max',
+    note: VIEWS_TIP,
+  });
+  const last = score.dates[score.dates.length - 1];
+  const row = (label, s) => [el('td', null, label), ...s.share.map((x) => el('td', 'num', x === null ? '–' : `${x.toFixed(0)}%`)), el('td', 'num', String(s.days))];
+  host.append(el('h4', null, 'Share of days in each zone'), table(['', ...ZONES.map((z) => z.name), 'Days'], [row(`All history, from ${score.dates[0]}`, zoneShare(score)), row('Past 4 years', zoneShare(score, yearsBefore(last, 4)))]));
+}
+
 const BAND_COLOR = { Low: 'rgba(74,158,255,0.12)', High: 'rgba(255,184,0,0.12)' };
 
 /** renderRiskV2(host, list) draws the card into host. list is the Map of /api/series items the page already loaded. */
@@ -129,7 +153,8 @@ export async function renderRiskV2(host, list) {
   card.append(el('div', 'macro-note', `Percentile: share of days so far at or below this value (0 to 100). Zones: ${zones}, on the rounded score. The score uses all five inputs on its own date; rows and groups dated later can differ from it.`));
   card.append(explain());
   const chart = el('div', 'rv2-chart');
-  card.append(chart, misled());
+  const views = el('div', 'rv2-misled');
+  card.append(chart, views, misled());
   host.append(card);
   try {
     const h = await fetchHistory(SCORE_ID);
@@ -140,6 +165,7 @@ export async function renderRiskV2(host, list) {
       range: 'max',
       note: 'Early readings (2011 to 2013) rest on very little history.',
     });
+    await timeInZones(views, h);
   } catch (e) {
     chart.append(el('div', 'macro-error', `History chart: ${e.message}`));
   }
