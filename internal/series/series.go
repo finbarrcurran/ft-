@@ -125,7 +125,7 @@ func (d *Def) Validate() error {
 		d.StaleAfterDays = DefaultStaleDays(d.Frequency)
 	}
 	switch d.Provider {
-	case ProviderFRED, ProviderCoinMetrics, ProviderYahoo, ProviderShiller, ProviderAlternativeMe, ProviderDefiLlama:
+	case ProviderFRED, ProviderCoinMetrics, ProviderYahoo, ProviderShiller, ProviderAlternativeMe, ProviderDefiLlama, ProviderBasket:
 		if d.ProviderKey == "" {
 			return fmt.Errorf("series %s: provider_key required for %s", d.ID, d.Provider)
 		}

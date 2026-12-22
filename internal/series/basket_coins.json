@@ -1,0 +1,20 @@
+{
+  "note": "Coins in the tracked-coin market cap (ITC Wave 1, W1-08): every Coin Metrics Community asset with a daily CapMrktCurUSD on 2026-12-22, less the ones listed under left_out. until = last day a coin counts (it was exchanged for another listed coin).",
+  "left_out": {
+    "stablecoins": "busd dai gusd husd pax sai tusd usdc usdk usdt",
+    "wrapped": "hbtc renbtc wbtc weth wnxm",
+    "gold tokens": "paxg xaut",
+    "second entry for the same coin": "avaxc avaxx and every id with an underscore (one coin counted per chain)"
+  },
+  "until": {
+    "lend": "2020-10-09"
+  },
+  "coins": [
+    "1inch", "aave", "ada", "algo", "alpha", "ant", "avaxp", "bal", "bat", "bch", "bnb", "bsv", "btc", "btg",
+    "comp", "cro", "crv", "cvc", "dash", "dcr", "dgb", "doge", "dot", "drgn", "elf", "etc", "eth", "flow",
+    "ftt", "fun", "gas", "gno", "gnt", "grin", "hedg", "ht", "icp", "knc", "ldo", "lend", "link", "lpt",
+    "ltc", "maid", "mana", "mkr", "neo", "nxm", "omg", "pay", "perp", "poly", "powr", "ppt", "qash", "qnt",
+    "ren", "rep", "snt", "snx", "srm", "sushi", "swrv", "uma", "uni", "vtc", "wtc", "xem", "xlm", "xmr",
+    "xrp", "xtz", "xvg", "yfi", "zec", "zrx"
+  ]
+}
