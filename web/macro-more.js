@@ -2,11 +2,9 @@
 // until a chart is picked.
 
 import { makeChart, fetchHistory, seriesFor } from '/chart.js';
-import { applyTransform } from '/chartmath.js';
+import { applyTransform, minusSeries } from '/chartmath.js';
 import { CHARTS } from '/macro-charts.js';
-
-// Charts that are more than lines over time: name -> async (host, chart, ctx).
-const CUSTOM = {};
+import { CUSTOM } from '/macro-custom.js';
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -23,7 +21,9 @@ async function items(ids) {
 
 async function plain(host, chart, ctx) {
   const specs = chart.series.map((s) => (typeof s === 'string' ? { id: s } : s));
-  const [hist, list] = await Promise.all([Promise.all(specs.map((s) => fetchHistory(s.id))), items([...new Set(specs.map((s) => s.id))])]);
+  const ids = [...new Set(specs.flatMap((s) => [s.id, s.minus].filter(Boolean)))];
+  const load = async (s) => (s.minus ? minusSeries(...(await Promise.all([fetchHistory(s.id), fetchHistory(s.minus)]))) : fetchHistory(s.id));
+  const [hist, list] = await Promise.all([Promise.all(specs.map(load)), items(ids)]);
   if (ctx.gone()) return;
   let yoy = chart.yoy === 'first';
   const slot = el('div', 'macro-panel');
@@ -56,7 +56,7 @@ async function plain(host, chart, ctx) {
   }
   host.append(slot);
   const plot = makeChart(slot, cfg());
-  host.append(ctx.table([...new Set(specs.map((s) => s.id))], list));
+  host.append(ctx.table(ids, list));
 }
 
 /** renderMore(host, { page, list, recessions, table }) adds the picker. table is macro.js's series table. */

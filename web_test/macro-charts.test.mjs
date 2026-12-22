@@ -19,12 +19,12 @@ test('every chart is complete and names only defined series', () => {
     assert.ok(!ids.has(c.id), `duplicate chart ${c.id}`);
     ids.add(c.id);
     assert.ok(c.custom || (c.series || []).length, c.id);
-    for (const s of c.series || []) assert.ok(all.has(s.id || s), `${c.id}: ${s.id || s} is not defined`);
+    for (const s of c.series || []) for (const i of [s.id || s, s.minus].filter(Boolean)) assert.ok(all.has(i), `${c.id}: ${i} is not defined`);
   }
 });
 
 test('every display series is used by a chart or by another series, and has a later schedule', () => {
-  const used = new Set(CHARTS.flatMap((c) => (c.series || []).map((s) => s.id || s)));
+  const used = new Set(CHARTS.flatMap((c) => (c.series || []).flatMap((s) => [s.id || s, s.minus])));
   for (const s of macro) for (const i of (s.derive || {}).inputs || []) used.add(i);
   for (const s of macro) {
     assert.ok(used.has(s.id), `${s.id} is fetched but never shown`);
