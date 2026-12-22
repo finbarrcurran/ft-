@@ -15,6 +15,7 @@ import { TREND_VIEWS } from '/price-trend.js';
 // regression views
 // returns views
 // cycles views
+import { CYCLE_VIEWS } from '/price-cycles.js';
 // extras views
 
 export const ASSETS = [
@@ -34,6 +35,7 @@ export const VIEWS = [
   // regression
   // returns
   // cycles
+  ...CYCLE_VIEWS,
   // extras
 ];
 
