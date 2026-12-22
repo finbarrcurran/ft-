@@ -25,17 +25,17 @@ async function plain(host, chart, ctx) {
   const load = async (s) => (s.minus ? minusSeries(...(await Promise.all([fetchHistory(s.id), fetchHistory(s.minus)]))) : fetchHistory(s.id));
   const [hist, list] = await Promise.all([Promise.all(specs.map(load)), items(ids)]);
   if (ctx.gone()) return;
-  let yoy = chart.yoy === 'first';
+  let view = chart.yoy === 'first' ? 'yoy' : 'level';
   const slot = el('div', 'macro-panel');
   const cfg = () => ({
-    title: chart.title + (yoy ? ' – year on year (%)' : ''),
+    title: chart.title + { level: '', yoy: ' – year on year (%)', mom: ' – month on month (%)' }[view],
     series: specs.map((s, i) => {
-      const t = applyTransform(hist[i], yoy ? 'yoy' : s.transform);
-      return seriesFor({ ...hist[i], ...t, name: s.label || hist[i].name }, { axis: yoy ? undefined : s.axis, unit: t.unit });
+      const t = applyTransform(hist[i], view === 'level' ? s.transform : view);
+      return seriesFor({ ...hist[i], ...t, name: s.label || hist[i].name }, { axis: view === 'level' ? s.axis : undefined, unit: t.unit });
     }),
-    log: !!chart.log && !yoy,
+    log: !!chart.log && view === 'level',
     bands: chart.bands,
-    lines: yoy ? [{ y: 0 }] : chart.lines,
+    lines: view === 'level' ? chart.lines : [{ y: 0 }],
     recessions: chart.recessions === false ? null : ctx.recessions,
     note: chart.note,
     range: chart.range || 'max',
@@ -44,15 +44,15 @@ async function plain(host, chart, ctx) {
     const bar = el('div', 'pe-controls');
     const sel = el('select');
     sel.setAttribute('aria-label', 'Level or year on year');
-    for (const [v, t] of [['level', 'Level'], ['yoy', 'Year on year']]) {
+    for (const [v, t] of [['level', 'Level'], ['yoy', 'Year on year'], ...(chart.mom ? [['mom', 'Month on month']] : [])]) {
       const o = el('option', null, t);
       o.value = v;
       sel.append(o);
     }
-    sel.value = yoy ? 'yoy' : 'level';
+    sel.value = view;
     bar.append(sel);
     host.append(bar);
-    sel.addEventListener('change', () => { yoy = sel.value === 'yoy'; plot.update(cfg()); });
+    sel.addEventListener('change', () => { view = sel.value; plot.update(cfg()); });
   }
   host.append(slot);
   const plot = makeChart(slot, cfg());
