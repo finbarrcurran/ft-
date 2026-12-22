@@ -86,6 +86,23 @@ func fridays(first string, today time.Time) []string {
 	return out
 }
 
+// monthEnds lists every last day of a month from the first date to the day before today.
+func monthEnds(first string, today time.Time) []string {
+	t, err := day(first)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for m := time.Date(t.Year(), t.Month(), 1, 0, 0, 0, 0, time.UTC); ; {
+		m = m.AddDate(0, 1, 0)
+		e := m.AddDate(0, 0, -1).Format("2006-01-02")
+		if e >= today.Format("2006-01-02") {
+			return out
+		}
+		out = append(out, e)
+	}
+}
+
 // monthMeans averages each month's observations, dated the 1st.
 func monthMeans(a []Obs) []Obs {
 	var out []Obs
@@ -107,6 +124,7 @@ func monthMeans(a []Obs) []Obs {
 //
 //	level            as it is
 //	yoy              percent change on a year earlier
+//	change_12m       difference from a year earlier
 //	avg_change_3m    average monthly change over the last 3 months
 //	yoy_4w           4-week average, percent change on 52 weeks earlier
 //	change_13w       difference from 91 days earlier
@@ -118,6 +136,8 @@ func shape(a []Obs, form string) ([]Obs, error) {
 		return a, nil
 	case "yoy":
 		return lookback(a, "pct", func(d time.Time) time.Time { return d.AddDate(-1, 0, 0) }, 10), nil
+	case "change_12m":
+		return lookback(a, "abs", func(d time.Time) time.Time { return d.AddDate(-1, 0, 0) }, 10), nil
 	case "avg_change_3m":
 		out := lookback(a, "abs", func(d time.Time) time.Time { return d.AddDate(0, -3, 0) }, 10)
 		for i := range out {
@@ -212,7 +232,7 @@ func countRules(ins [][]Obs, rules []string) ([]Obs, error) {
 	return out, nil
 }
 
-// asOfWeekly is the "asof" op: shape the input, then sample it each Friday as known then.
+// asOfWeekly is the "asof" op: shape the input, then sample it each Friday (or month end) as known then.
 func asOfWeekly(a []Obs, spec DeriveSpec) ([]Obs, error) {
 	s, err := shape(a, spec.Form)
 	if err != nil || len(s) == 0 {
@@ -221,7 +241,11 @@ func asOfWeekly(a []Obs, spec DeriveSpec) ([]Obs, error) {
 	if !sort.SliceIsSorted(s, func(i, j int) bool { return s[i].Date < s[j].Date }) {
 		return nil, fmt.Errorf("asof: input not sorted")
 	}
-	return asOf(s, fridays(s[0].Date, spec.today()), spec.Delay, spec.MaxAge)
+	grid := fridays
+	if spec.Grid == "month_end" {
+		grid = monthEnds
+	}
+	return asOf(s, grid(s[0].Date, spec.today()), spec.Delay, spec.MaxAge)
 }
 
 // today is the run date, set by the runner; without one the clock is used.

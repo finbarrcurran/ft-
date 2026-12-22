@@ -269,7 +269,8 @@ func TestOnlyRiskV2BlanksWhenStale(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]bool{"d_btc_cycle_score": true, "d_btc_cycle_price_group": true, "d_btc_cycle_onchain_group": true,
-		"d_rec_early_count": true, "d_rec_now_count": true, "d_liq_score": true, "d_spx_risk_score": true, "d_spx_price_group": true, "d_spx_valuation_group": true} // the risk dashboards
+		"d_rec_early_count": true, "d_rec_now_count": true, "d_liq_score": true, "d_spx_risk_score": true, "d_spx_price_group": true, "d_spx_valuation_group": true,
+		"d_cycle_score": true} // the risk dashboards
 	for _, d := range defs {
 		if got := d.Derive != nil && d.Derive.BlankWhenStale; got != want[d.ID] {
 			t.Errorf("%s: blank_when_stale=%v", d.ID, got)

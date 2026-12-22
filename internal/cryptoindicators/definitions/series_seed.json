@@ -1255,6 +1255,326 @@
       "enabled": true
     },
     {
+      "id": "fred_rrsfs",
+      "name": "Real retail and food services sales",
+      "family": "M11",
+      "provider": "fred",
+      "provider_key": "RRSFS",
+      "frequency": "monthly",
+      "unit": "USD mn, 1982-84 prices",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_w875rx1",
+      "name": "Real personal income excluding transfers",
+      "family": "M11",
+      "provider": "fred",
+      "provider_key": "W875RX1",
+      "frequency": "monthly",
+      "unit": "USD bn, chained prices",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_indpro",
+      "name": "Business cycle input: industrial production, year on year",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_indpro"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_payrolls",
+      "name": "Business cycle input: payrolls, year on year",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_payems"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_retail",
+      "name": "Business cycle input: real retail sales, year on year",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_rrsfs"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_income",
+      "name": "Business cycle input: real income without transfers, year on year",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_w875rx1"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_unrate",
+      "name": "Business cycle input: unemployment rate, 12-month change",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "pct pts",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_unrate"
+        ],
+        "form": "change_12m",
+        "delay": "month",
+        "max_age": 100,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_claims",
+      "name": "Business cycle input: jobless claims, 4-week average, year on year",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_icsa"
+        ],
+        "form": "yoy_4w",
+        "delay": "week",
+        "max_age": 14,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_indpro_z",
+      "name": "Business cycle z-score: industrial production",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_indpro"
+        ],
+        "min_obs": 120,
+        "clip": 3
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_payrolls_z",
+      "name": "Business cycle z-score: payrolls",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_payrolls"
+        ],
+        "min_obs": 120,
+        "clip": 3
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_retail_z",
+      "name": "Business cycle z-score: real retail sales",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_retail"
+        ],
+        "min_obs": 120,
+        "clip": 3
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_income_z",
+      "name": "Business cycle z-score: real income without transfers",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_income"
+        ],
+        "min_obs": 120,
+        "clip": 3
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_unrate_z",
+      "name": "Business cycle z-score: unemployment rate (sign flipped)",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_unrate"
+        ],
+        "min_obs": 120,
+        "clip": 3,
+        "invert": true
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_claims_z",
+      "name": "Business cycle z-score: jobless claims (sign flipped)",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_claims"
+        ],
+        "min_obs": 120,
+        "clip": 3,
+        "invert": true
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_score",
+      "name": "Business cycle score",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "mean",
+        "inputs": [
+          "d_cycle_indpro_z",
+          "d_cycle_payrolls_z",
+          "d_cycle_retail_z",
+          "d_cycle_income_z",
+          "d_cycle_unrate_z",
+          "d_cycle_claims_z"
+        ],
+        "min_inputs": 4,
+        "blank_when_stale": true
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "shadow, not validated. 0 = average pace. Needs 4 inputs",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "d_btc_puell",
       "name": "BTC Puell multiple (issuance / its 365-day mean)",
       "family": "C14",
