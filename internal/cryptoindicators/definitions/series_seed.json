@@ -1308,11 +1308,11 @@
           "cm_btc_price_usd"
         ],
         "origin": "2009-01-03",
-        "min_obs": 365
+        "min_obs": 730
       },
       "stale_after_days": 4,
       "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
-      "note": "Risk v2 input 3: ln(price) minus a straight-line fit of ln(price) on ln(days since 2009-01-03), refitted each day on data up to that day; needs 365 prices first",
+      "note": "Risk v2 input 3: ln(price) minus a straight-line fit of ln(price) on ln(days since 2009-01-03), refitted each day on data up to that day; needs 730 prices first",
       "class": "A",
       "enabled": true
     },

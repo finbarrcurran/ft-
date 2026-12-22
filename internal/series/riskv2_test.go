@@ -242,6 +242,27 @@ func TestRiskV2StaleInputBlanksTheScore(t *testing.T) {
 	}
 }
 
+// The log-trend fit needs 730 prices (what the design was tested with); every Risk v2 percentile needs 365 values.
+func TestRiskV2MinimumHistory(t *testing.T) {
+	defs, err := ParseSeed(cryptoindicators.SeriesSeedJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]int{"d_btc_log_trend_gap": 730, "d_btc_price_vs_200w_pctile": 365, "d_btc_drawdown_pctile": 365,
+		"d_btc_log_trend_gap_pctile": 365, "d_btc_mvrv_pctile": 365, "d_btc_puell_pctile": 365}
+	for _, d := range defs {
+		if n, ok := want[d.ID]; ok {
+			if d.Derive.MinObs != n {
+				t.Errorf("%s: min_obs %d, want %d", d.ID, d.Derive.MinObs, n)
+			}
+			delete(want, d.ID)
+		}
+	}
+	if len(want) > 0 {
+		t.Errorf("missing definitions: %v", want)
+	}
+}
+
 func TestOnlyRiskV2BlanksWhenStale(t *testing.T) {
 	defs, err := ParseSeed(cryptoindicators.SeriesSeedJSON)
 	if err != nil {
