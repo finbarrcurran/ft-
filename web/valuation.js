@@ -64,5 +64,5 @@ export const VALUATION_VIEWS = [
 ];
 
 export function renderValuation(host) {
-  return renderViews(host, { title: 'S&P 500 valuation', views: VALUATION_VIEWS, groups: [V, 'After inflation'], overview: 'Overview: CAPE and excess CAPE yield' });
+  return renderViews(host, { title: 'S&P 500 valuation', views: VALUATION_VIEWS, groups: [V, 'After inflation'], shade: true, overview: 'Overview: CAPE and excess CAPE yield' });
 }
