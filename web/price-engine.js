@@ -16,6 +16,7 @@ import { TREND_VIEWS } from '/price-trend.js';
 // returns views
 // cycles views
 // extras views
+import { EXTRAS_VIEWS } from '/price-extras.js';
 
 export const ASSETS = [
   { id: 'btc', series: 'cm_btc_price_usd', name: 'BTC', crypto: true },
@@ -35,6 +36,7 @@ export const VIEWS = [
   // returns
   // cycles
   // extras
+  ...EXTRAS_VIEWS,
 ];
 
 const GROUPS = ['Trend', 'Momentum', 'Risk', 'Returns', 'Cycles'];
