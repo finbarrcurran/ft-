@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.164.0 · 2026-12-23** — latest change: Price engine groups and S&P 500 valuation (shadow) (§13).
+> **Current version: v1.165.0 · 2026-12-23** — latest change: New Jordi videos are filed automatically (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.164.0 2026-12-23 -->
+<!-- reference_reviewed: v1.165.0 2026-12-23 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -185,6 +185,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | `ft-bridge-snapshot.timer` | every 10 min | SC-46: pushes `/var/lib/ft/data/bridge/snapshot/ft-snapshot.md` to `FT-Bridge/reports/ft-snapshot.md` (same Drive file, replaced in place through `ft_bridge_push.sh`) only when it changed and only if it ends with its `<!-- END ft-snapshot vN -->` marker; touches `snapshot.ok` (monitor `drive_snapshot`, 2 h) |
 | `ft-bridge-library.timer` | every 10 min | SC-47: mirrors the research library to Google Drive `FT-Bridge/library/` (one-way, Claude reads only): `specs/` (repo `ft_specs/`), `handovers/`, `theses/<adapter>/` (per-ticker locked stock theses, added v1.79.1), `scoring/` (stock + crypto logs, methodology registry, and the GENERATED `scoring_log_live` / `crypto_scoring_log_live` tallies built from `theses_index` / `crypto_theses`), `crypto/` (log, `adapters/`, `theses/`) and `FT-library-INDEX` (per-file last-updated + source commit + repo HEAD). Uploads only documents whose content changed (so a thesis lock/upload or a DB change shows within 10 min); `flock` prevents overlap. Source `ops/bridge/ft-bridge-library`; both bridge exporters touch `/var/lib/ft/data/bridge/{spec,library}.ok` on success, which the connectivity monitor watches (stale > 2 h → Telegram) |
 | `video-digest.timer` | daily 05:25 Europe/Dublin | SC-43 P0: fetches new Jordi/Cowen videos into `/var/lib/video_digest` |
+| `jordi-watch.timer` | 08:00, 15:00, 21:00 Europe/Dublin | `ops/video_digest/jordi_watch.py` (runs as `curran`): packages a new Jordi video (captions only; the 05:25 job keeps the Whisper fallback), copies its frames to Drive `FT-Bridge/frames/<package>/`, runs the FT digest, vote, items and frame read, adds the transcript to the 22v brain (keeps its own last two `brain.db` backups), sends a Telegram message. No new video = no LLM call; three attempts per video. The written weekly report is made on request, not automatically |
 | `ft-backup.timer`, `ft-restore-verify.timer` | systemd timers | SC-37 backup / DR and restore verification. SC-55: the restore check compares the restored `theses_index` counts (locked, superseded, archived) with the live DB, tolerance max(3, 5% of live rows) each, instead of a fixed floor |
 | DB backup (cron, user `ft`) | 03:15 daily | `/opt/ft/bin/backup-db.sh` |
 | Jarvis config backup (cron) | Sun 03:30 | `/opt/ft/bin/backup-jarvis-config.sh` |
@@ -456,13 +457,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.165.0 · 2026-12-23 · pass 192 · Jordi watcher and frame gap fill
+
+**New Jordi videos are filed automatically.** `jordi-watch.timer` (08:00, 15:00, 21:00 Dublin): package, frames to Drive, FT digest and frame read, transcript into the 22v brain, Telegram message (§12). Nothing new = no LLM call. The written report stays on request. Jordi packages also get a frame inside any stretch over 90 s without one. No binary change, migration or tab. Supersedes v1.164.0.
+
 ### v1.164.0 · 2026-12-23 · pass 191 · ITC Wave 1, batch 1: chart groups and valuation
 
 **Price engine groups and S&P 500 valuation (shadow).** Momentum, volatility, correlation, ratios; log regression, rainbow, FT corridor; returns and seasonality; cycle and event ROI; extras, all in the price engine. S&P 500 valuation on TradFi replaces the two CAPE panels (§8a). Seven new stored series (97 in all). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.163.0.
 
+
 ### v1.163.0 · 2026-12-23 · pass 190 · ITC Wave 1, W1-01: price engine
 
 **Price engine (shadow).** One chart block with a picker for eight assets, on Price & Risk (BTC) and TradFi (S&P 500): moving averages, support band, golden/death crosses, Mayer multiple, fall from the high, RSI (§8a). Replaces the old BTC and S&P price and drawdown panels. One new stored series, `cm_eth_price_usd`. No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.162.0.
+
 
 
 ### v1.162.0 · 2026-12-22 · pass 189 · Risk v2 phase R2: BTC cycle score card
@@ -471,9 +478,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.161.1 · 2026-12-22 · pass 188 · Spec correction: monthly LLM cap
 
 **Documentation only.** §1 now gives the live monthly LLM cap, $15 (code default $5); daily cap unchanged at $0.50. No code, setting or schema change. Supersedes v1.161.0.
+
 
 
 
@@ -486,9 +495,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.160.0 · 2026-12-13 · pass 186 · MSTR watch funding health label and weekly alerts
 
 **MSTR watch Phase 4C.** Funding health label (healthy / on watch / stressed) from gate metrics #1, #4–#7, with weekly history on the card. Telegram alerts on a state change, after two weekly readings (#5 and #6 at once), sent only 09:00–10:00 UTC; first run sends nothing. Dry run: `ft mstr-watch-alerts`. No migration, thresholds unchanged. Supersedes v1.159.3.
+
 
 
 
@@ -505,9 +516,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.159.2 · 2026-12-12 · pass 184 · MSTR watch 8-K parser gaps
 
 **MSTR watch parser.** Quarter-end split weeks are summed; May 2025, December 2025 and March 2026 ATM tables are read (en spaces had stopped some matching); the quarterly table in the July and October 2025 filings is ignored. Hand-read weeks in `anchors.json` removed except the 2025-11-30 USD Reserve. Weekly history: #8 corrected at 2025-11-30 and 2026-03-08, two week-ending dates fixed. Current table unchanged. No schema, threshold or definition change. Supersedes v1.159.1.
+
 
 
 
@@ -528,21 +541,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.159.0 · 2026-12-12 · pass 182 · MSTR watch history back to June 2025
-
-**MSTR watch history.** #3 and #4 weekly history now starts 2025-06-01 and #1 at 2025-11-30 (all three started 2026-10-25). Six earlier 10-Q/10-K anchors (Q1 2025 to Q2 2026), each week using the one in force, plus dated entries for offerings, the May 2026 note repurchase and weeks the parser misses. USD Cash (from 2026-08-24) and the USD Reserve (from 2025-12-01) count as zero before they existed. Current table, thresholds and definitions unchanged. No schema. Supersedes v1.158.0.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.164.0 -->
+<!-- END FT-master-spec v1.165.0 -->
