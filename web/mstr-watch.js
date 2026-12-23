@@ -1,8 +1,10 @@
 // mstr-watch.js — the "MSTR watch" sub-tab under Crypto Indicators (MSTR watch Phase 4B).
 // Read-only view of GET /api/mstr-watch: eight funding-health metrics from Strategy's filings and the funding
-// health label. No timing prompts, and nothing here feeds the composite. All text is set with textContent.
+// health label, with the BTC cycle score (Risk v2, from /api/series) beside it. The two are never combined.
+// No timing prompts, and nothing here feeds the composite. All text is set with textContent.
 
 import { makeChart } from '/chart.js';
+import { renderScoreBlock } from '/risk-v2.js';
 
 const STATUS_LABEL = { green: 'Green', amber: 'Amber', red: 'Red', not_found: 'Not found' };
 const GROUPS = [
@@ -128,7 +130,7 @@ function fundingHistory(history) {
   return box;
 }
 
-function header(v) {
+function header(v, score) {
   const r = v.result;
   const box = el('div', 'mstr-head');
   const line = el('div', 'mstr-asof');
@@ -140,12 +142,20 @@ function header(v) {
     el('span', `mstr-pill ${v.stale ? 'mstr-red' : 'mstr-green'}`, v.stale ? 'Stale' : 'Current'),
   );
   box.append(line);
-  if (v.funding) box.append(fundingLine(v.funding));
-  if (v.stale) box.append(el('div', 'mstr-warn', `Stale: ${(v.stale_reasons || []).join('; ')}`));
-  for (const w of r.warnings || []) box.append(el('div', 'mstr-warn', w));
-  box.append(el('div', 'mstr-rollup', `Roll-up: ${r.rollup}`));
-  box.append(el('div', 'mstr-small', 'Roll-up rule: any red in the solvency gate = review now; two or more ambers = review this week.'));
-  box.append(el('div', 'mstr-action', 'Action on a red:'));
+  // Two columns: everything about Strategy on the left, the bitcoin score on the right, so the roll-up cannot be read
+  // as covering the score.
+  const pair = el('div', 'mstr-pair');
+  const own = el('div', 'mstr-own');
+  if (v.funding) own.append(fundingLine(v.funding));
+  if (v.stale) own.append(el('div', 'mstr-warn', `Stale: ${(v.stale_reasons || []).join('; ')}`));
+  for (const w of r.warnings || []) own.append(el('div', 'mstr-warn', w));
+  own.append(el('div', 'mstr-rollup', `Roll-up: ${r.rollup}`));
+  own.append(el('div', 'mstr-small', 'Roll-up rule: any red in the solvency gate = review now; two or more ambers = review this week.'));
+  own.append(el('div', 'mstr-action', 'Action on a red:'));
+  const btc = el('div', 'mstr-btc');
+  pair.append(own, btc);
+  box.append(pair);
+  renderScoreBlock(btc, score.getList, score.openCard); // not awaited: funding health never waits for the score
   return box;
 }
 
@@ -199,8 +209,8 @@ function section(title, blurb) {
   return s;
 }
 
-// renderMstrWatch draws the page into body. A newer call for the same body (the user switched sub-tab) wins.
-export async function renderMstrWatch(body) {
+// renderMstrWatch draws the page into body. score = { getList, openCard } for the BTC cycle score block. A newer call for the same body (the user switched sub-tab) wins.
+export async function renderMstrWatch(body, score) {
   const token = String(Date.now() + Math.random());
   body.dataset.token = token;
   body.textContent = '';
@@ -223,7 +233,7 @@ export async function renderMstrWatch(body) {
     return;
   }
   const r = v.result;
-  body.append(header(v));
+  body.append(header(v, score));
   if ((v.funding_history || []).length) {
     const fh = section('Funding health by week', `Since ${v.history_since}. One cell per week, oldest first. Point at a cell to see the week. Early weeks had figures for only some of the five checks.`);
     fh.append(fundingHistory(v.funding_history));
