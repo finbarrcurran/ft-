@@ -65,6 +65,7 @@ export const CRYPTO_PAGES = [
   {
     id: 'price-risk',
     label: 'Price & Risk',
+    riskV2: true, // the BTC cycle score card sits above the table (risk-v2.js)
     panels: [
       { title: 'BTC price with 200-day average (USD, log scale)', log: true, recessions: false, range: '5y', series: [{ id: 'cm_btc_price_usd' }, { id: 'cm_btc_price_usd', transform: 'ma:200', label: 'BTC, 200-day average' }] },
       { title: 'BTC drawdown from its running high (%)', recessions: false, range: 'max', series: [{ id: 'cm_btc_price_usd', transform: 'drawdown', label: 'BTC drawdown %' }] },
