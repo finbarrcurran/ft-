@@ -18,6 +18,7 @@ import { REGRESSION_VIEWS } from '/price-regression.js';
 // returns views
 import { RETURNS_VIEWS } from '/price-returns.js';
 // cycles views
+import { CYCLE_VIEWS } from '/price-cycles.js';
 // extras views
 
 export const ASSETS = [
@@ -40,6 +41,7 @@ export const VIEWS = [
   // returns
   ...RETURNS_VIEWS,
   // cycles
+  ...CYCLE_VIEWS,
   // extras
 ];
 
