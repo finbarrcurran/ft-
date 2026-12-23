@@ -4,8 +4,8 @@
 import { makeChart, fetchHistory, seriesFor } from '/chart.js';
 import { fmtNum } from '/chartmath.js';
 import {
-  SCORE_ID, GROUPS, INPUTS, TIPS, FIXED_LINE, STATUS_LABEL, LAST_TOP, MISLED, MISLED_TESTED, MISLED_NOTE, ZONES,
-  zoneOf, daysSince, lastHalving, noScoreReason,
+  SCORE_ID, GROUPS, INPUTS, TIPS, FIXED_LINE, STATUS_LABEL, LAST_TOP, PART_IDS, MISLED, MISLED_TESTED, MISLED_NOTE, ZONES,
+  zoneOf, daysSince, lastHalving, noScoreReason, asAt,
 } from '/risk-v2-math.js';
 
 function el(tag, cls, text) {
@@ -15,7 +15,7 @@ function el(tag, cls, text) {
   return e;
 }
 
-const pct100 = (it) => (it && it.latest ? String(Math.round(it.latest.value * 100)) : '–');
+const pct100 = (it) => (it && it.latest ? (it.latest.value * 100).toFixed(1) : '–');
 
 function table(headers, rows) {
   const wrap = el('div', 'macro-table-wrap');
@@ -33,6 +33,25 @@ function table(headers, rows) {
   t.append(thead, body);
   wrap.append(t);
   return wrap;
+}
+
+// scoreDayList: the list with every group and input as at the score's own date. On-chain data lands a day after price,
+// so the newest values on their own do not average to the score. With no score the list is returned as it is, so each
+// row shows its own newest date and the late one can be seen.
+async function scoreDayList(list) {
+  const score = list.get(SCORE_ID);
+  if (!score || !score.latest) return list;
+  const { date } = score.latest;
+  const values = new Map();
+  await Promise.all(PART_IDS.map(async (id) => {
+    const it = list.get(id);
+    if (!it || (it.latest && it.latest.date === date)) return;
+    const r = await fetch(`/api/series/${encodeURIComponent(id)}/history?from=${date}&to=${date}`, { credentials: 'same-origin' });
+    if (!r.ok) throw new Error(`${id}: HTTP ${r.status}`);
+    const h = await r.json();
+    if (h.dates[0] === date) values.set(id, h.values[0]);
+  }));
+  return asAt(list, date, values);
 }
 
 function headline(list) {
@@ -58,7 +77,7 @@ function headline(list) {
   if (!why) fact('As of', score.latest.date);
   for (const g of GROUPS) {
     const it = list.get(g.id);
-    fact(g.label, it && it.latest ? `${Math.round(it.latest.value)} (${it.latest.date})` : 'no value');
+    fact(g.label, it && it.latest ? `${it.latest.value.toFixed(1)} (${it.latest.date})` : 'no value');
   }
   const today = new Date().toISOString().slice(0, 10);
   const halving = lastHalving(today);
@@ -124,13 +143,26 @@ export async function renderRiskV2(host, list) {
   const card = el('section', 'rv2-card');
   const head = el('div', 'rv2-title');
   head.append(el('h3', null, 'BTC cycle score (Risk v2)'), el('span', 'chart-shadow', STATUS_LABEL));
-  card.append(head, headline(list), el('div', 'rv2-fixed', FIXED_LINE), inputsTable(list));
+  card.append(head);
+  host.append(card); // before any await: if the user switches sub-tab meanwhile, the card goes with the old page
+  let dayError = '';
+  try {
+    list = await scoreDayList(list);
+  } catch (e) {
+    list = asAt(list, list.get(SCORE_ID).latest.date, new Map());
+    dayError = `Some values for the score's date did not load: ${e.message}`;
+  }
+  card.append(headline(list), el('div', 'rv2-fixed', FIXED_LINE), inputsTable(list));
+  if (dayError) card.append(el('div', 'macro-error', dayError));
+  const score = list.get(SCORE_ID);
+  const basis = score && score.latest
+    ? `Groups and inputs are as at the score's date, ${score.latest.date}. The two groups average to ${score.latest.value.toFixed(1)}, shown as ${Math.round(score.latest.value)}.`
+    : 'With no score, each row shows its own newest value.';
   const zones = ZONES.map((z) => `${z.name} ${z.from}–${z.to}`).join(', ');
-  card.append(el('div', 'macro-note', `Percentile: share of days so far at or below this value (0 to 100). Zones: ${zones}, on the rounded score. The score uses all five inputs on its own date; rows and groups dated later can differ from it.`));
+  card.append(el('div', 'macro-note', `Percentile: share of days so far at or below this value (0 to 100). Zones: ${zones}, on the rounded score. ${basis}`));
   card.append(explain());
   const chart = el('div', 'rv2-chart');
   card.append(chart, misled());
-  host.append(card);
   try {
     const h = await fetchHistory(SCORE_ID);
     makeChart(chart, {
