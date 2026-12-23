@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.166.0 · 2026-12-23** — latest change: BTC cycle score beside funding health (shadow, information only) (§13).
+> **Current version: v1.166.1 · 2026-12-23** — latest change: The morning video job no longer fails on members-only videos (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.166.0 2026-12-23 -->
+<!-- reference_reviewed: v1.166.1 2026-12-23 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -457,13 +457,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.166.1 · 2026-12-23 · pass 195 · Members-only videos are skipped
+
+**The morning video job no longer fails on members-only videos.** They report `skipped (members only)`; other fetch errors still fail the run. No binary change. Supersedes v1.166.0.
+
 ### v1.166.0 · 2026-12-23 · pass 194 · BTC cycle score on the MSTR watch
 
 **BTC cycle score beside funding health (shadow, information only).** Score, zone, date and both groups on Crypto Indicators > MSTR watch, read from `/api/series` with the Risk v2 card's own code, plus a link to the full card. A stale input shows "No score" and why; funding health still shows (§8a). No combined verdict, prompt or alert; `/api/mstr-watch`, `status.json` and alerts unchanged. Supersedes v1.165.1.
 
+
 ### v1.165.1 · 2026-12-23 · pass 193 · Risk v2 card: one date for groups and inputs
 
 **Risk v2 card values as at the score's date.** Both groups and all five inputs are shown as at the score's date, so they average to it; before, price values were a day newer than the score (§8a). Groups and percentiles show one decimal. With no score, rows keep their own newest date. Card only: score, series and composite unchanged. Supersedes v1.165.0.
+
 
 
 ### v1.165.0 · 2026-12-23 · pass 192 · Jordi watcher and frame gap fill
@@ -472,9 +478,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.164.0 · 2026-12-23 · pass 191 · ITC Wave 1, batch 1: chart groups and valuation
 
 **Price engine groups and S&P 500 valuation (shadow).** Momentum, volatility, correlation, ratios; log regression, rainbow, FT corridor; returns and seasonality; cycle and event ROI; extras, all in the price engine. S&P 500 valuation on TradFi replaces the two CAPE panels (§8a). Seven new stored series (97 in all). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.163.0.
+
 
 
 
@@ -487,9 +495,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.162.0 · 2026-12-22 · pass 189 · Risk v2 phase R2: BTC cycle score card
 
 **Risk v2 card (shadow, not validated).** Read-only card at the top of Crypto Indicators > Price & Risk: score, zone, groups, inputs with percentiles, day counts, zone history and the "where it would have misled" table. A stale input shows "No score" and why (§8a). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.161.1.
+
 
 
 
@@ -506,9 +516,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.161.0 · 2026-12-22 · pass 187 · Risk v2 phase R1: BTC cycle score, shadow series
 
 **Risk v2 (shadow, not validated).** Eleven derived BTC series ending in `d_btc_cycle_score` (0-100), three new causal operations (drawdown, log-trend gap, mean of started inputs), and blanking of the score and its groups when an input is stale (§8a). No migration, card or alert; composite unchanged. Supersedes v1.160.0.
+
 
 
 
@@ -529,21 +541,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.159.3 · 2026-12-13 · pass 185 · Legislator refresh feed moved
-
-**Legislators.** The tables were empty: the job did not fire before v1.80.1 and `theunitedstates.io` no longer answers. Feeds now come from `unitedstates.github.io`. A second refresh no longer loses committee assignments. A failed manual refresh is logged. No schema change. Supersedes v1.159.2.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.166.0 -->
+<!-- END FT-master-spec v1.166.1 -->
