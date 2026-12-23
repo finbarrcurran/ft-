@@ -12,8 +12,11 @@ import { makeChart, fetchHistory, PERSONAL_LABEL, SHADOW_LABEL } from '/chart.js
 import { weekly } from '/price-math.js';
 import { TREND_VIEWS } from '/price-trend.js';
 // momentum views
+import { MOMENTUM_VIEWS } from '/price-momentum.js';
 // regression views
+import { REGRESSION_VIEWS } from '/price-regression.js';
 // returns views
+import { RETURNS_VIEWS } from '/price-returns.js';
 // cycles views
 import { CYCLE_VIEWS } from '/price-cycles.js';
 // extras views
@@ -32,8 +35,11 @@ export const ASSETS = [
 export const VIEWS = [
   ...TREND_VIEWS,
   // momentum
+  ...MOMENTUM_VIEWS,
   // regression
+  ...REGRESSION_VIEWS,
   // returns
+  ...RETURNS_VIEWS,
   // cycles
   ...CYCLE_VIEWS,
   // extras

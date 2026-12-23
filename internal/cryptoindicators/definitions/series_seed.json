@@ -1117,6 +1117,20 @@
       "enabled": true
     },
     {
+      "id": "shiller_cpi",
+      "name": "CPI (Shiller file, back to 1871)",
+      "family": "T08",
+      "provider": "shiller",
+      "provider_key": "CPI",
+      "frequency": "monthly",
+      "unit": "index",
+      "stale_after_days": 75,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "Consumer price index as used in the Shiller file. Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "shiller_dividend",
       "name": "S&P Composite dividends (annualised)",
       "family": "T08",
@@ -1207,6 +1221,126 @@
       "stale_after_days": 14,
       "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
       "note": "WALCL - WTREGEN - 1000 x RRPONTSYD (reverse repo is in USD bn, the others in USD mn); on the Wednesdays all three have a value",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_price_vs_140d",
+      "name": "BTC price / 140-day average",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_btc_price_usd"
+        ],
+        "n": 140
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "price against its 20-week (140-day) average",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_mayer",
+      "name": "BTC Mayer multiple (price / 200-day average)",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_btc_price_usd"
+        ],
+        "n": 200
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_corridor_position",
+      "name": "BTC position in the FT corridor",
+      "family": "C03",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_btc_price_vs_140d"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of days up to that date with price / 140-day average at or below today's (no look-ahead); needs 365 values first. FT's own version, not Cowen's Corridor",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_eth_price_vs_140d",
+      "name": "ETH price / 140-day average",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_eth_price_usd"
+        ],
+        "n": 140
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "price against its 20-week (140-day) average",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_eth_mayer",
+      "name": "ETH Mayer multiple (price / 200-day average)",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_eth_price_usd"
+        ],
+        "n": 200
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_eth_corridor_position",
+      "name": "ETH position in the FT corridor",
+      "family": "C03",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_eth_price_vs_140d"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of days up to that date with price / 140-day average at or below today's (no look-ahead); needs 365 values first. FT's own version, not Cowen's Corridor",
       "class": "A",
       "enabled": true
     },
