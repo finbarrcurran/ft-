@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.165.0 · 2026-12-23** — latest change: New Jordi videos are filed automatically (§13).
+> **Current version: v1.165.1 · 2026-12-23** — latest change: The morning video job no longer fails on members-only videos (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.165.0 2026-12-23 -->
+<!-- reference_reviewed: v1.165.1 2026-12-23 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -457,13 +457,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.165.1 · 2026-12-23 · pass 193 · Members-only videos are skipped
+
+**The morning video job no longer fails on members-only videos.** They report `skipped (members only)`; other fetch errors still fail the run. No binary change. Supersedes v1.165.0.
+
 ### v1.165.0 · 2026-12-23 · pass 192 · Jordi watcher and frame gap fill
 
 **New Jordi videos are filed automatically.** `jordi-watch.timer` (08:00, 15:00, 21:00 Dublin): package, frames to Drive, FT digest and frame read, transcript into the 22v brain, Telegram message (§12). Nothing new = no LLM call. The written report stays on request. Jordi packages also get a frame inside any stretch over 90 s without one. No binary change, migration or tab. Supersedes v1.164.0.
 
+
 ### v1.164.0 · 2026-12-23 · pass 191 · ITC Wave 1, batch 1: chart groups and valuation
 
 **Price engine groups and S&P 500 valuation (shadow).** Momentum, volatility, correlation, ratios; log regression, rainbow, FT corridor; returns and seasonality; cycle and event ROI; extras, all in the price engine. S&P 500 valuation on TradFi replaces the two CAPE panels (§8a). Seven new stored series (97 in all). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.163.0.
+
 
 
 ### v1.163.0 · 2026-12-23 · pass 190 · ITC Wave 1, W1-01: price engine
@@ -472,9 +478,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.162.0 · 2026-12-22 · pass 189 · Risk v2 phase R2: BTC cycle score card
 
 **Risk v2 card (shadow, not validated).** Read-only card at the top of Crypto Indicators > Price & Risk: score, zone, groups, inputs with percentiles, day counts, zone history and the "where it would have misled" table. A stale input shows "No score" and why (§8a). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.161.1.
+
 
 
 
@@ -487,9 +495,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.161.0 · 2026-12-22 · pass 187 · Risk v2 phase R1: BTC cycle score, shadow series
 
 **Risk v2 (shadow, not validated).** Eleven derived BTC series ending in `d_btc_cycle_score` (0-100), three new causal operations (drawdown, log-trend gap, mean of started inputs), and blanking of the score and its groups when an input is stale (§8a). No migration, card or alert; composite unchanged. Supersedes v1.160.0.
+
 
 
 
@@ -506,9 +516,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.159.3 · 2026-12-13 · pass 185 · Legislator refresh feed moved
 
 **Legislators.** The tables were empty: the job did not fire before v1.80.1 and `theunitedstates.io` no longer answers. Feeds now come from `unitedstates.github.io`. A second refresh no longer loses committee assignments. A failed manual refresh is logged. No schema change. Supersedes v1.159.2.
+
 
 
 
@@ -529,21 +541,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.159.1 · 2026-12-12 · pass 183 · No contact address in the code
-
-**Public-feed contact.** Legislators, Congress trades and executive-order fetches no longer send an address written into the code; `FT_HTTP_CONTACT` is optional and unset by default. SEC requests unchanged. No schema change. Supersedes v1.159.0.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.165.0 -->
+<!-- END FT-master-spec v1.165.1 -->
