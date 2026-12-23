@@ -6,10 +6,9 @@ export const MACRO_PAGES = [
   {
     id: 'tradfi',
     label: 'TradFi',
+    priceEngine: 'spx',
     panels: [
       { title: 'US equity indices (log scale)', log: true, series: [{ id: 'yh_spx' }, { id: 'yh_ndx' }, { id: 'yh_rut' }] },
-      { title: 'S&P 500 with 200-day average', series: [{ id: 'yh_spx' }, { id: 'yh_spx', transform: 'ma:200', label: 'S&P 500, 200-day average' }] },
-      { title: 'S&P 500 drawdown from its running high (%)', series: [{ id: 'yh_spx', transform: 'drawdown', label: 'S&P 500 drawdown %' }], range: 'max' },
       { title: 'Gold (left) and WTI crude (right)', series: [{ id: 'yh_gold' }, { id: 'yh_wti', axis: 'right' }] },
       { title: 'Dollar: DXY futures index (left) and broad trade-weighted index (right)', series: [{ id: 'yh_dxy' }, { id: 'fred_dtwexbgs', axis: 'right' }] },
       { title: 'Shiller CAPE and total-return CAPE', series: [{ id: 'shiller_cape' }, { id: 'shiller_tr_cape' }], range: 'max' },
@@ -66,9 +65,9 @@ export const CRYPTO_PAGES = [
     id: 'price-risk',
     label: 'Price & Risk',
     riskV2: true, // the BTC cycle score card sits above the table (risk-v2.js)
+    priceEngine: 'btc', // price charts for eight assets (price-engine.js), opening on BTC
+    tableAlso: ['cm_btc_price_usd', 'cm_eth_price_usd'],
     panels: [
-      { title: 'BTC price with 200-day average (USD, log scale)', log: true, recessions: false, range: '5y', series: [{ id: 'cm_btc_price_usd' }, { id: 'cm_btc_price_usd', transform: 'ma:200', label: 'BTC, 200-day average' }] },
-      { title: 'BTC drawdown from its running high (%)', recessions: false, range: 'max', series: [{ id: 'cm_btc_price_usd', transform: 'drawdown', label: 'BTC drawdown %' }] },
       { title: 'MVRV (left) and MVRV Z-score (right)', recessions: false, range: '10y', series: [{ id: 'cm_btc_mvrv' }, { id: 'd_btc_mvrv_z', axis: 'right' }], note: 'MVRV Z-score = (market cap - realized cap) / expanding-window standard deviation of market cap, using only data up to each date; the published version uses the whole history.' },
       { title: 'NUPL: net unrealized profit/loss (below zero = holders in aggregate at a loss)', recessions: false, range: 'max', series: [{ id: 'd_btc_nupl' }], bands: [{ from: -5, to: 0, label: 'below zero', color: 'rgba(245,80,110,0.10)' }] },
       { title: 'Puell multiple: daily issuance value over its 365-day average (log scale)', log: true, recessions: false, range: 'max', series: [{ id: 'd_btc_puell' }] },

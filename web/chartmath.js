@@ -46,6 +46,18 @@ export function alignSeries(list) {
   return { x: all.map(toTs), ys };
 }
 
+// alignNumeric is alignSeries for a number axis (days since an event, day of the year): each series gives x and values.
+export function alignNumeric(list) {
+  const all = Array.from(new Set(list.flatMap((s) => s.x))).sort((a, b) => a - b);
+  const idx = new Map(all.map((v, i) => [v, i]));
+  const ys = list.map((s) => {
+    const col = new Array(all.length).fill(null);
+    s.x.forEach((v, i) => { col[idx.get(v)] = s.values[i] === undefined ? null : s.values[i]; });
+    return col;
+  });
+  return { x: all, ys };
+}
+
 // rangeStart is the timestamp a range button starts at, counted back from the last point; null means "all".
 export function rangeStart(key, lastTs) {
   const years = { '1y': 1, '3y': 3, '5y': 5, '10y': 10, '20y': 20 }[key];
@@ -122,4 +134,18 @@ export function roiPct(dates, values, startTs) {
     if (base === null) base = v;
     return base ? (v / base - 1) * 100 : null;
   });
+}
+
+// logTicks gives the ticks of a log axis: powers of ten over a wide range, 1-2-5 over a middling one, 1 to 9 over a narrow one.
+export function logTicks(lo, hi) {
+  const decades = Math.log10(hi / lo);
+  const steps = decades > 3 ? [1] : decades > 0.9 ? [1, 2, 5] : decades > 0.3 ? [1, 1.5, 2, 3, 4, 5, 6, 8] : [1, 1.2, 1.4, 1.6, 1.8, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5];
+  const out = [];
+  for (let k = Math.floor(Math.log10(lo)); k <= Math.ceil(Math.log10(hi)); k++) {
+    for (const m of steps) {
+      const v = Number((m * 10 ** k).toPrecision(6));
+      if (v >= lo && v <= hi) out.push(v);
+    }
+  }
+  return out;
 }

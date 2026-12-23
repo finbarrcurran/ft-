@@ -392,6 +392,20 @@
       "enabled": true
     },
     {
+      "id": "cm_eth_price_usd",
+      "name": "ETH reference price",
+      "family": "C01",
+      "provider": "coinmetrics",
+      "provider_key": "eth:PriceUSD",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "from 2015-08-08",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "cm_btc_supply",
       "name": "BTC circulating supply",
       "family": "C17",

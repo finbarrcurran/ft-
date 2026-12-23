@@ -2,12 +2,13 @@ package web
 
 import (
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 )
 
-// Every module that app.js or chart.js imports by absolute path must be in index.html's import map with the same
+// Every module that a file in web/ imports by absolute path must be in index.html's import map with the same
 // ?v= stamp as app.js, or the browser keeps a stale copy of it after a deploy (a bare import is cached without ?v=).
 func TestIndexImportMapCoversEveryAbsoluteModuleImport(t *testing.T) {
 	idx, err := os.ReadFile("../../web/index.html")
@@ -17,7 +18,11 @@ func TestIndexImportMapCoversEveryAbsoluteModuleImport(t *testing.T) {
 	html := string(idx)
 	imp := regexp.MustCompile(`from\s+'(/[^']+\.js)'`)
 	seen := map[string]bool{}
-	for _, f := range []string{"../../web/app.js", "../../web/chart.js", "../../web/chartmath.js", "../../web/macro.js", "../../web/subnav.js", "../../web/macro-pages.js", "../../web/mstr-watch.js", "../../web/risk-v2.js", "../../web/risk-v2-math.js"} {
+	files, err := filepath.Glob("../../web/*.js")
+	if err != nil || len(files) < 10 {
+		t.Fatalf("web modules: %v (%d files)", err, len(files))
+	}
+	for _, f := range files {
 		b, err := os.ReadFile(f)
 		if err != nil {
 			t.Fatal(err)

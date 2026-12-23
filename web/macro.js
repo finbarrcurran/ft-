@@ -9,6 +9,7 @@ import { renderSubNav, savedSub, saveSub } from '/subnav.js';
 import { MACRO_PAGES, CRYPTO_PAGES } from '/macro-pages.js';
 import { renderMstrWatch } from '/mstr-watch.js';
 import { renderRiskV2 } from '/risk-v2.js';
+import { renderPriceEngine } from '/price-engine.js';
 
 const BANNER = `${SHADOW_LABEL}. Free public data, shown for research. Personal use only, not investment advice.`;
 
@@ -100,7 +101,7 @@ function renderTable(ids, list) {
 }
 
 function pageSeriesIds(page) {
-  const out = [];
+  const out = [...(page.tableAlso || [])];
   for (const p of page.panels) for (const s of p.series) if (!out.includes(s.id)) out.push(s.id);
   return out;
 }
@@ -160,6 +161,11 @@ export async function renderPage(body, page) {
   if (page.riskV2) {
     await renderRiskV2(body, list);
     if (body.dataset.token !== token) return;
+  }
+  if (page.priceEngine) {
+    const slot = el('div');
+    body.append(slot);
+    renderPriceEngine(slot, { asset: page.priceEngine }); // draws itself; the rest of the page does not wait for it
   }
   body.append(renderTable(pageSeriesIds(page), list));
   const prov = pageSeriesIds(page).some((id) => list.get(id) && list.get(id).provisional);
