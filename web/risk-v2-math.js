@@ -24,6 +24,8 @@ export const TIPS = {
 };
 
 export const FIXED_LINE = 'Low means cheap against history, not that the fall is over.';
+// Shown with the score on the MSTR watch.
+export const BTC_ONLY_LINE = "The score is about Bitcoin only. It says nothing about MSTR's premium, dilution or preferred shares.";
 export const STATUS_LABEL = 'shadow, not validated';
 
 // Context dates, never scored. LAST_TOP is set by hand: change it here when Fin names a new top.

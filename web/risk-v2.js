@@ -1,10 +1,11 @@
 // risk-v2.js — the read-only "BTC cycle score" card at the top of Crypto Indicators > Price & Risk (Risk v2 phase R2).
+// and the small score block on the MSTR watch, which uses the same zone, stale and same-date code.
 // Everything comes from /api/series and its history endpoint: nothing is scored here, and nothing feeds the composite.
 
 import { makeChart, fetchHistory, seriesFor } from '/chart.js';
 import { fmtNum } from '/chartmath.js';
 import {
-  SCORE_ID, GROUPS, INPUTS, TIPS, FIXED_LINE, STATUS_LABEL, LAST_TOP, PART_IDS, MISLED, MISLED_TESTED, MISLED_NOTE, ZONES,
+  SCORE_ID, GROUPS, INPUTS, TIPS, FIXED_LINE, BTC_ONLY_LINE, STATUS_LABEL, LAST_TOP, PART_IDS, MISLED, MISLED_TESTED, MISLED_NOTE, ZONES,
   zoneOf, daysSince, lastHalving, noScoreReason, asAt,
 } from '/risk-v2-math.js';
 
@@ -37,24 +38,30 @@ function table(headers, rows) {
 
 // scoreDayList: the list with every group and input as at the score's own date. On-chain data lands a day after price,
 // so the newest values on their own do not average to the score. With no score the list is returned as it is, so each
-// row shows its own newest date and the late one can be seen.
-async function scoreDayList(list) {
+// row shows its own newest date and the late one can be seen. ids: the parts the caller shows; the others are blank.
+// If a value does not load, error says so and the parts not on that date are blank.
+async function scoreDayList(list, ids = PART_IDS) {
   const score = list.get(SCORE_ID);
-  if (!score || !score.latest) return list;
+  if (!score || !score.latest) return { list, error: '' };
   const { date } = score.latest;
   const values = new Map();
-  await Promise.all(PART_IDS.map(async (id) => {
-    const it = list.get(id);
-    if (!it || (it.latest && it.latest.date === date)) return;
-    const r = await fetch(`/api/series/${encodeURIComponent(id)}/history?from=${date}&to=${date}`, { credentials: 'same-origin' });
-    if (!r.ok) throw new Error(`${id}: HTTP ${r.status}`);
-    const h = await r.json();
-    if (h.dates[0] === date) values.set(id, h.values[0]);
-  }));
-  return asAt(list, date, values);
+  try {
+    await Promise.all(ids.map(async (id) => {
+      const it = list.get(id);
+      if (!it || (it.latest && it.latest.date === date)) return;
+      const r = await fetch(`/api/series/${encodeURIComponent(id)}/history?from=${date}&to=${date}`, { credentials: 'same-origin' });
+      if (!r.ok) throw new Error(`${id}: HTTP ${r.status}`);
+      const h = await r.json();
+      if (h.dates[0] === date) values.set(id, h.values[0]);
+    }));
+  } catch (e) {
+    return { list: asAt(list, date, new Map()), error: `Some values for the score's date did not load: ${e.message}` };
+  }
+  return { list: asAt(list, date, values), error: '' };
 }
 
-function headline(list) {
+// headline: score, zone, date and groups. The full card adds the day counts, and with no score still shows the groups.
+function headline(list, full = true) {
   const box = el('div', 'rv2-head');
   const score = list.get(SCORE_ID);
   const why = noScoreReason(list);
@@ -75,14 +82,16 @@ function headline(list) {
     facts.append(f);
   };
   if (!why) fact('As of', score.latest.date);
-  for (const g of GROUPS) {
+  for (const g of full || !why ? GROUPS : []) {
     const it = list.get(g.id);
     fact(g.label, it && it.latest ? `${it.latest.value.toFixed(1)} (${it.latest.date})` : 'no value');
   }
-  const today = new Date().toISOString().slice(0, 10);
-  const halving = lastHalving(today);
-  fact('Days since halving', `${daysSince(halving, today)} (${halving})`, TIPS.halving);
-  fact('Days since last top', `${daysSince(LAST_TOP, today)} (${LAST_TOP})`, TIPS.top);
+  if (full) {
+    const today = new Date().toISOString().slice(0, 10);
+    const halving = lastHalving(today);
+    fact('Days since halving', `${daysSince(halving, today)} (${halving})`, TIPS.halving);
+    fact('Days since last top', `${daysSince(LAST_TOP, today)} (${LAST_TOP})`, TIPS.top);
+  }
   box.append(facts);
   if (why) box.append(el('div', 'rv2-why', why));
   return box;
@@ -138,6 +147,34 @@ function misled() {
 
 const BAND_COLOR = { Low: 'rgba(74,158,255,0.12)', High: 'rgba(255,184,0,0.12)' };
 
+/**
+ * renderScoreBlock(host, getList, openCard) draws the small read-only score block of the MSTR watch into host: score,
+ * zone, date and groups. getList() resolves to the Map of /api/series items; openCard() shows the full card. It never
+ * throws: if the list does not load it says "No score" and why, and the rest of the page is untouched.
+ */
+export async function renderScoreBlock(host, getList, openCard) {
+  const head = el('div', 'rv2-title');
+  const title = el('span', 'mstr-funding-title', 'BTC cycle score');
+  title.title = TIPS.score;
+  head.append(title, el('span', 'chart-shadow', STATUS_LABEL));
+  const body = el('div', null, 'loading…');
+  const what = el('details', 'mstr-explain');
+  what.append(el('summary', null, 'What this means'), el('p', null, TIPS.score));
+  const link = el('button', 'rv2-link', 'Full card on Price & Risk');
+  link.type = 'button';
+  link.addEventListener('click', openCard);
+  host.append(head, body, el('div', 'mstr-small', FIXED_LINE), el('div', 'mstr-small', BTC_ONLY_LINE), what, link);
+  try {
+    const day = await scoreDayList(await getList(), GROUPS.map((g) => g.id));
+    body.textContent = '';
+    body.append(headline(day.list, false));
+    if (day.error) body.append(el('div', 'macro-error', day.error));
+  } catch (e) {
+    body.textContent = '';
+    body.append(el('div', 'rv2-num rv2-none', 'No score'), el('div', 'rv2-why', `The score did not load: ${e.message}`));
+  }
+}
+
 /** renderRiskV2(host, list) draws the card into host. list is the Map of /api/series items the page already loaded. */
 export async function renderRiskV2(host, list) {
   const card = el('section', 'rv2-card');
@@ -145,15 +182,10 @@ export async function renderRiskV2(host, list) {
   head.append(el('h3', null, 'BTC cycle score (Risk v2)'), el('span', 'chart-shadow', STATUS_LABEL));
   card.append(head);
   host.append(card); // before any await: if the user switches sub-tab meanwhile, the card goes with the old page
-  let dayError = '';
-  try {
-    list = await scoreDayList(list);
-  } catch (e) {
-    list = asAt(list, list.get(SCORE_ID).latest.date, new Map());
-    dayError = `Some values for the score's date did not load: ${e.message}`;
-  }
+  const day = await scoreDayList(list);
+  list = day.list;
   card.append(headline(list), el('div', 'rv2-fixed', FIXED_LINE), inputsTable(list));
-  if (dayError) card.append(el('div', 'macro-error', dayError));
+  if (day.error) card.append(el('div', 'macro-error', day.error));
   const score = list.get(SCORE_ID);
   const basis = score && score.latest
     ? `Groups and inputs are as at the score's date, ${score.latest.date}. The two groups average to ${score.latest.value.toFixed(1)}, shown as ${Math.round(score.latest.value)}.`
