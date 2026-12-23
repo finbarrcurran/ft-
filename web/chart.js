@@ -109,7 +109,7 @@ export function makeChart(container, cfg) {
     const useLog = wantLog && canLog(ys);
     logNote = wantLog && !useLog ? 'Log scale needs every value above zero; shown linear.' : '';
     if (logNote) note.textContent = [c.note, logNote].filter(Boolean).join(' · ');
-    spans = c.recessions && c.recessions.dates ? recessionSpans(c.recessions.dates, c.recessions.values) : [];
+    spans = !numeric && c.recessions && c.recessions.dates ? recessionSpans(c.recessions.dates, c.recessions.values) : [];
     bands = clipBands(c.bands);
 
     const text = themeColor('--color-text-muted', '#8e98aa');
@@ -140,7 +140,8 @@ export function makeChart(container, cfg) {
         values: (u, vals) => vals.map((v) => fmtNum(v, series[0].unit)),
       },
     ];
-    const scales = { x: { time: !numeric }, y: { distr: useLog ? 3 : 1, log: 10, auto: true, ...(useLog ? { range: (u, lo, hi) => [lo * 0.92, hi * 1.08] } : {}) } };
+    const pad = numeric && series.some((s) => s.bars) ? { range: (u, lo, hi) => [lo - 0.6, hi + 0.6] } : {}; // room for the outer bars
+    const scales = { x: { time: !numeric, ...pad }, y: { distr: useLog ? 3 : 1, log: 10, auto: true, ...(useLog ? { range: (u, lo, hi) => [lo * 0.92, hi * 1.08] } : {}) } };
     if (hasRight) {
       const rs = series.find((s) => s.axis === 'right');
       axes.push({ scale: 'y2', side: 1, stroke: text, grid: { show: false }, ticks: { stroke: grid }, size: 64, values: (u, vals) => vals.map((v) => fmtNum(v, rs.unit)) });
@@ -214,7 +215,7 @@ export function makeChart(container, cfg) {
             series.forEach((s, i) => {
               if (!s.pointColors) return;
               const sc = s.axis === 'right' ? 'y2' : 'y';
-              const r = 1.6 * devicePixelRatio;
+              const r = (x.length < 200 ? 3 : 1.6) * devicePixelRatio;
               const col = new Map((numeric ? s.x : s.dates.map(toTs)).map((t, k) => [t, s.pointColors[k]]));
               for (let k = 0; k < x.length; k++) {
                 if (ys[i][k] === null || !col.get(x[k])) continue;
