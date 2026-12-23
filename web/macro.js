@@ -237,7 +237,7 @@ export async function renderCryptoHost(content, { composite } = {}) {
       body.textContent = '';
       await composite(body);
     } else if (id === 'mstr-watch') {
-      await renderMstrWatch(body);
+      await renderMstrWatch(body, { getList: seriesList, openCard: () => select('price-risk') });
     } else {
       await renderPage(body, CRYPTO_PAGES.find((p) => p.id === id));
     }
