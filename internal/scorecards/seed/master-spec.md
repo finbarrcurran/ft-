@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.166.1 · 2026-12-23** — latest change: The morning video job no longer fails on members-only videos (§13).
+> **Current version: v1.166.2 · 2026-12-23** — latest change: The spec now says chart frames are read for every new video (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.166.1 2026-12-23 -->
+<!-- reference_reviewed: v1.166.2 2026-12-23 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -433,7 +433,7 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 | Item | Purpose | Status |
 |------|---------|--------|
 | P5 — FT snapshot report | Weekly snapshot persisted in the DB with deltas and 4-week trends, rendered to `FT-Bridge/reports/ft-snapshot.md` | **Built (SC-46, v1.86.0).** Phase 2 (P5b: read-only connector tools `get_snapshot` / `get_trends`) is a proposal only, awaiting Fin |
-| SC-43 P2 / SC-54 frame reads | Vision read of chart frames; fill the Cowen snapshot columns left NULL in P1 (200WMA, log band, dominance, ETH/BTC) | **Partly built (SC-54).** `video_frame_reads` holds what the vision model read off chart frames (a handful of digests so far, about $0.02). Nothing feeds `cowen_weekly_snapshot` from it: those four columns are still NULL. No wider vision run is planned; one frame read (FT-141) is the proof of concept. |
+| SC-43 P2 / SC-54 frame reads | Vision read of chart frames; fill the Cowen snapshot columns left NULL in P1 (200WMA, log band, dominance, ETH/BTC) | **Partly built (SC-54).** Chart frames of every new public Jordi and Cowen video are read automatically, by the 09:15 sweep or `jordi-watch.timer` (§4), into `video_frame_reads`; 61 digests by 2026-12-23, about $0.14 in total. Older videos are read only on request (`ft video-digest-frames`). Not built: nothing feeds `cowen_weekly_snapshot` from the reads, so those four columns are still NULL. |
 | SC-52 P2 transcripts | Full transcripts stored and searchable | **Built (v1.88.0).** Every complete package is stored by the daily sweep (and `ft transcripts sync`), digested or not; plain-text 22v Whisper transcripts load with `ft transcripts import` (SC-67, id `22v-<n>`, no timestamps). Keyword and phrase search only (FTS5): CLI, `GET /api/transcripts/search` and the `search_transcripts` connector tool; there is no search box in the web UI. |
 | SC-52 P1 login regime card | Jordi regime proposal on login | **Built (v1.92.0).** Cowen has no card (manual). |
 | SC-43 P3 / P4 | Mention-to-holdings linking (P3); digest query tool (P4) | **P3 built (SC-80/81), panel OFF:** `video_links` (nightly, exact alias/symbol or trusted resolved ticker; no fuzzy, no LLM; D6, D7) and the holding-detail panel "What Jordi & Cowen said" (`GET /api/holdings/{kind}/{id}/commentary`), off until `video_links_panel` = on, which waits for a 100-link audit at 98% precision. P4 not built. |
@@ -457,13 +457,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.166.2 · 2026-12-23 · pass 196 · SC-54 row corrected
+
+**The spec now says chart frames are read for every new video.** §12 had called SC-54 a proof of concept on a handful of digests; the daily sweep and the Jordi watcher read every new public Jordi and Cowen video. Feeding the Cowen snapshot columns is still not built. Text only. Supersedes v1.166.1.
+
 ### v1.166.1 · 2026-12-23 · pass 195 · Members-only videos are skipped
 
 **The morning video job no longer fails on members-only videos.** They report `skipped (members only)`; other fetch errors still fail the run. No binary change. Supersedes v1.166.0.
 
+
 ### v1.166.0 · 2026-12-23 · pass 194 · BTC cycle score on the MSTR watch
 
 **BTC cycle score beside funding health (shadow, information only).** Score, zone, date and both groups on Crypto Indicators > MSTR watch, read from `/api/series` with the Risk v2 card's own code, plus a link to the full card. A stale input shows "No score" and why; funding health still shows (§8a). No combined verdict, prompt or alert; `/api/mstr-watch`, `status.json` and alerts unchanged. Supersedes v1.165.1.
+
 
 
 ### v1.165.1 · 2026-12-23 · pass 193 · Risk v2 card: one date for groups and inputs
@@ -472,9 +478,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.165.0 · 2026-12-23 · pass 192 · Jordi watcher and frame gap fill
 
 **New Jordi videos are filed automatically.** `jordi-watch.timer` (08:00, 15:00, 21:00 Dublin): package, frames to Drive, FT digest and frame read, transcript into the 22v brain, Telegram message (§12). Nothing new = no LLM call. The written report stays on request. Jordi packages also get a frame inside any stretch over 90 s without one. No binary change, migration or tab. Supersedes v1.164.0.
+
 
 
 
@@ -487,9 +495,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.163.0 · 2026-12-23 · pass 190 · ITC Wave 1, W1-01: price engine
 
 **Price engine (shadow).** One chart block with a picker for eight assets, on Price & Risk (BTC) and TradFi (S&P 500): moving averages, support band, golden/death crosses, Mayer multiple, fall from the high, RSI (§8a). Replaces the old BTC and S&P price and drawdown panels. One new stored series, `cm_eth_price_usd`. No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.162.0.
+
 
 
 
@@ -506,9 +516,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.161.1 · 2026-12-22 · pass 188 · Spec correction: monthly LLM cap
 
 **Documentation only.** §1 now gives the live monthly LLM cap, $15 (code default $5); daily cap unchanged at $0.50. No code, setting or schema change. Supersedes v1.161.0.
+
 
 
 
@@ -529,21 +541,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.160.0 · 2026-12-13 · pass 186 · MSTR watch funding health label and weekly alerts
-
-**MSTR watch Phase 4C.** Funding health label (healthy / on watch / stressed) from gate metrics #1, #4–#7, with weekly history on the card. Telegram alerts on a state change, after two weekly readings (#5 and #6 at once), sent only 09:00–10:00 UTC; first run sends nothing. Dry run: `ft mstr-watch-alerts`. No migration, thresholds unchanged. Supersedes v1.159.3.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.166.1 -->
+<!-- END FT-master-spec v1.166.2 -->
