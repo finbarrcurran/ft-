@@ -11,6 +11,7 @@ import { renderMstrWatch } from '/mstr-watch.js';
 import { renderRiskV2 } from '/risk-v2.js';
 import { renderPriceEngine } from '/price-engine.js';
 import { renderSentiment } from '/sentiment.js';
+import { renderValuation } from '/valuation.js';
 
 const BANNER = `${SHADOW_LABEL}. Free public data, shown for research. Personal use only, not investment advice.`;
 
@@ -172,6 +173,11 @@ export async function renderPage(body, page) {
     const slot = el('div');
     body.append(slot);
     renderSentiment(slot);
+  }
+  if (page.valuation) {
+    const slot = el('div');
+    body.append(slot);
+    renderValuation(slot);
   }
   body.append(renderTable(pageSeriesIds(page), list));
   const prov = pageSeriesIds(page).some((id) => list.get(id) && list.get(id).provisional);

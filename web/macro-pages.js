@@ -7,12 +7,12 @@ export const MACRO_PAGES = [
     id: 'tradfi',
     label: 'TradFi',
     priceEngine: 'spx',
+    valuation: true, // the S&P 500 valuation block (valuation.js)
+    tableAlso: ['shiller_cape', 'shiller_tr_cape', 'shiller_ecy'],
     panels: [
       { title: 'US equity indices (log scale)', log: true, series: [{ id: 'yh_spx' }, { id: 'yh_ndx' }, { id: 'yh_rut' }] },
       { title: 'Gold (left) and WTI crude (right)', series: [{ id: 'yh_gold' }, { id: 'yh_wti', axis: 'right' }] },
       { title: 'Dollar: DXY futures index (left) and broad trade-weighted index (right)', series: [{ id: 'yh_dxy' }, { id: 'fred_dtwexbgs', axis: 'right' }] },
-      { title: 'Shiller CAPE and total-return CAPE', series: [{ id: 'shiller_cape' }, { id: 'shiller_tr_cape' }], range: 'max' },
-      { title: 'Excess CAPE yield (Shiller equity risk premium, %)', series: [{ id: 'shiller_ecy' }], range: 'max' },
       { title: 'S&P Composite since 1871 (Shiller monthly, log scale)', log: true, series: [{ id: 'shiller_price' }], range: 'max' },
     ],
   },

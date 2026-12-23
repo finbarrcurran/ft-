@@ -12,10 +12,15 @@ import { makeChart, fetchHistory, PERSONAL_LABEL, SHADOW_LABEL } from '/chart.js
 import { weekly } from '/price-math.js';
 import { TREND_VIEWS } from '/price-trend.js';
 // momentum views
+import { MOMENTUM_VIEWS } from '/price-momentum.js';
 // regression views
+import { REGRESSION_VIEWS } from '/price-regression.js';
 // returns views
+import { RETURNS_VIEWS } from '/price-returns.js';
 // cycles views
+import { CYCLE_VIEWS } from '/price-cycles.js';
 // extras views
+import { EXTRAS_VIEWS } from '/price-extras.js';
 
 export const ASSETS = [
   { id: 'btc', series: 'cm_btc_price_usd', name: 'BTC', crypto: true },
@@ -31,10 +36,15 @@ export const ASSETS = [
 export const VIEWS = [
   ...TREND_VIEWS,
   // momentum
+  ...MOMENTUM_VIEWS,
   // regression
+  ...REGRESSION_VIEWS,
   // returns
+  ...RETURNS_VIEWS,
   // cycles
+  ...CYCLE_VIEWS,
   // extras
+  ...EXTRAS_VIEWS,
 ];
 
 const GROUPS = ['Trend', 'Momentum', 'Risk', 'Returns', 'Cycles'];
@@ -202,7 +212,7 @@ export async function renderViews(host, { title, views, groups, overview, assets
         const c = el('div');
         out.append(c);
         const span = !a.id ? '' : a.crypto ? 'Daily windows count calendar days.' : 'Daily windows count trading days.';
-        const prov = (cfg.series || []).some((s) => s.provisionalLast) ? 'Hollow ring: the current week is not finished.' : '';
+        const prov = (cfg.series || []).some((s) => s.provisionalLast) ? cfg.provisionalNote || 'Hollow ring: the current week is not finished.' : '';
         mineCharts.push(makeChart(c, { ranges: ['1y', '3y', '5y', 'max'], range: '5y', recessions: rec, ...cfg, note: [cfg.note, a.note, prov, span].filter(Boolean).join(' ') }));
       }
       for (const t of r.tables || []) out.append(renderTable(t));

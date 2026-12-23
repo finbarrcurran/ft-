@@ -1,0 +1,9 @@
+[Unit]
+Description=Jordi watcher: 08:00, 15:00 and 21:00 (Dublin)
+
+[Timer]
+OnCalendar=*-*-* 08,15,21:00:00 Europe/Dublin
+Persistent=true
+
+[Install]
+WantedBy=timers.target

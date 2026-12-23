@@ -3,7 +3,7 @@
 # Channels are pinned by ID (A1): handles change, IDs don't.
 
 package_root: /var/lib/video_digest
-pipeline_version: "0.2.1"   # 0.2: en-orig captions, per-source frame overrides; 0.2.1: phash in frame_params
+pipeline_version: "0.3.0"   # 0.2: en-orig captions, per-source frame overrides; 0.2.1: phash in frame_params; 0.3: gap fill
 min_duration_sec: 180      # skip videos shorter than this (0 = off); override per source with sources.<key>.min_duration_sec
 lookback_days: 7            # weekly mode window when --since is not given
 whisper_model: small        # fallback only; both channels normally have captions (A6)
@@ -39,6 +39,8 @@ sources:
     frames:
       extra_cue_phrases: ["look at", "chart"]   # Jordi never says the default phrases (P0 finding)
       max_frames: 45                            # SC-54: raised from 30 (his videos give 35-41 distinct frames)
+      fill_gap_sec: 90                          # grab a frame inside any longer stretch without one (slides get missed)
+      max_fill_frames: 30                       # on top of max_frames; near-duplicates are still dropped
 
   cowen:
     name: Benjamin Cowen
