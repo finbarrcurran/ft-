@@ -69,6 +69,23 @@ export function lastHalving(today) {
   return HALVINGS.filter((d) => d <= today).pop();
 }
 
+// PART_IDS: everything on the card that goes into the score.
+export const PART_IDS = [...GROUPS.map((g) => g.id), ...INPUTS.flatMap((i) => [i.raw, i.pct])];
+
+// asAt returns a copy of list with every part set to its value on date, so the card shows the numbers the score was
+// made from. values: Map id -> number for the parts whose newest observation is not on that date. A part with no value
+// is left without one: a newer value is never shown in its place.
+export function asAt(list, date, values) {
+  const out = new Map(list);
+  for (const id of PART_IDS) {
+    const it = list.get(id);
+    if (!it || (it.latest && it.latest.date === date)) continue;
+    const v = values.get(id);
+    out.set(id, { ...it, latest: Number.isFinite(v) ? { date, value: v } : undefined });
+  }
+  return out;
+}
+
 // noScoreReason says in words why there is no score, or '' when there is one. list: Map of /api/series items by id.
 export function noScoreReason(list) {
   const s = list.get(SCORE_ID);
