@@ -1117,6 +1117,20 @@
       "enabled": true
     },
     {
+      "id": "shiller_cpi",
+      "name": "CPI (Shiller file, back to 1871)",
+      "family": "T08",
+      "provider": "shiller",
+      "provider_key": "CPI",
+      "frequency": "monthly",
+      "unit": "index",
+      "stale_after_days": 75,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "Consumer price index as used in the Shiller file. Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "shiller_dividend",
       "name": "S&P Composite dividends (annualised)",
       "family": "T08",
