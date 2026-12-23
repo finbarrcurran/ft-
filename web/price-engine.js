@@ -212,7 +212,7 @@ export async function renderViews(host, { title, views, groups, overview, assets
         const c = el('div');
         out.append(c);
         const span = !a.id ? '' : a.crypto ? 'Daily windows count calendar days.' : 'Daily windows count trading days.';
-        const prov = (cfg.series || []).some((s) => s.provisionalLast) ? 'Hollow ring: the current week is not finished.' : '';
+        const prov = (cfg.series || []).some((s) => s.provisionalLast) ? cfg.provisionalNote || 'Hollow ring: the current week is not finished.' : '';
         mineCharts.push(makeChart(c, { ranges: ['1y', '3y', '5y', 'max'], range: '5y', recessions: rec, ...cfg, note: [cfg.note, a.note, prov, span].filter(Boolean).join(' ') }));
       }
       for (const t of r.tables || []) out.append(renderTable(t));

@@ -18,7 +18,7 @@ function show(title, lines, { unit, log, provisional, note } = {}) {
   const finals = lines.map((l) => (provisional ? dropMonth(l.c, provisional) : l.c));
   return {
     charts: [
-      { title, log, range: 'max', ranges: ['5y', '10y', '20y', 'max'], note: [note, `Last month shown: ${end.slice(0, 7)}.`].filter(Boolean).join(' '), series: lines.map((l) => ({ label: l.label, dates: l.c.dates, values: l.c.values, unit, provisionalLast: !!provisional && l.c.dates[l.c.dates.length - 1] === provisional })) },
+      { title, log, provisionalNote: 'Hollow ring: the newest month is still being revised.', range: 'max', ranges: ['5y', '10y', '20y', 'max'], note: [note, `Last month shown: ${end.slice(0, 7)}.`].filter(Boolean).join(' '), series: lines.map((l) => ({ label: l.label, dates: l.c.dates, values: l.c.values, unit, provisionalLast: !!provisional && l.c.dates[l.c.dates.length - 1] === provisional })) },
       { title: 'Percentile against its own past (0 to 100)', height: 150, range: 'max', ranges: ['5y', '10y', '20y', 'max'], note: `Share of months so far at or below this one; needs ${MIN_MONTHS} months first.${provisional ? ' The provisional month is left out.' : ''}`, series: lines.map((l, i) => ({ label: l.label, dates: finals[i].dates, values: expandingPercentile(finals[i].values, MIN_MONTHS).map((p) => (p === null ? null : p * 100)) })) },
     ],
   };
