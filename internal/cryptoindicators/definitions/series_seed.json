@@ -460,6 +460,48 @@
       "enabled": true
     },
     {
+      "id": "am_fear_greed",
+      "name": "Crypto Fear & Greed Index",
+      "family": "C09",
+      "provider": "alternativeme",
+      "provider_key": "fng",
+      "frequency": "daily",
+      "unit": "0-100",
+      "stale_after_days": 4,
+      "attribution": "Data: alternative.me",
+      "note": "from 2018-02-01. Separate from the composite's own Fear & Greed input",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "dl_stablecoins_usd",
+      "name": "Stablecoin supply, all dollar-pegged coins",
+      "family": "C11",
+      "provider": "defillama",
+      "provider_key": "all",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: DefiLlama",
+      "note": "from 2017-11-29. Separate from the composite's own stablecoin input",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "dl_usdt_usd",
+      "name": "USDT supply",
+      "family": "C11",
+      "provider": "defillama",
+      "provider_key": "1",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: DefiLlama",
+      "note": "from 2017-11-29",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "d_btc_puell",
       "name": "BTC Puell multiple (issuance / its 365-day mean)",
       "family": "C14",
