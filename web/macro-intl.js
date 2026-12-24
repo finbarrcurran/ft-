@@ -51,5 +51,5 @@ export async function renderIntl(host) {
   }
   t.append(thead, body);
   wrap.append(t);
-  host.append(wrap, el('div', 'macro-note', 'Each figure shows the period it is for. Grey: two or more normal releases have been missed. A dash: no free current figure. Pick an indicator above to see its history.'));
+  host.append(wrap, el('div', 'macro-note', 'Each figure shows the period it is for. Grey: two or more normal releases have been missed. A dash: no free comparable figure. Pick an indicator above to see its history.'));
 }

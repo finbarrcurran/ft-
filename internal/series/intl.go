@@ -11,6 +11,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
@@ -397,6 +398,127 @@ func parseEurostat(body []byte) ([]Obs, error) {
 				return nil, err
 			}
 			rows[""] = append(rows[""], Obs{Date: s, Value: v})
+		}
+	}
+	rows, err := inOrder(rows)
+	return rows[""], err
+}
+
+// Providers of W6-02: two official services with a plain download each.
+const (
+	ProviderBOJ = "boj"
+	ProviderONS = "ons"
+)
+
+// BOJ reads the Bank of Japan's time-series service. provider_key is "DB/CODE".
+type BOJ struct {
+	BaseURL string
+	g       *getter
+}
+
+func NewBOJ() *BOJ {
+	return newBOJ("https://www.stat-search.boj.or.jp/api/v1", newWindowLimiter(1, 5*time.Second), 20*time.Second)
+}
+
+func newBOJ(base string, lim *windowLimiter, backoff time.Duration) *BOJ {
+	return &BOJ{BaseURL: base, g: &getter{name: "series_boj", client: &http.Client{Timeout: 60 * time.Second}, lim: lim, retries: 1, backoff: backoff}}
+}
+
+func (p *BOJ) Fetch(ctx context.Context, def Def, since time.Time) ([]Obs, error) {
+	db, code, ok := strings.Cut(def.ProviderKey, "/")
+	if !ok {
+		return nil, fmt.Errorf("boj %q: want DB/CODE", def.ProviderKey)
+	}
+	q := url.Values{"db": {db}, "code": {code}, "format": {"json"}, "lang": {"en"}}
+	body, err := p.g.get(ctx, p.BaseURL+"/getDataCode?"+q.Encode())
+	if err == nil {
+		var o []Obs
+		if o, err = parseBOJ(body, code); err == nil {
+			return o, nil
+		}
+	}
+	return nil, fmt.Errorf("boj %s: %w", def.ProviderKey, err)
+}
+
+func parseBOJ(body []byte, code string) ([]Obs, error) {
+	var d struct {
+		Next   *int `json:"NEXTPOSITION"`
+		Result []struct {
+			Code   string `json:"SERIES_CODE"`
+			Freq   string `json:"FREQUENCY"`
+			Values struct {
+				Dates  []int      `json:"SURVEY_DATES"`
+				Values []*float64 `json:"VALUES"`
+			} `json:"VALUES"`
+		} `json:"RESULTSET"`
+	}
+	if json.Unmarshal(body, &d) != nil || d.Next != nil || len(d.Result) != 1 || d.Result[0].Code != code || d.Result[0].Freq != "MONTHLY" ||
+		len(d.Result[0].Values.Dates) != len(d.Result[0].Values.Values) {
+		return nil, errors.New("layout changed")
+	}
+	rows := map[string][]Obs{}
+	for i, v := range d.Result[0].Values.Values {
+		if v == nil {
+			continue
+		}
+		ym := d.Result[0].Values.Dates[i]
+		if err := addObs(rows, "", fmt.Sprintf("%04d-%02d", ym/100, ym%100), strconv.FormatFloat(*v, 'f', -1, 64)); err != nil {
+			return nil, err
+		}
+	}
+	rows, err := inOrder(rows)
+	return rows[""], err
+}
+
+// ONS reads one monthly series of the UK's Office for National Statistics. provider_key is the page's path under
+// /economy, for example "inflationandpriceindices/timeseries/gb7s/ppi".
+type ONS struct {
+	BaseURL string
+	g       *getter
+}
+
+// NewONS asks once in 15 seconds: ONS shuts out an address that sends a handful of questions at once.
+func NewONS() *ONS {
+	return newONS("https://www.ons.gov.uk", newWindowLimiter(1, 15*time.Second), 60*time.Second)
+}
+
+func newONS(base string, lim *windowLimiter, backoff time.Duration) *ONS {
+	return &ONS{BaseURL: base, g: &getter{name: "series_ons", client: &http.Client{Timeout: 60 * time.Second}, lim: lim, retries: 1, backoff: backoff}}
+}
+
+func (p *ONS) Fetch(ctx context.Context, def Def, since time.Time) ([]Obs, error) {
+	body, err := p.g.get(ctx, p.BaseURL+"/generator?format=csv&uri=/economy/"+def.ProviderKey)
+	if err == nil {
+		var o []Obs
+		if o, err = parseONS(body); err == nil {
+			return o, nil
+		}
+	}
+	return nil, fmt.Errorf("ons %s: %w", def.ProviderKey, err)
+}
+
+// parseONS takes the monthly lines, "2026 NOV","3.6"; the file has the years and quarters of the same series above them.
+func parseONS(body []byte) ([]Obs, error) {
+	r := csv.NewReader(bytes.NewReader(body))
+	r.FieldsPerRecord = -1
+	rows := map[string][]Obs{}
+	for {
+		x, err := r.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return nil, errors.New("layout changed")
+		}
+		if len(x) != 2 || len(x[0]) != 8 {
+			continue
+		}
+		t, err := time.Parse("2006 Jan", x[0]) // month names in any case
+		if err != nil {
+			continue
+		}
+		if err := addObs(rows, "", t.Format("2006-01"), x[1]); err != nil {
+			return nil, err
 		}
 	}
 	rows, err := inOrder(rows)
