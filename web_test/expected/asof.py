@@ -50,9 +50,24 @@ def comparable(T):  # yoy of the newest known month that HAS a year-earlier mont
 def zed(T):  # flipped z of that figure at each month end
     v = [x for x in (comparable(e) for e in ends(T)) if x is not None]
     return max(-1.2, min(1.2, -(v[-1] - st.fmean(v)) / st.stdev(v)))
+def lv(rows, T, age, wait=None):  # newest figure held on T: only the wait for a period to finish still counts
+    r = [x for x in rows if x[0] < T and (wait is None or known[wait](x[0]) <= T)]
+    return r[-1] if r and (T - r[-1][0]).days <= age else None
+def live(T):
+    m = dict(monthly); out = {}
+    r = lv(monthly, T, 100); p = m.get(add(r[0], -12)) if r else None
+    out["yoy"] = (r[1] / p - 1) * 100 if p else None
+    out["quarterly"] = lv(quarterly, T, 220)[1]
+    w = [x[1] for x in weekly if x[0] < T]; out["yoy_4w"] = (st.fmean(w[-4:]) / st.fmean(w[-56:-52]) - 1) * 100
+    out["below_zero_18m"] = below(T)
+    prev = [e for e in ends(T) if e < T]; v = [comparable(e) for e in prev]; v = [x for x in v if x is not None]
+    if known["month"](r[0]) <= prev[-1]: v.pop()  # the last month end already used this figure
+    v.append(out["yoy"]); out["z"] = max(-1.2, min(1.2, -(v[-1] - st.fmean(v)) / st.stdev(v)))
+    return out
 F = [D(2020, 3, 27), D(2021, 1, 1), D(2022, 5, 27)]
 s = lambda rows: [[d.isoformat(), v] for d, v in rows]
-print(json.dumps({"daily": s(daily), "monthly": s(monthly), "weekly": s(weekly), "quarterly": s(quarterly), "at": [f.isoformat() for f in F],
+L = [D(2020, 4, 20), D(2021, 3, 1), D(2022, 5, 27)]
+print(json.dumps({"live_at": [d.isoformat() for d in L], "live": [live(d) for d in L], "daily": s(daily), "monthly": s(monthly), "weekly": s(weekly), "quarterly": s(quarterly), "at": [f.isoformat() for f in F],
   "below_zero_18m": [below(f) for f in F], "yoy": [yoy(f) for f in F], "avg_change_3m": [avg3(f) for f in F], "yoy_4w": [claims(f) for f in F],
   "change_13w": [ch13(daily, f, "day", 0) for f in F], "change_13w_pct": [ch13(weekly, f, "week", 1) for f in F],
   "linear_gap": [lin(f) for f in F], "monthly_level": [level(monthly, f, "month", 100) for f in F],

@@ -245,7 +245,11 @@ func asOfWeekly(a []Obs, spec DeriveSpec) ([]Obs, error) {
 	if spec.Grid == "month_end" {
 		grid = monthEnds
 	}
-	return asOf(s, grid(s[0].Date, spec.today()), spec.Delay, spec.MaxAge)
+	dates := grid(s[0].Date, spec.today())
+	if spec.Live {
+		return asOfLive(s, dates, spec.today().Format("2006-01-02"), spec)
+	}
+	return asOf(s, dates, spec.Delay, spec.MaxAge)
 }
 
 // today is the run date, set by the runner; without one the clock is used.

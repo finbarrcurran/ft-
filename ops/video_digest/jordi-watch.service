@@ -1,0 +1,13 @@
+[Unit]
+Description=Jordi watcher: new video -> frames to Drive, FT digest and frame read, 22v brain, Telegram
+Documentation=file:/home/curran/scripts/video_digest/jordi_watch.py
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=curran
+Group=curran
+WorkingDirectory=/home/curran
+ExecStart=/usr/bin/python3 /home/curran/scripts/video_digest/jordi_watch.py
+TimeoutStartSec=2h
