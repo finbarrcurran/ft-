@@ -1255,6 +1255,139 @@
       "enabled": true
     },
     {
+      "id": "am_fear_greed",
+      "name": "Crypto Fear & Greed Index",
+      "family": "C09",
+      "provider": "alternativeme",
+      "provider_key": "fng",
+      "frequency": "daily",
+      "unit": "0-100",
+      "stale_after_days": 4,
+      "attribution": "Data: alternative.me",
+      "note": "from 2018-02-01. Separate from the composite's own Fear & Greed input",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "dl_stablecoins_usd",
+      "name": "Stablecoin supply, all dollar-pegged coins",
+      "family": "C11",
+      "provider": "defillama",
+      "provider_key": "all",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: DefiLlama",
+      "note": "from 2017-11-29. Separate from the composite's own stablecoin input",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "dl_usdt_usd",
+      "name": "USDT supply",
+      "family": "C11",
+      "provider": "defillama",
+      "provider_key": "1",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: DefiLlama",
+      "note": "from 2017-11-29",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_total_usd",
+      "name": "Tracked-coin market cap",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "total",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "sum over the coins in basket_coins.json; smaller than the usual total, stablecoins left out",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_btc_share",
+      "name": "BTC share of the tracked coins",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "btc_share",
+      "frequency": "daily",
+      "unit": "%",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "not comparable with the usual dominance figure, which it runs well above",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_eth_share",
+      "name": "ETH share of the tracked coins",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "eth_share",
+      "frequency": "daily",
+      "unit": "%",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_alt_index",
+      "name": "Altcoin season index (tracked coins)",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "alt_index",
+      "frequency": "daily",
+      "unit": "0-100",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of the 50 largest tracked coins (BTC aside) whose 90-day gain beats BTC's; needs 30 with a 90-day return",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_coins",
+      "name": "Number of tracked coins with data",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "coins",
+      "frequency": "daily",
+      "unit": "count",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_bk_log_trend_gap",
+      "name": "Tracked-coin market cap: gap from its log trend",
+      "family": "C12",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ln",
+      "derive": {
+        "op": "log_trend_gap",
+        "inputs": [
+          "bk_total_usd"
+        ],
+        "origin": "2009-01-03",
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "ln(total) less a line fitted on ln(days since 2009-01-03), refitted each day on data up to that day",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "d_btc_puell",
       "name": "BTC Puell multiple (issuance / its 365-day mean)",
       "family": "C14",
@@ -1912,6 +2045,20 @@
       "enabled": true
     },
     {
+      "id": "shiller_cpi",
+      "name": "CPI (Shiller file, back to 1871)",
+      "family": "T08",
+      "provider": "shiller",
+      "provider_key": "CPI",
+      "frequency": "monthly",
+      "unit": "index",
+      "stale_after_days": 75,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "Consumer price index as used in the Shiller file. Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "shiller_dividend",
       "name": "S&P Composite dividends (annualised)",
       "family": "T08",
@@ -2002,6 +2149,126 @@
       "stale_after_days": 14,
       "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
       "note": "WALCL - WTREGEN - 1000 x RRPONTSYD (reverse repo is in USD bn, the others in USD mn); on the Wednesdays all three have a value",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_price_vs_140d",
+      "name": "BTC price / 140-day average",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_btc_price_usd"
+        ],
+        "n": 140
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "price against its 20-week (140-day) average",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_mayer",
+      "name": "BTC Mayer multiple (price / 200-day average)",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_btc_price_usd"
+        ],
+        "n": 200
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_btc_corridor_position",
+      "name": "BTC position in the FT corridor",
+      "family": "C03",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_btc_price_vs_140d"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of days up to that date with price / 140-day average at or below today's (no look-ahead); needs 365 values first. FT's own version, not Cowen's Corridor",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_eth_price_vs_140d",
+      "name": "ETH price / 140-day average",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_eth_price_usd"
+        ],
+        "n": 140
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "price against its 20-week (140-day) average",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_eth_mayer",
+      "name": "ETH Mayer multiple (price / 200-day average)",
+      "family": "C05",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "vs_rolling_mean",
+        "inputs": [
+          "cm_eth_price_usd"
+        ],
+        "n": 200
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_eth_corridor_position",
+      "name": "ETH position in the FT corridor",
+      "family": "C03",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_eth_price_vs_140d"
+        ],
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of days up to that date with price / 140-day average at or below today's (no look-ahead); needs 365 values first. FT's own version, not Cowen's Corridor",
       "class": "A",
       "enabled": true
     },
