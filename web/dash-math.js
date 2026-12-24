@@ -4,6 +4,9 @@ import { toTs } from '/chartmath.js';
 
 const DAY = 86400;
 
+// current: the reading to show for a series: the live one (newest figures) when there is one, else the last stored one.
+export const current = (it) => (it && (it.live || it.latest)) || null;
+
 // closeOn returns a function giving the last close on or before a date (at most 7 days older), or null; null also for a
 // date after the last close.
 export function closeOn(h) {
