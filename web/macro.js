@@ -10,6 +10,9 @@ import { MACRO_PAGES, CRYPTO_PAGES } from '/macro-pages.js';
 import { renderMstrWatch } from '/mstr-watch.js';
 import { renderRiskV2 } from '/risk-v2.js';
 import { renderPriceEngine } from '/price-engine.js';
+import { renderSentiment } from '/sentiment.js';
+import { renderMarket } from '/market.js';
+import { renderValuation } from '/valuation.js';
 import { guard } from '/dash.js';
 import { renderRecession } from '/recession.js';
 import { renderLiquidity } from '/liquidity.js';
@@ -185,6 +188,21 @@ export async function renderPage(body, page) {
     body.append(slot);
     renderPriceEngine(slot, { asset: page.priceEngine }); // draws itself; the rest of the page does not wait for it
   }
+  if (page.sentiment) {
+    const slot = el('div');
+    body.append(slot);
+    renderSentiment(slot);
+  }
+  if (page.market) {
+    const slot = el('div');
+    body.append(slot);
+    renderMarket(slot);
+  }
+  if (page.valuation) {
+    const slot = el('div');
+    body.append(slot);
+    renderValuation(slot);
+  }
   body.append(renderTable(pageSeriesIds(page), list));
   const prov = pageSeriesIds(page).some((id) => list.get(id) && list.get(id).provisional);
   if (prov) body.append(el('div', 'macro-note', '* provisional: the newest month is still being revised and is left out of the percentile.'));
@@ -249,7 +267,7 @@ export async function renderCryptoHost(content, { composite } = {}) {
       body.textContent = '';
       await composite(body);
     } else if (id === 'mstr-watch') {
-      await renderMstrWatch(body);
+      await renderMstrWatch(body, { getList: seriesList, openCard: () => select('price-risk') });
     } else {
       await renderPage(body, CRYPTO_PAGES.find((p) => p.id === id));
     }
