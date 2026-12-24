@@ -22,3 +22,17 @@ export function ribbons(h) {
   for (const s of spells) s.days = (toTs(s.end || last) - toTs(s.start)) / 86400;
   return { fast, slow, below, spells };
 }
+
+// indexed sets each history to 100 on the first date on or after start that all of them have, and gives what follows.
+export function indexed(hists, start) {
+  const maps = hists.map((h) => new Map(h.dates.map((d, i) => [d, h.values[i]])));
+  const base = hists[0].dates.find((d) => d >= start && maps.every((m) => m.get(d) > 0));
+  if (!base) return { base: null, series: [] };
+  return {
+    base,
+    series: hists.map((h, k) => {
+      const i = h.dates.findIndex((d) => d >= base);
+      return { dates: h.dates.slice(i), values: h.values.slice(i).map((v) => (v / maps[k].get(base)) * 100) };
+    }),
+  };
+}
