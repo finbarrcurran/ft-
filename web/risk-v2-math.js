@@ -24,6 +24,8 @@ export const TIPS = {
 };
 
 export const FIXED_LINE = 'Low means cheap against history, not that the fall is over.';
+// Shown with the score on the MSTR watch.
+export const BTC_ONLY_LINE = "The score is about Bitcoin only. It says nothing about MSTR's premium, dilution or preferred shares.";
 export const STATUS_LABEL = 'shadow, not validated';
 
 // Context dates, never scored. LAST_TOP is set by hand: change it here when Fin names a new top.
@@ -57,6 +59,28 @@ export function zoneOf(score) {
   return r <= 25 ? 'Low' : r >= 70 ? 'High' : 'Mid';
 }
 
+// ITC Wave 3, W3-05: where the score has spent its time.
+export const VIEWS_TIP = 'Where the score has spent its time. Past bands may not repeat.';
+export const STRETCH_ID = 'd_btc_corridor_position'; // the W1-04 corridor: share of days so far with price / 140-day average at or below today's
+
+// yearsBefore gives the same day n years earlier (28 February for 29 February when there is none).
+export function yearsBefore(date, n) {
+  const d = `${Number(date.slice(0, 4)) - n}${date.slice(4)}`;
+  return new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d ? d : `${d.slice(0, 5)}02-28`;
+}
+
+// zoneShare: percent of days in Low, Mid and High, after the day `after` ('' = all days).
+export function zoneShare(score, after = '') {
+  const n = { Low: 0, Mid: 0, High: 0 };
+  let days = 0;
+  score.dates.forEach((d, i) => {
+    if (d <= after) return;
+    n[zoneOf(score.values[i])]++;
+    days++;
+  });
+  return { days, share: ZONES.map((z) => (days ? (100 * n[z.name]) / days : null)) };
+}
+
 const DAY_MS = 86400000;
 const utc = (d) => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
 
@@ -67,6 +91,23 @@ export function daysSince(from, to) {
 
 export function lastHalving(today) {
   return HALVINGS.filter((d) => d <= today).pop();
+}
+
+// PART_IDS: everything on the card that goes into the score.
+export const PART_IDS = [...GROUPS.map((g) => g.id), ...INPUTS.flatMap((i) => [i.raw, i.pct])];
+
+// asAt returns a copy of list with every part set to its value on date, so the card shows the numbers the score was
+// made from. values: Map id -> number for the parts whose newest observation is not on that date. A part with no value
+// is left without one: a newer value is never shown in its place.
+export function asAt(list, date, values) {
+  const out = new Map(list);
+  for (const id of PART_IDS) {
+    const it = list.get(id);
+    if (!it || (it.latest && it.latest.date === date)) continue;
+    const v = values.get(id);
+    out.set(id, { ...it, latest: Number.isFinite(v) ? { date, value: v } : undefined });
+  }
+  return out;
 }
 
 // noScoreReason says in words why there is no score, or '' when there is one. list: Map of /api/series items by id.
