@@ -94,7 +94,7 @@ func validPreferenceValue(key, value string) bool {
 	switch key {
 	case "heatmap_mode":
 		// Backlog polish — "pnl" surfaces tile-sized-by-P&L mode.
-		return value == "market_cap" || value == "my_holdings" || value == "pnl"
+		return value == "market_cap" || value == "my_holdings" || value == "pnl" || value == "sectors"
 	case "news_filter_mode":
 		return value == "all" || value == "mine"
 	case "regime_skip_week":

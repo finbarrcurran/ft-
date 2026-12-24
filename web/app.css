@@ -2341,6 +2341,7 @@ input.autofilled, select.autofilled {
   display: block;
 }
 .heatmap-legend {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 0.5rem;

@@ -118,7 +118,7 @@ func Render(opts RenderOptions) string {
 		}
 		fmt.Fprintf(&b,
 			`<text x="%g" y="%g" fill="rgb(140,152,170)" font-family="'IBM Plex Sans',sans-serif" font-size="10" font-weight="600" letter-spacing="0.12em" style="text-transform:uppercase;pointer-events:none">%s</text>`,
-			sb.X+6, sb.Y+13, html.EscapeString(name),
+			sb.X+6, sb.Y+13, html.EscapeString(clip(name, int((sb.W-8)/8.4))),
 		)
 	}
 
@@ -132,8 +132,12 @@ func renderTile(b *strings.Builder, p Placed) {
 	if r.W <= 0 || r.H <= 0 {
 		return
 	}
-	fill := TileColor(t.ChangePct)
-	textColor := TextColor(t.ChangePct)
+	shade := t.ChangePct
+	if t.Tip != "" {
+		shade = t.Shade
+	}
+	fill := TileColor(shade)
+	textColor := TextColor(shade)
 
 	// Build the tooltip text.
 	heldTag := ""
@@ -148,6 +152,10 @@ func renderTile(b *strings.Builder, p Placed) {
 		t.Ticker, t.Name,
 		t.Price, sign, t.ChangePct, t.MarketCapB, t.VolumeM, heldTag,
 	)
+
+	if t.Tip != "" {
+		tooltip = fmt.Sprintf("%s — %s\n%.2f · %s%.2f%% (%s)%s", t.Ticker, t.Name, t.Price, sign, t.ChangePct, t.Tip, heldTag)
+	}
 
 	// <g> with <title> gives free native browser tooltips on hover.
 	fmt.Fprintf(b, `<g>`)
@@ -183,7 +191,7 @@ func renderTile(b *strings.Builder, p Placed) {
 			cx, r.Y+r.H/2+fontSize*0.9, textColor, fontSize*0.82, sign, t.ChangePct,
 		)
 		// Price (only when tile is big enough)
-		if r.W >= 100 && r.H >= 64 {
+		if r.W >= 100 && r.H >= 64 && t.Tip == "" { // the sector view has prices in several currencies
 			fmt.Fprintf(b,
 				`<text x="%g" y="%g" fill="%s" font-size="%g" text-anchor="middle" dominant-baseline="middle" style="pointer-events:none;opacity:0.72">$%s</text>`,
 				cx, r.Y+r.H/2+fontSize*2.0, textColor, fontSize*0.72, formatPrice(t.Price),
@@ -203,6 +211,14 @@ func renderTile(b *strings.Builder, p Placed) {
 	}
 
 	fmt.Fprintf(b, `</g>`)
+}
+
+// clip shortens a sector name that would run into the next box.
+func clip(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return strings.TrimSpace(s[:max(n-1, 0)]) + "…"
 }
 
 func formatPrice(p float64) string {
