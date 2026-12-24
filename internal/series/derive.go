@@ -190,6 +190,9 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 		for i, o := range b {
 			grid[i] = o.Date
 		}
+		if spec.Live && len(grid) > 0 {
+			return asOfLive(a, grid, grid[len(grid)-1], spec)
+		}
 		return asOf(a, grid, spec.Delay, spec.MaxAge)
 	case "count":
 		ins := make([][]Obs, len(spec.Inputs))
