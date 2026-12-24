@@ -43,6 +43,7 @@ var shillerCols = map[string]struct {
 	"P":      {1, 1},    // S&P Composite price
 	"D":      {2, 1},    // dividend (annualised, per index unit)
 	"E":      {3, 1},    // earnings
+	"CPI":    {4, 1},    // consumer price index (the file's own, back to 1871)
 	"GS10":   {6, 1},    // 10-year Treasury yield, % (as the file gives it)
 	"CAPE":   {12, 1},   // cyclically adjusted P/E
 	"TRCAPE": {14, 1},   // total-return CAPE

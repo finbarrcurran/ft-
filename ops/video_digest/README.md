@@ -15,3 +15,15 @@ spends LLM money on the package. `ft video-digest-extract --source cowen --flags
 digests those packages on request, with a hard ceiling. Video metadata is cached in
 `/var/lib/video_digest/cache/<source>_infos.json` (a run resumes without asking YouTube again); a run stops at
 once and reports if YouTube rate-limits.
+
+## Jordi watcher (`jordi_watch.py`, `jordi-watch.timer`)
+
+At 08:00, 15:00 and 21:00 Dublin: packages any new Jordi video (captions only; the 05:25 job keeps the Whisper
+fallback), copies its frames to `ftbridge:frames/<package>/`, runs the FT digest, vote, items and frame read,
+adds the transcript to the 22v brain and sends a Telegram message. Nothing new = no LLM call. The written
+report is not automatic. State: `~/.local/state/jordi_watch/state.json` (delete a video's entry to redo it;
+stored FT work is not paid for twice). A video is tried three times at most.
+
+Install: copy `jordi_watch.py`, `video_digest.py`, `sources.yaml` to `~curran/scripts/video_digest/`, run
+`jordi_watch.py --seed`, copy the two units to `/etc/systemd/system/`, then
+`sudo systemctl daemon-reload && sudo systemctl enable --now jordi-watch.timer`.
