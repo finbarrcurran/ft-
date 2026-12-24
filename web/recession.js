@@ -3,6 +3,7 @@
 import { fetchHistory } from '/chart.js';
 import { fmtNum } from '/chartmath.js';
 import { renderDash, whyBlank } from '/dash.js';
+import { current } from '/dash-math.js';
 import { EARLY, NOW, earlyZone, nowZone, passes, recessionsOf, testRecessions, alarms } from '/recession-math.js';
 
 const hist = (id) => fetchHistory(id);
@@ -14,16 +15,17 @@ export async function renderRecession(host, list) {
   const recs = recessionsOf(usrec);
   const result = (id, label, zoneOf) => {
     const it = list.get(id);
-    if (!it || !it.latest) return { label, value: null };
-    const [zone, tone] = zoneOf(it.latest.value);
-    return { label, value: `${it.latest.value} of 4`, zone, tone };
+    const v = current(it);
+    if (!v) return { label, value: null };
+    const [zone, tone] = zoneOf(v.value);
+    return { label, value: `${v.value} of 4`, zone, tone };
   };
   const results = [result('d_rec_early_count', 'Early warning', earlyZone), result('d_rec_now_count', 'Now', nowZone)];
   const why = [[results[0], EARLY], [results[1], NOW]].filter(([r]) => r.value === null).map(([r, xs]) => `${r.label}: ${whyBlank(xs, list)}`).join(' ');
   const row = (group) => (x) => {
     const it = list.get(x.id);
     const raw = list.get(x.raw);
-    const v = it && it.latest;
+    const v = current(it);
     return [x.label, { text: group, cls: '' }, v ? fmtNum(v.value, it.unit) : null, { text: x.when, cls: '' }, { text: v ? (passes(v.value, x.rule) ? 'on' : 'off') : 'no data', cls: v && passes(v.value, x.rule) ? 'dash-bad' : '' }, v ? v.date : null, raw && raw.latest ? raw.latest.date : null];
   };
   const of = (m) => (m ? `${m.n} of ${m.of}` : 'no data');
@@ -33,8 +35,8 @@ export async function renderRecession(host, list) {
     title: 'Recession risk',
     tip: 'Counts classic warning signs. It can warn early, warn falsely, or miss.',
     results, why,
-    asOf: early.dates[early.dates.length - 1],
-    tables: [{ head: ['Signal', 'Group', 'Now', 'On when', 'State', 'As of', 'Newest data'], rows: [...EARLY.map(row('Early warning')), ...NOW.map(row('Now'))], note: "Each figure is used only once it would have been published: monthly figures one month after their month ends, the bank survey a quarter after its date, weekly ones a week later. So 'Newest data' can be ahead." }],
+    asOf: (current(list.get('d_rec_early_count')) || { date: early.dates[early.dates.length - 1] }).date,
+    tables: [{ head: ['Signal', 'Group', 'Now', 'On when', 'State', 'As of', 'Newest data'], rows: [...EARLY.map(row('Early warning')), ...NOW.map(row('Now'))], note: 'Readings now use the newest figures published; the yield curve counts finished months. The charts and tests below use each figure only once it would have been known: monthly ones one month after their month ends, the bank survey a quarter after its date, weekly ones a week later.' }],
     charts: [
       { title: 'Early-warning signals on (0 to 4)', height: 170, series: [{ label: 'Early warning', dates: early.dates, values: early.values, color: '#ffb840' }], lines: [{ y: 2 }] },
       { title: 'Signals of a recession now (0 to 4)', height: 170, series: [{ label: 'Now', dates: now.dates, values: now.values, color: '#f55070' }], lines: [{ y: 2 }] },
