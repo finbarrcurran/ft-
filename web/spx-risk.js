@@ -3,7 +3,7 @@
 import { fetchHistory } from '/chart.js';
 import { fmtNum } from '/chartmath.js';
 import { renderDash, whyBlank } from '/dash.js';
-import { zoneStats, pctCell } from '/dash-math.js';
+import { zoneStats, pctCell, current } from '/dash-math.js';
 import { SCORE, INPUTS, ZONES, COLORS, zoneOf, zoneShare, turns } from '/spx-risk-math.js';
 
 const TONE = { Low: 'good', Mid: 'mid', High: 'bad' };
@@ -11,7 +11,7 @@ const whole = (v) => (v === null ? null : Math.round(v));
 
 export async function renderSpxRisk(host, list) {
   const [score, spx] = await Promise.all([SCORE, 'yh_spx'].map(fetchHistory));
-  const latest = (id) => (list.get(id) || {}).latest || null;
+  const latest = (id) => current(list.get(id));
   const now = latest(SCORE);
   const v = now ? Math.round(now.value) : null;
   const zone = v === null ? '' : zoneOf(v);
@@ -27,14 +27,14 @@ export async function renderSpxRisk(host, list) {
     tip: 'How stretched US shares look against their own past. Expensive can stay expensive for years.',
     results: [{ value: v === null ? null : String(v), zone, tone: TONE[zone] }],
     why: v === null ? whyBlank(INPUTS.map((x) => ({ id: x.pct, raw: x.raw, label: x.label })), list) : '',
-    asOf: score.dates[score.dates.length - 1],
+    asOf: now ? now.date : score.dates[score.dates.length - 1],
     tables: [{
       head: ['Input', 'Group', 'Newest value', 'Dated', 'Stretch in the score (0 to 100)', 'As of'],
       rows: INPUTS.map((x) => {
         const [r, p] = [latest(x.raw), latest(x.pct)];
         return [x.label, { text: x.group, cls: '' }, r ? fmtNum(r.value, (list.get(x.raw) || {}).unit) : null, r ? r.date : null, p ? Math.round(p.value * 100) : null, p ? p.date : null];
       }),
-      note: `Price group ${group('d_spx_price_group')}, valuation group ${group('d_spx_valuation_group')}; the score is their average. A valuation month counts from one month after it ends, so the newest CAPE is not in the score yet. Zones: 0 to 25 Low, 26 to 69 Mid, 70 to 100 High.`,
+      note: `Price group ${group('d_spx_price_group')}, valuation group ${group('d_spx_valuation_group')}; the score is their average. The score uses the newest finished valuation month: the current one is still being revised, so it stays out. The charts and tests below count a valuation month from one month after it ends. Zones: 0 to 25 Low, 26 to 69 Mid, 70 to 100 High.`,
     }],
     charts: [
       { title: 'S&P 500 coloured by score (blue Low, grey Mid, amber High)', log: true, series: [{ label: 'S&P 500', dates, values: spx.values.slice(from), color: COLORS.High, pointColors: dates.map((d) => COLORS[byDate.get(d)] || null) }] },

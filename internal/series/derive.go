@@ -60,6 +60,20 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 			}
 		}
 		return out, nil
+	case "vs_rolling_mean":
+		// Each value over the mean of the last N observations, itself included.
+		var out []Obs
+		sum := 0.0
+		for i, o := range a {
+			sum += o.Value
+			if i >= spec.N {
+				sum -= a[i-spec.N].Value
+			}
+			if i >= spec.N-1 && sum != 0 {
+				out = append(out, Obs{o.Date, o.Value / (sum / float64(spec.N))})
+			}
+		}
+		return out, nil
 	case "expanding_percentile":
 		min := spec.MinObs
 		if min <= 0 {
@@ -175,6 +189,9 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 		grid := make([]string, len(b))
 		for i, o := range b {
 			grid[i] = o.Date
+		}
+		if spec.Live && len(grid) > 0 {
+			return asOfLive(a, grid, grid[len(grid)-1], spec)
 		}
 		return asOf(a, grid, spec.Delay, spec.MaxAge)
 	case "count":
@@ -415,7 +432,7 @@ func (s *DeriveSpec) Validate(id string) error {
 			return fmt.Errorf("series %s: mean needs at least 2 inputs", id)
 		}
 		return nil
-	case "change", "rolling_mean":
+	case "change", "rolling_mean", "vs_rolling_mean":
 		if s.N <= 0 {
 			return fmt.Errorf("series %s: %s needs n > 0", id, s.Op)
 		}
