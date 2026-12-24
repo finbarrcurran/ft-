@@ -31,6 +31,10 @@ func NewRunner(db *sql.DB, fredKey string) *Runner {
 			ProviderCoinMetrics: NewCoinMetrics(),
 			ProviderYahoo:       NewYahoo(),
 			ProviderShiller:     NewShiller(),
+
+			ProviderAlternativeMe: NewAlternativeMe(),
+			ProviderDefiLlama:     NewDefiLlama(),
+			ProviderBasket:        NewBasket(NewCoinMetrics()),
 		},
 		Now:     time.Now,
 		Overlap: 7 * 24 * time.Hour,
@@ -159,7 +163,7 @@ func (r *Runner) Refresh(ctx context.Context, opt Options) ([]Result, error) {
 	for _, d := range defs {
 		if d.Provider == ProviderDerived {
 			derived = append(derived, d)
-		} else if want(d) {
+		} else if want(d) && (d.Provider != ProviderBasket || len(only) > 0) { // the basket has its own slot (RunBasket)
 			fetched = append(fetched, d)
 		}
 	}
