@@ -101,7 +101,7 @@
       "provider": "coinmetrics",
       "provider_key": "btc:HashRate",
       "frequency": "daily",
-      "unit": "H/s",
+      "unit": "TH/s",
       "stale_after_days": 4,
       "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
       "note": "",

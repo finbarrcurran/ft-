@@ -86,6 +86,7 @@ export const CRYPTO_PAGES = [
   {
     id: 'onchain',
     label: 'On-chain',
+    more: true,
     panels: [
       { title: 'Active addresses per day', recessions: false, range: '5y', series: [{ id: 'cm_btc_adractive' }] },
       { title: 'Transactions per day', recessions: false, range: '5y', series: [{ id: 'cm_btc_txcount' }] },
