@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"math"
 	"strings"
 	"time"
@@ -30,6 +31,9 @@ type Item struct {
 	Label       string  `json:"label"`
 	Latest      *Point  `json:"latest,omitempty"`
 	Change      *Change `json:"change,omitempty"`
+	// Live is the risk dashboards' reading of today with the newest figures held. Latest is the last stored one, which
+	// holds monthly figures back as the backtest does.
+	Live *Point `json:"live,omitempty"`
 	// Percentile is the share of observations dated on or before the latest one that are at or below it
 	// (an expanding window: nothing after the latest date is used). Nil with fewer than MinPercentileObs observations.
 	Percentile    *float64 `json:"percentile,omitempty"`
@@ -143,6 +147,15 @@ func List(ctx context.Context, db *sql.DB, now time.Time, ids ...string) ([]Item
 	for i := range items {
 		if err := fill(ctx, db, &items[i], now); err != nil {
 			return nil, err
+		}
+	}
+	live, err := cachedLivePoints(ctx, db, now)
+	if err != nil {
+		slog.Warn("series: live readings failed", "err", err) // the cards fall back to the stored reading
+	}
+	for i := range items {
+		if p, ok := live[items[i].ID]; ok {
+			items[i].Live = &p
 		}
 	}
 	return items, nil

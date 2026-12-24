@@ -117,6 +117,18 @@ def parse_vtt(path: Path):
 RATE_LIMIT = re.compile(r"429|Too Many Requests|Sign in to confirm|not a bot", re.I)
 
 
+# A members-only video cannot be fetched without paying: that is a skip, not a failure of the run.
+MEMBERS_ONLY = re.compile(r"members-only|Join this channel to get access", re.I)
+
+
+def metadata_failure(key: str, vid: str, err: Exception) -> dict:
+    status = "skipped (members only)" if MEMBERS_ONLY.search(str(err)) else "failed"
+    r = {"source": key, "video_id": vid, "status": status}
+    if status == "failed":
+        r["error"] = str(err)[-800:]
+    return r
+
+
 class RateLimited(RuntimeError):
     """YouTube is throttling us: stop the run and report (never retry in a loop)."""
 
@@ -291,6 +303,22 @@ def grab(video: Path, t: float, png: Path) -> bool:
     return r.returncode == 0 and png.exists()
 
 
+def gap_fill_times(times: list, duration: float, max_gap: float, limit: int) -> list:
+    """Extra timestamps that leave no stretch longer than max_gap without a frame (0 = off).
+    Over the limit, the extras are thinned evenly across the video."""
+    if not max_gap or not limit or not duration:
+        return []
+    edges = [0.0] + sorted(times) + [float(duration)]
+    out = []
+    for a, b in zip(edges, edges[1:]):
+        n = -int(-(b - a) // max_gap) - 1               # ceil(gap / max_gap) - 1
+        out += [a + (b - a) * i / (n + 1) for i in range(1, n + 1)]
+    if len(out) > limit:
+        step = len(out) / limit
+        out = [out[int(i * step)] for i in range(limit)]
+    return out
+
+
 def build_frames(url: str, stage: Path, duration: int, cues: list, fc: dict, keep_video: bool) -> dict:
     tmp = Path(tempfile.mkdtemp(prefix="vd_", dir="/var/tmp"))
     try:
@@ -337,6 +365,22 @@ def build_frames(url: str, stage: Path, duration: int, cues: list, fc: dict, kee
             scene_k = [scene_k[int(i * step)] for i in range(room)] if room > 0 else []
         final = sorted(cue_k + scene_k, key=lambda k: k[1])
 
+        # Gap fill: slides talked over without a scene cut or a cue phrase are otherwise missed.
+        fills = []
+        for t in gap_fill_times([k[1] for k in final], duration, fc.get("fill_gap_sec", 0), fc.get("max_fill_frames", 0)):
+            png = tmp / "grab.png"
+            if not grab(video, t, png):
+                continue
+            with Image.open(png) as im:
+                img = im.convert("RGB")
+            h = imagehash.phash(img)
+            if any(h - k[3] <= fc["phash_max_distance"] for k in final + fills):
+                continue
+            cand = tmp / f"cand_{t:.2f}.jpg"
+            img.save(cand, "JPEG", quality=fc["jpeg_quality"])
+            fills.append(("fill", t, None, h, cand))
+        final = sorted(final + fills, key=lambda k: k[1])
+
         frames = []
         for origin, t, txt, _h, cand in final:
             name = f"frames/f_{int(t)}.jpg"
@@ -347,7 +391,7 @@ def build_frames(url: str, stage: Path, duration: int, cues: list, fc: dict, kee
         return {"frames": frames,
                 "counts": {"scene_candidates": len(scenes), "cue_candidates": len(cue_hits),
                            "after_min_gap": len(gap_ok), "near_dupes_dropped": dropped_dupe,
-                           "kept": len(frames)},
+                           "gap_filled": len(fills), "kept": len(frames)},
                 "temp_video_bytes": video_bytes}
     finally:
         if keep_video:
@@ -466,7 +510,7 @@ def collect_range(key: str, src: dict, cfg: dict, args) -> tuple:
                 results.append({"source": key, "video_id": v, "status": "rate_limited", "error": str(e)})
                 break
             except Exception as e:                           # noqa: BLE001
-                results.append({"source": key, "video_id": v, "status": "failed", "error": str(e)[-800:]})
+                results.append(metadata_failure(key, v, e))
                 continue
             cache[v] = info
             fetched += 1
@@ -543,7 +587,7 @@ def process_source(key: str, src: dict, cfg: dict, args) -> list:
         try:
             info = video_info(v)
         except Exception as e:                               # noqa: BLE001
-            results.append({"source": key, "video_id": v, "status": "failed", "error": str(e)[-800:]})
+            results.append(metadata_failure(key, v, e))
             continue
         if info["channel_id"] != src["channel_id"]:
             results.append({"source": key, "video_id": v, "status": "failed",
