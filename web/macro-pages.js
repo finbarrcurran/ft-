@@ -9,6 +9,7 @@ export const MACRO_PAGES = [
     dash: ['spx'],
     priceEngine: 'spx',
     valuation: true, // the S&P 500 valuation block (valuation.js)
+    politics: true, // politics.js
     tableAlso: ['shiller_cape', 'shiller_tr_cape', 'shiller_ecy'],
     panels: [
       { title: 'US equity indices (log scale)', log: true, series: [{ id: 'yh_spx' }, { id: 'yh_ndx' }, { id: 'yh_rut' }] },

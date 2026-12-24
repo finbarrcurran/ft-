@@ -14,6 +14,7 @@ import { renderPriceEngine } from '/price-engine.js';
 import { renderSentiment } from '/sentiment.js';
 import { renderMarket } from '/market.js';
 import { renderValuation } from '/valuation.js';
+import { renderPolitics } from '/politics.js';
 import { guard } from '/dash.js';
 import { renderRecession } from '/recession.js';
 import { renderLiquidity } from '/liquidity.js';
@@ -194,6 +195,11 @@ export async function renderPage(body, page) {
     const slot = el('div');
     body.append(slot);
     renderValuation(slot);
+  }
+  if (page.politics) {
+    const slot = el('div');
+    body.append(slot);
+    renderPolitics(slot); // nothing loads until a chart is picked
   }
   if (pageSeriesIds(page).length) body.append(renderTable(pageSeriesIds(page), list));
   const prov = pageSeriesIds(page).some((id) => list.get(id) && list.get(id).provisional);
