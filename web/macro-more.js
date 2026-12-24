@@ -27,10 +27,10 @@ async function plain(host, chart, ctx) {
   const load = async (s) => (s.minus ? minusSeries(...(await Promise.all([fetchHistory(s.id), fetchHistory(s.minus)]))) : fetchHistory(s.id));
   const [hist, list] = await Promise.all([Promise.all(specs.map(load)), items(ids)]);
   if (ctx.gone()) return;
-  let view = chart.yoy === 'first' ? 'yoy' : 'level';
+  let view = chart.change ? 'chg' : chart.yoy === 'first' ? 'yoy' : 'level';
   const slot = el('div', 'macro-panel');
   const cfg = () => ({
-    title: chart.title + { level: '', yoy: ' – year on year (%)', mom: ' – month on month (%)' }[view],
+    title: chart.title + { level: '', chg: ' – change on the period before', yoy: ' – year on year (%)', mom: ' – month on month (%)' }[view],
     series: specs.map((s, i) => {
       const t = applyTransform(hist[i], view === 'level' ? s.transform : view);
       return seriesFor({ ...hist[i], ...t, name: s.label || hist[i].name }, { axis: view === 'level' ? s.axis : undefined, unit: t.unit });
@@ -42,11 +42,11 @@ async function plain(host, chart, ctx) {
     note: [chart.note, chart.starts && `History starts: ${specs.map((s, i) => `${s.label || hist[i].name} ${hist[i].dates[0] || 'no data yet'}`).join(', ')}.`].filter(Boolean).join(' '),
     range: chart.range || 'max',
   });
-  if (chart.yoy) {
+  if (chart.yoy || chart.change) {
     const bar = el('div', 'pe-controls');
     const sel = el('select');
-    sel.setAttribute('aria-label', 'Level or year on year');
-    for (const [v, t] of [['level', 'Level'], ['yoy', 'Year on year'], ...(chart.mom ? [['mom', 'Month on month']] : [])]) {
+    sel.setAttribute('aria-label', 'What to show');
+    for (const [v, t] of chart.change ? [['chg', 'Change'], ['level', 'Level']] : [['level', 'Level'], ['yoy', 'Year on year'], ...(chart.mom ? [['mom', 'Month on month']] : [])]) {
       const o = el('option', null, t);
       o.value = v;
       sel.append(o);

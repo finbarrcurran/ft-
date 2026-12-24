@@ -186,6 +186,17 @@ export function momPct(h) {
   return out;
 }
 
+// change is the difference on the observation before. After a gap (over 40 days) there is no change to show.
+export function change(h) {
+  const out = { dates: [], values: [] };
+  for (let i = 1; i < h.dates.length; i++) {
+    if (toTs(h.dates[i]) - toTs(h.dates[i - 1]) > 40 * 86400) continue;
+    out.dates.push(h.dates[i]);
+    out.values.push(h.values[i] - h.values[i - 1]);
+  }
+  return out;
+}
+
 // yoyPct compares each value with the newest one dated at least a year earlier, at most 10 days further back. Dates with
 // none, or with a base of zero or below, are left out.
 export function yoyPct(h) {
@@ -214,6 +225,7 @@ export function applyTransform(h, spec) {
   if (sm) return { ...trailingSum(h, +sm[1]), unit: h.unit };
   if (spec === 'odds') return { dates: h.dates, values: h.values.map((v) => (v < 100 ? v / (100 - v) : null)), unit: 'ratio' }; // a share in % as a ratio to the rest
   if (spec === 'base100') return { dates: h.dates, values: h.values.map((v) => (v / h.values[0]) * 100), unit: 'index' };
+  if (spec === 'chg') return { ...change(h), unit: h.unit };
   if (spec === 'mom') return { ...momPct(h), unit: '%' };
   if (spec === 'yoy') return { ...yoyPct(h), unit: '%' };
   throw new Error(`unknown transform ${spec}`);

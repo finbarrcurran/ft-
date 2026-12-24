@@ -44,7 +44,7 @@ type Def struct {
 	Attribution    string      `json:"attribution,omitempty"`
 	Note           string      `json:"note,omitempty"`
 
-	Schedule string `json:"schedule,omitempty"` // which job fetches it: "daily" (00:45 UTC, the default), "national" (01:30), "states" (Saturdays, after national) or "crypto" (02:00)
+	Schedule string `json:"schedule,omitempty"` // which job fetches it: "daily" (00:45 UTC, the default), "national" (01:30), "states" and "weekly" (Saturdays, after national) or "crypto" (02:00)
 	Snapshot *bool  `json:"snapshot,omitempty"` // a daily shadow snapshot row; default: only for "daily" series
 }
 
@@ -53,6 +53,7 @@ const (
 	ScheduleDaily    = "daily"
 	ScheduleNational = "national"
 	ScheduleStates   = "states"
+	ScheduleWeekly   = "weekly" // Saturdays, after the states (ITC Wave 5)
 	ScheduleCrypto   = "crypto" // 02:00 UTC: derivatives and the extra on-chain series (ITC Wave 4)
 )
 
@@ -168,7 +169,7 @@ func (d *Def) Validate() error {
 	switch d.Schedule {
 	case "":
 		d.Schedule = ScheduleDaily
-	case ScheduleDaily, ScheduleNational, ScheduleStates, ScheduleCrypto:
+	case ScheduleDaily, ScheduleNational, ScheduleStates, ScheduleWeekly, ScheduleCrypto:
 	default:
 		return fmt.Errorf("series %s: unknown schedule %q", d.ID, d.Schedule)
 	}
@@ -183,7 +184,7 @@ func (d *Def) Validate() error {
 	}
 	switch d.Provider {
 	case ProviderFRED, ProviderCoinMetrics, ProviderYahoo, ProviderShiller, ProviderAlternativeMe, ProviderDefiLlama, ProviderBasket,
-		ProviderBinance, ProviderBybit, ProviderOKX, ProviderDeribit, ProviderMempool, ProviderBreadth, ProviderBlockchain, ProviderHyperliquid:
+		ProviderBinance, ProviderBybit, ProviderOKX, ProviderDeribit, ProviderMempool, ProviderBreadth, ProviderBlockchain, ProviderHyperliquid, ProviderDBnomics, ProviderGasStorage:
 		if d.ProviderKey == "" {
 			return fmt.Errorf("series %s: provider_key required for %s", d.ID, d.Provider)
 		}
