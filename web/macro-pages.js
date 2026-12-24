@@ -67,7 +67,8 @@ export const CRYPTO_PAGES = [
     riskV2: true, // the BTC cycle score card sits above the table (risk-v2.js)
     priceEngine: 'btc', // price charts for eight assets (price-engine.js), opening on BTC
     sentiment: true, // Fear & Greed and stablecoins (sentiment.js)
-    tableAlso: ['cm_btc_price_usd', 'cm_eth_price_usd', 'am_fear_greed', 'dl_stablecoins_usd', 'dl_usdt_usd'],
+    market: true, // tracked-coin market cap and altcoins (market.js)
+    tableAlso: ['cm_btc_price_usd', 'cm_eth_price_usd', 'am_fear_greed', 'dl_stablecoins_usd', 'dl_usdt_usd', 'bk_total_usd', 'bk_btc_share', 'bk_alt_index', 'bk_coins'],
     panels: [
       { title: 'MVRV (left) and MVRV Z-score (right)', recessions: false, range: '10y', series: [{ id: 'cm_btc_mvrv' }, { id: 'd_btc_mvrv_z', axis: 'right' }], note: 'MVRV Z-score = (market cap - realized cap) / expanding-window standard deviation of market cap, using only data up to each date; the published version uses the whole history.' },
       { title: 'NUPL: net unrealized profit/loss (below zero = holders in aggregate at a loss)', recessions: false, range: 'max', series: [{ id: 'd_btc_nupl' }], bands: [{ from: -5, to: 0, label: 'below zero', color: 'rgba(245,80,110,0.10)' }] },

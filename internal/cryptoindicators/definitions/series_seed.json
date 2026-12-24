@@ -502,6 +502,97 @@
       "enabled": true
     },
     {
+      "id": "bk_total_usd",
+      "name": "Tracked-coin market cap",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "total",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "sum over the coins in basket_coins.json; smaller than the usual total, stablecoins left out",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_btc_share",
+      "name": "BTC share of the tracked coins",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "btc_share",
+      "frequency": "daily",
+      "unit": "%",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "not comparable with the usual dominance figure, which it runs well above",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_eth_share",
+      "name": "ETH share of the tracked coins",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "eth_share",
+      "frequency": "daily",
+      "unit": "%",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_alt_index",
+      "name": "Altcoin season index (tracked coins)",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "alt_index",
+      "frequency": "daily",
+      "unit": "0-100",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of the 50 largest tracked coins (BTC aside) whose 90-day gain beats BTC's; needs 30 with a 90-day return",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_coins",
+      "name": "Number of tracked coins with data",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "coins",
+      "frequency": "daily",
+      "unit": "count",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_bk_log_trend_gap",
+      "name": "Tracked-coin market cap: gap from its log trend",
+      "family": "C12",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ln",
+      "derive": {
+        "op": "log_trend_gap",
+        "inputs": [
+          "bk_total_usd"
+        ],
+        "origin": "2009-01-03",
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "ln(total) less a line fitted on ln(days since 2009-01-03), refitted each day on data up to that day",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "d_btc_puell",
       "name": "BTC Puell multiple (issuance / its 365-day mean)",
       "family": "C14",
