@@ -331,7 +331,7 @@ func parseWorldBank(body []byte) (map[string][]Obs, error) {
 	}
 	rows := map[string][]Obs{}
 	for _, x := range data {
-		if x.Value == nil {
+		if x.Value == nil || x.Area == "" { // some groups of countries have no code
 			continue
 		}
 		d, err := periodStart(x.Date)

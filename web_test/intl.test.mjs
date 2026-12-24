@@ -14,10 +14,10 @@ test('a figure is named by the period it is for', () => {
 });
 
 test('each chart has up to one line for each economy, and gaps are named', () => {
-  for (const [i, c] of INTL.entries()) {
+  for (const c of INTL) {
     const n = Object.keys(c.series);
     assert.ok(n.length && n.every((k) => ECONOMIES[k]), c.id);
-    assert.equal(INTL_CHARTS[i].series.length, n.length);
+    assert.equal(INTL_CHARTS.find((x) => x.id === c.id).series.length, n.length);
     for (const k of Object.keys(ECONOMIES)) if (!c.series[k]) assert.match(c.note, new RegExp(ECONOMIES[k]), c.id);
   }
 });

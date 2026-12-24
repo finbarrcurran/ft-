@@ -267,6 +267,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /api/series", s.requireUser(s.handleSeriesList))
 	s.mux.HandleFunc("GET /api/series/{id}/history", s.requireUser(s.handleSeriesHistory))
 	// ITC W5-03 — company figures. Off in demo mode: the list names what is held and watched.
+	s.mux.HandleFunc("GET /api/world", s.requireUser(s.handleWorld))
 	s.mux.HandleFunc("GET /api/stock-facts", s.requireUser(s.emptyInDemo(s.handleStockFactsList, map[string]any{"tickers": []any{}, "demo": true})))
 	s.mux.HandleFunc("GET /api/stock-facts/{ticker}", s.requireUser(s.denyInDemo(s.handleStockFacts)))
 	// MSTR watch (Phase 4B): read-only view of mstr_watch/status.json.

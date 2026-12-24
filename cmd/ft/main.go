@@ -106,6 +106,8 @@ func main() {
 		runVisser46Report(os.Args[2:])
 	case "stock-facts":
 		runStockFacts()
+	case "world-figures":
+		runWorldFigures()
 	case "series-backfill":
 		runSeriesBackfill(os.Args[2:])
 	case "series-report":
@@ -369,6 +371,7 @@ USAGE
   ft video-digest-reground                     re-ground video-digest quotes against transcripts (SC-43)
   ft visser46-backfill [--dry-run]            Jordi-46 Part B: one-off year of daily closes for the 46-name index (keyed CoinGecko + Yahoo); --dry-run makes no call; needs coingecko_partb_enabled=on
   ft visser46-report                           Jordi-46 Part B: CoinGecko calls this month per endpoint and feature, keyed total, projection
+  ft world-figures                                            ITC W6-03: refresh the world table now (the Saturday job); needs series_shadow_enabled=on
   ft stock-facts                                              ITC W5-03: fetch company figures and weekly prices now (the Saturday job); needs series_shadow_enabled=on
   ft series-backfill [--only ID,ID] [--dry-run] [--refetch]   ITC Phase 0: fetch full history for the shared series (resumable: skips series that already have rows unless --refetch); needs series_shadow_enabled=on
   ft series-report                             ITC Phase 0: every shared series with rows, first/last date, state and last error (reads the store only)

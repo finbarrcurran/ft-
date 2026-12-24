@@ -8,6 +8,7 @@ import { CRYPTO_CHARTS } from '/crypto-charts.js';
 import { INTL_CHARTS, periodOf } from '/intl-charts.js';
 import { CUSTOM } from '/macro-custom.js';
 import { CRYPTO_CUSTOM } from '/crypto-custom.js';
+import { world } from '/macro-world.js';
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -110,7 +111,7 @@ export function renderMore(host, { page, list, recessions, table, open }) {
     const wait = el('div', 'macro-note', 'loading…');
     slot.append(wait);
     try {
-      await (chart.custom ? { ...CUSTOM, ...CRYPTO_CUSTOM }[chart.custom] : plain)(slot, chart, { list, recessions, table, items, gone: () => my !== turn });
+      await (chart.custom ? { ...CUSTOM, ...CRYPTO_CUSTOM, world }[chart.custom] : plain)(slot, chart, { list, recessions, table, items, gone: () => my !== turn });
     } catch (e) {
       slot.append(el('div', 'macro-error', `${chart.title}: ${e.message}`));
     }
