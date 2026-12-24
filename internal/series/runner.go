@@ -35,6 +35,11 @@ func NewRunner(db *sql.DB, fredKey string) *Runner {
 			ProviderAlternativeMe: NewAlternativeMe(),
 			ProviderDefiLlama:     NewDefiLlama(),
 			ProviderBasket:        NewBasket(NewCoinMetrics()),
+
+			ProviderBinance: NewBinance(),
+			ProviderBybit:   NewBybit(),
+			ProviderOKX:     NewOKX(),
+			ProviderDeribit: NewDeribit(),
 		},
 		Now:     time.Now,
 		Overlap: 7 * 24 * time.Hour,
@@ -491,6 +496,9 @@ func (r *Runner) RunMacro(ctx context.Context) error {
 	}
 	return err
 }
+
+// RunCrypto is the 02:00 UTC job: exchange derivatives and the extra on-chain series.
+func (r *Runner) RunCrypto(ctx context.Context) error { return r.RunJob(ctx, ScheduleCrypto) }
 
 // RunJob runs one schedule: a switch check, an incremental refresh, then the snapshot. It never panics and never
 // touches the composite's tables. Returns nil with no work when the switch is off.

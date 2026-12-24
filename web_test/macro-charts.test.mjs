@@ -3,20 +3,23 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './loader.mjs';
 
-const { CHARTS } = await import('../web/macro-charts.js');
-const { MACRO_PAGES } = await import('../web/macro-pages.js');
+const macroCharts = (await import('../web/macro-charts.js')).CHARTS;
+const { CRYPTO_CHARTS } = await import('../web/crypto-charts.js');
+const CHARTS = [...macroCharts, ...CRYPTO_CHARTS];
+const { MACRO_PAGES, CRYPTO_PAGES } = await import('../web/macro-pages.js');
 const { TILES } = await import('../web/macro-states-math.js');
 const STATES = Object.keys(TILES);
 const { applyTransform } = await import('../web/chartmath.js');
 const E = JSON.parse(readFileSync(new URL('./expected/transforms.json', import.meta.url)));
 const seed = (f) => { const j = JSON.parse(readFileSync(new URL(`../internal/cryptoindicators/definitions/${f}`, import.meta.url))); return j.series || j; };
 const macro = seed('macro_seed.json');
-const all = new Set([...seed('series_seed.json'), ...macro].map((s) => s.id));
+const crypto = seed('crypto_seed.json');
+const all = new Set([...seed('series_seed.json'), ...macro, ...crypto].map((s) => s.id));
 
 test('every chart is complete and names only defined series', () => {
   const ids = new Set();
   for (const c of CHARTS) {
-    assert.ok(MACRO_PAGES.find((p) => p.id === c.page && p.more), `${c.id}: page ${c.page}`);
+    assert.ok([...MACRO_PAGES, ...CRYPTO_PAGES].find((p) => p.id === c.page && p.more), `${c.id}: page ${c.page}`);
     for (const k of ['group', 'id', 'title', 'tip']) assert.ok(c[k], `${c.id}: ${k}`);
     assert.ok(!ids.has(c.id), `duplicate chart ${c.id}`);
     ids.add(c.id);
@@ -28,10 +31,10 @@ test('every chart is complete and names only defined series', () => {
 test('every display series is used by a chart or by another series, and has a later schedule', () => {
   const used = new Set(CHARTS.flatMap((c) => (c.series || []).flatMap((s) => [s.id || s, s.minus])));
   for (const st of STATES) for (const k of ['ur', 'iclaims', 'cclaims', 'pop']) used.add(`st_${st.toLowerCase()}_${k}`);
-  for (const s of macro) for (const i of (s.derive || {}).inputs || []) used.add(i);
-  for (const s of macro) {
+  for (const s of [...macro, ...crypto]) for (const i of (s.derive || {}).inputs || []) used.add(i);
+  for (const s of [...macro, ...crypto]) {
     assert.ok(used.has(s.id), `${s.id} is fetched but never shown`);
-    assert.ok(['national', 'states'].includes(s.schedule), s.id);
+    assert.ok((crypto.includes(s) ? ['crypto'] : ['national', 'states']).includes(s.schedule), s.id);
     assert.ok(s.unit, `${s.id}: unit`);
   }
 });
@@ -47,6 +50,10 @@ test('year on year and trailing sums match a separate calculation, and never use
   const n = 800;
   const part = applyTransform({ dates: E.daily.dates.slice(0, n), values: E.daily.values.slice(0, n) }, 'yoy');
   assert.deepEqual(part.values, applyTransform(E.daily, 'yoy').values.slice(0, part.values.length));
+});
+
+test('a page that opens on a chart names one of its own', () => {
+  for (const p of [...MACRO_PAGES, ...CRYPTO_PAGES]) if (typeof p.more === 'string') assert.ok(CHARTS.some((c) => c.page === p.id && c.id === p.more), p.id);
 });
 
 test('month on month uses the month before only', () => {

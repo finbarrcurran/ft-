@@ -74,7 +74,7 @@ func TestSchedules(t *testing.T) {
 }
 
 func TestSeedFilesTogether(t *testing.T) {
-	defs, err := ParseSeed(cryptoindicators.SeriesSeedJSON, cryptoindicators.MacroSeedJSON)
+	defs, err := ParseSeed(cryptoindicators.SeriesSeedJSON, cryptoindicators.MacroSeedJSON, cryptoindicators.CryptoSeedJSON)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,5 +98,32 @@ func TestSeedFilesTogether(t *testing.T) {
 		if _, err := ParseSeed([]byte(bad)); err == nil {
 			t.Errorf("accepted %s", bad)
 		}
+	}
+}
+
+// The 02:00 job fetches the crypto display series only, and its derived series may read what the 00:45 job stored.
+func TestCryptoJob(t *testing.T) {
+	db := testDB(t)
+	f, c, y := servers(t)
+	r := testRunner(t, db, "goodkey", f, c, y)
+	ctx := context.Background()
+	cr := def("cr", ProviderCoinMetrics, "btc:A")
+	cr.Schedule = ScheduleCrypto
+	dv := Def{ID: "cr_d", Name: "d", Family: "C21", Provider: ProviderDerived, Frequency: "daily", Enabled: true, Schedule: ScheduleCrypto, Derive: &DeriveSpec{Op: "product", Inputs: []string{"cr", "day"}}}
+	if err := r.SyncDefs(ctx, []Def{def("day", ProviderCoinMetrics, "btc:B"), cr, dv}); err != nil {
+		t.Fatal(err)
+	}
+	db.Exec(`UPDATE user_preferences SET value='on' WHERE key=?`, PrefKey)
+	if err := r.RunDaily(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if seriesRows(t, r, "series_obs", "cr") != 0 {
+		t.Error("the 00:45 job fetched a crypto display series")
+	}
+	if err := r.RunCrypto(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if seriesRows(t, r, "series_obs", "cr_d") != 2 || seriesRows(t, r, "shadow_snapshots", "cr") != 0 || seriesRows(t, r, "shadow_snapshots", "day") != 1 {
+		t.Error("the 02:00 job: wrong rows")
 	}
 }

@@ -14,3 +14,9 @@ var SeriesSeedJSON []byte
 //
 //go:embed definitions/macro_seed.json
 var MacroSeedJSON []byte
+
+// CryptoSeedJSON holds the crypto series fetched by the 02:00 UTC job (ITC Wave 4, schedule "crypto"): derivatives and
+// extra on-chain figures for charts, no daily snapshot. A chart is an entry in web/crypto-charts.js.
+//
+//go:embed definitions/crypto_seed.json
+var CryptoSeedJSON []byte

@@ -97,4 +97,6 @@ export const CRYPTO_PAGES = [
       { title: 'BTC in circulation', recessions: false, range: 'max', series: [{ id: 'cm_btc_supply' }] },
     ],
   },
+  // more: a chart id opens the picker on that chart
+  { id: 'derivatives', label: 'Derivatives', more: 'btc-funding', panels: [] },
 ];
