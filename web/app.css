@@ -5830,6 +5830,9 @@ body.demo-active a[href^="/api/export.csv"] { display: none !important; }
 .rv2-details summary { cursor: pointer; color: rgb(var(--color-text-muted)); }
 .rv2-details dt { font-weight: 600; margin-top: 0.4rem; }
 .rv2-details dd { margin: 0; color: rgb(var(--color-text-muted)); }
+.dash-good { color: rgb(var(--color-green)); }
+.dash-mid { color: rgb(var(--color-amber)); }
+.dash-bad { color: rgb(var(--color-red)); }
 .rv2-misled h4 { margin: 0.4rem 0 0.3rem; font-size: 0.88rem; }
 
 /* ----- MSTR watch (Crypto Indicators sub-tab) ------------------------- */
@@ -5870,7 +5873,13 @@ body.demo-active a[href^="/api/export.csv"] { display: none !important; }
 .mstr-chart { min-width: 0; }
 
 /* MSTR watch: funding health label and its weekly strip (Phase 4C) */
-.mstr-funding { margin: 8px 0; }
+.mstr-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 0.4rem 1.4rem; align-items: start; margin: 8px 0; }
+.mstr-own { min-width: 0; }
+.mstr-btc { min-width: 0; font-size: 0.82rem; border-left: 1px solid rgb(var(--color-border-strong)); padding-left: 1.2rem; }
+.mstr-btc .rv2-num { font-size: 1.7rem; }
+.mstr-btc .rv2-none { font-size: 1.1rem; }
+.rv2-link { background: none; border: 0; padding: 0; margin-top: 0.3rem; font: inherit; color: rgb(var(--color-accent)); cursor: pointer; text-decoration: underline; }
+.mstr-funding { min-width: 0; }
 .mstr-funding-title { font-weight: 600; }
 .mstr-strip { display: flex; gap: 2px; margin: 6px 0; }
 .mstr-cell { flex: 1 1 0; min-width: 0; height: 22px; border-radius: 2px; background: rgba(140,140,140,0.35); }

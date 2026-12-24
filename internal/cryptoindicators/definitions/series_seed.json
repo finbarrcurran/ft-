@@ -460,6 +460,1254 @@
       "enabled": true
     },
     {
+      "id": "fred_permit",
+      "name": "Building permits, total units",
+      "family": "M12",
+      "provider": "fred",
+      "provider_key": "PERMIT",
+      "frequency": "monthly",
+      "unit": "thousands, annual rate",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_drtscilm",
+      "name": "Banks tightening standards on business loans (net share, large and middle-market firms)",
+      "family": "M07",
+      "provider": "fred",
+      "provider_key": "DRTSCILM",
+      "frequency": "quarterly",
+      "unit": "%",
+      "stale_after_days": 220,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "Senior Loan Officer Opinion Survey, dated the first day of the quarter",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_curve",
+      "name": "Recession signal: months of the last 18 with an inverted 10y-3m curve",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "months",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_t10y3m"
+        ],
+        "form": "below_zero_18m",
+        "delay": "month_end",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_lending",
+      "name": "Recession signal: banks tightening business lending",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_drtscilm"
+        ],
+        "form": "level",
+        "delay": "quarter",
+        "max_age": 220
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_nfci",
+      "name": "Recession signal: financial conditions (NFCI)",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "index",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_nfci"
+        ],
+        "form": "level",
+        "delay": "week",
+        "max_age": 14
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_permits",
+      "name": "Recession signal: building permits, year on year",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_permit"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_sahm",
+      "name": "Recession signal: Sahm rule",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "pct pts",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_sahmrealtime"
+        ],
+        "form": "level",
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_indpro",
+      "name": "Recession signal: industrial production, year on year",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_indpro"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_payrolls",
+      "name": "Recession signal: payrolls, average monthly change over 3 months",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "thousands",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_payems"
+        ],
+        "form": "avg_change_3m",
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_claims",
+      "name": "Recession signal: jobless claims, 4-week average, year on year",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_icsa"
+        ],
+        "form": "yoy_4w",
+        "delay": "week",
+        "max_age": 14
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_early_count",
+      "name": "Recession risk: early-warning signals on",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "count",
+      "derive": {
+        "op": "count",
+        "inputs": [
+          "d_rec_curve",
+          "d_rec_lending",
+          "d_rec_nfci",
+          "d_rec_permits"
+        ],
+        "rules": [
+          ">=3",
+          ">20",
+          ">0",
+          "<=-10"
+        ],
+        "blank_when_stale": true
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "shadow, not validated",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_rec_now_count",
+      "name": "Recession risk: signals of a recession now",
+      "family": "M06",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "count",
+      "derive": {
+        "op": "count",
+        "inputs": [
+          "d_rec_sahm",
+          "d_rec_indpro",
+          "d_rec_payrolls",
+          "d_rec_claims"
+        ],
+        "rules": [
+          ">=0.5",
+          "<0",
+          "<0",
+          ">=15"
+        ],
+        "blank_when_stale": true
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "shadow, not validated",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_netliq",
+      "name": "Liquidity input: net liquidity, 13-week change",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "d_net_liquidity_usd_mn"
+        ],
+        "form": "change_13w_pct",
+        "delay": "week",
+        "max_age": 14
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_m2",
+      "name": "Liquidity input: M2, year on year",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_wm2ns"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_nfci",
+      "name": "Liquidity input: financial conditions (NFCI)",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "index",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_nfci"
+        ],
+        "form": "level",
+        "delay": "week",
+        "max_age": 14
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_dollar",
+      "name": "Liquidity input: broad dollar, 13-week change",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_dtwexbgs"
+        ],
+        "form": "change_13w_pct",
+        "delay": "week",
+        "max_age": 14
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_realyield",
+      "name": "Liquidity input: 10-year real yield, 13-week change",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "pct pts",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_dfii10"
+        ],
+        "form": "change_13w",
+        "delay": "day",
+        "max_age": 6
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_netliq_pctile",
+      "name": "Liquidity tightness: net liquidity (low = tight)",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_liq_netliq"
+        ],
+        "min_obs": 156,
+        "invert": true
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "share of weeks so far at or below this one, no look-ahead; turned round, so high means tight",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_m2_pctile",
+      "name": "Liquidity tightness: M2 (low = tight)",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_liq_m2"
+        ],
+        "min_obs": 156,
+        "invert": true
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "share of weeks so far at or below this one, no look-ahead; turned round, so high means tight",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_nfci_pctile",
+      "name": "Liquidity tightness: financial conditions (NFCI)",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_liq_nfci"
+        ],
+        "min_obs": 156
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "share of weeks so far at or below this one, no look-ahead",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_dollar_pctile",
+      "name": "Liquidity tightness: broad dollar",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_liq_dollar"
+        ],
+        "min_obs": 156
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "share of weeks so far at or below this one, no look-ahead",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_realyield_pctile",
+      "name": "Liquidity tightness: 10-year real yield",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_liq_realyield"
+        ],
+        "min_obs": 156
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "share of weeks so far at or below this one, no look-ahead",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_score",
+      "name": "Liquidity risk score",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-100",
+      "derive": {
+        "op": "mean",
+        "inputs": [
+          "d_liq_netliq_pctile",
+          "d_liq_m2_pctile",
+          "d_liq_nfci_pctile",
+          "d_liq_dollar_pctile",
+          "d_liq_realyield_pctile"
+        ],
+        "const": 100,
+        "blank_when_stale": true
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "shadow, not validated. High = tight. An input joins after 156 weeks",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_1000dma",
+      "name": "S&P 500 average of the last 1,000 closes",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "index",
+      "derive": {
+        "op": "rolling_mean",
+        "inputs": [
+          "yh_spx"
+        ],
+        "n": 1000
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_vs_1000d",
+      "name": "S&P 500 price / its 1,000-close average",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ratio",
+      "derive": {
+        "op": "ratio",
+        "inputs": [
+          "yh_spx",
+          "d_spx_1000dma"
+        ]
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "about 200 weeks",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_drawdown",
+      "name": "S&P 500 fall from its highest close",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "%",
+      "derive": {
+        "op": "drawdown",
+        "inputs": [
+          "yh_spx"
+        ]
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_trend_gap",
+      "name": "S&P 500 gap from its constant-growth line",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ln",
+      "derive": {
+        "op": "log_trend_gap",
+        "inputs": [
+          "yh_spx"
+        ],
+        "origin": "1970-01-01",
+        "min_obs": 1000,
+        "mode": "linear"
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "ln(price) less a straight line fitted on time, refitted each day on data up to that day; needs 1,000 closes",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_vs_1000d_pctile",
+      "name": "S&P 500 price / 1,000-close average: percentile",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_spx_vs_1000d"
+        ],
+        "min_obs": 2520
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_drawdown_pctile",
+      "name": "S&P 500 fall from its high: percentile",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_spx_drawdown"
+        ],
+        "min_obs": 2520
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_trend_gap_pctile",
+      "name": "S&P 500 gap from its growth line: percentile",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_spx_trend_gap"
+        ],
+        "min_obs": 2520
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cape_pctile",
+      "name": "Shiller CAPE: percentile",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "shiller_cape"
+        ],
+        "min_obs": 120
+      },
+      "stale_after_days": 100,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "finalised months only",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_ecy_pctile",
+      "name": "Excess CAPE yield: percentile, turned round (low yield = stretched)",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "shiller_ecy"
+        ],
+        "min_obs": 120,
+        "invert": true
+      },
+      "stale_after_days": 100,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "finalised months only",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_cape_known",
+      "name": "CAPE percentile as known each day",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "asof_on",
+        "inputs": [
+          "d_cape_pctile",
+          "yh_spx"
+        ],
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 6,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "a month counts from one month after it ends",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_ecy_known",
+      "name": "Excess CAPE yield percentile as known each day (low yield = stretched)",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-1",
+      "derive": {
+        "op": "asof_on",
+        "inputs": [
+          "d_ecy_pctile",
+          "yh_spx"
+        ],
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 6,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "a month counts from one month after it ends",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_price_group",
+      "name": "S&P 500 risk: price group",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-100",
+      "derive": {
+        "op": "mean",
+        "inputs": [
+          "d_spx_vs_1000d_pctile",
+          "d_spx_drawdown_pctile",
+          "d_spx_trend_gap_pctile"
+        ],
+        "const": 100,
+        "blank_when_stale": true
+      },
+      "stale_after_days": 6,
+      "attribution": "",
+      "note": "shadow, not validated",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_valuation_group",
+      "name": "S&P 500 risk: valuation group",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-100",
+      "derive": {
+        "op": "mean",
+        "inputs": [
+          "d_spx_cape_known",
+          "d_spx_ecy_known"
+        ],
+        "const": 100,
+        "blank_when_stale": true
+      },
+      "stale_after_days": 6,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "shadow, not validated",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_spx_risk_score",
+      "name": "S&P 500 risk score",
+      "family": "T08",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "0-100",
+      "derive": {
+        "op": "linear_combination",
+        "inputs": [
+          "d_spx_price_group",
+          "d_spx_valuation_group"
+        ],
+        "coeffs": [
+          0.5,
+          0.5
+        ],
+        "blank_when_stale": true
+      },
+      "stale_after_days": 6,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "shadow, not validated. High = stretched against its own past",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_rrsfs",
+      "name": "Real retail and food services sales",
+      "family": "M11",
+      "provider": "fred",
+      "provider_key": "RRSFS",
+      "frequency": "monthly",
+      "unit": "USD mn, 1982-84 prices",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "fred_w875rx1",
+      "name": "Real personal income excluding transfers",
+      "family": "M11",
+      "provider": "fred",
+      "provider_key": "W875RX1",
+      "frequency": "monthly",
+      "unit": "USD bn, chained prices",
+      "stale_after_days": 100,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_indpro",
+      "name": "Business cycle input: industrial production, year on year",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_indpro"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_payrolls",
+      "name": "Business cycle input: payrolls, year on year",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_payems"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_retail",
+      "name": "Business cycle input: real retail sales, year on year",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_rrsfs"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_income",
+      "name": "Business cycle input: real income without transfers, year on year",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_w875rx1"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_unrate",
+      "name": "Business cycle input: unemployment rate, 12-month change",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "pct pts",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_unrate"
+        ],
+        "form": "change_12m",
+        "delay": "month",
+        "max_age": 100,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_claims",
+      "name": "Business cycle input: jobless claims, 4-week average, year on year",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_icsa"
+        ],
+        "form": "yoy_4w",
+        "delay": "week",
+        "max_age": 14,
+        "grid": "month_end"
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_indpro_z",
+      "name": "Business cycle z-score: industrial production",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_indpro"
+        ],
+        "min_obs": 120,
+        "clip": 3
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_payrolls_z",
+      "name": "Business cycle z-score: payrolls",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_payrolls"
+        ],
+        "min_obs": 120,
+        "clip": 3
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_retail_z",
+      "name": "Business cycle z-score: real retail sales",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_retail"
+        ],
+        "min_obs": 120,
+        "clip": 3
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_income_z",
+      "name": "Business cycle z-score: real income without transfers",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_income"
+        ],
+        "min_obs": 120,
+        "clip": 3
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_unrate_z",
+      "name": "Business cycle z-score: unemployment rate (sign flipped)",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_unrate"
+        ],
+        "min_obs": 120,
+        "clip": 3,
+        "invert": true
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_claims_z",
+      "name": "Business cycle z-score: jobless claims (sign flipped)",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "expanding_zscore",
+        "inputs": [
+          "d_cycle_claims"
+        ],
+        "min_obs": 120,
+        "clip": 3,
+        "invert": true
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "against its own past only; needs 120 months; limited to -3 to +3",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_cycle_score",
+      "name": "Business cycle score",
+      "family": "M11",
+      "provider": "derived",
+      "frequency": "monthly",
+      "unit": "z",
+      "derive": {
+        "op": "mean",
+        "inputs": [
+          "d_cycle_indpro_z",
+          "d_cycle_payrolls_z",
+          "d_cycle_retail_z",
+          "d_cycle_income_z",
+          "d_cycle_unrate_z",
+          "d_cycle_claims_z"
+        ],
+        "min_inputs": 4,
+        "blank_when_stale": true
+      },
+      "stale_after_days": 35,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "shadow, not validated. 0 = average pace. Needs 4 inputs",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "am_fear_greed",
+      "name": "Crypto Fear & Greed Index",
+      "family": "C09",
+      "provider": "alternativeme",
+      "provider_key": "fng",
+      "frequency": "daily",
+      "unit": "0-100",
+      "stale_after_days": 4,
+      "attribution": "Data: alternative.me",
+      "note": "from 2018-02-01. Separate from the composite's own Fear & Greed input",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "dl_stablecoins_usd",
+      "name": "Stablecoin supply, all dollar-pegged coins",
+      "family": "C11",
+      "provider": "defillama",
+      "provider_key": "all",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: DefiLlama",
+      "note": "from 2017-11-29. Separate from the composite's own stablecoin input",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "dl_usdt_usd",
+      "name": "USDT supply",
+      "family": "C11",
+      "provider": "defillama",
+      "provider_key": "1",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: DefiLlama",
+      "note": "from 2017-11-29",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_total_usd",
+      "name": "Tracked-coin market cap",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "total",
+      "frequency": "daily",
+      "unit": "USD",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "sum over the coins in basket_coins.json; smaller than the usual total, stablecoins left out",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_btc_share",
+      "name": "BTC share of the tracked coins",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "btc_share",
+      "frequency": "daily",
+      "unit": "%",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "not comparable with the usual dominance figure, which it runs well above",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_eth_share",
+      "name": "ETH share of the tracked coins",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "eth_share",
+      "frequency": "daily",
+      "unit": "%",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_alt_index",
+      "name": "Altcoin season index (tracked coins)",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "alt_index",
+      "frequency": "daily",
+      "unit": "0-100",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "share of the 50 largest tracked coins (BTC aside) whose 90-day gain beats BTC's; needs 30 with a 90-day return",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "bk_coins",
+      "name": "Number of tracked coins with data",
+      "family": "C12",
+      "provider": "coinmetrics_basket",
+      "provider_key": "coins",
+      "frequency": "daily",
+      "unit": "count",
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_bk_log_trend_gap",
+      "name": "Tracked-coin market cap: gap from its log trend",
+      "family": "C12",
+      "provider": "derived",
+      "frequency": "daily",
+      "unit": "ln",
+      "derive": {
+        "op": "log_trend_gap",
+        "inputs": [
+          "bk_total_usd"
+        ],
+        "origin": "2009-01-03",
+        "min_obs": 365
+      },
+      "stale_after_days": 4,
+      "attribution": "Data: Coin Metrics Community (CC BY-NC 4.0, personal non-commercial use)",
+      "note": "ln(total) less a line fitted on ln(days since 2009-01-03), refitted each day on data up to that day",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "d_btc_puell",
       "name": "BTC Puell multiple (issuance / its 365-day mean)",
       "family": "C14",
@@ -1113,6 +2361,20 @@
       "stale_after_days": 75,
       "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
       "note": "Monthly average of daily closes. Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "shiller_cpi",
+      "name": "CPI (Shiller file, back to 1871)",
+      "family": "T08",
+      "provider": "shiller",
+      "provider_key": "CPI",
+      "frequency": "monthly",
+      "unit": "index",
+      "stale_after_days": 75,
+      "attribution": "Data: Robert J. Shiller, shillerdata.com (personal use only; no guarantee of accuracy)",
+      "note": "Consumer price index as used in the Shiller file. Monthly; the newest month is provisional (the index is a few days' close, CPI and earnings are estimates): it is stored and shown, overwritten as Shiller revises it, and left out of percentiles and z-scores until finalised.",
       "class": "A",
       "enabled": true
     },

@@ -10,6 +10,22 @@ import { MACRO_PAGES, CRYPTO_PAGES } from '/macro-pages.js';
 import { renderMstrWatch } from '/mstr-watch.js';
 import { renderRiskV2 } from '/risk-v2.js';
 import { renderPriceEngine } from '/price-engine.js';
+import { renderSentiment } from '/sentiment.js';
+import { renderMarket } from '/market.js';
+import { renderValuation } from '/valuation.js';
+import { guard } from '/dash.js';
+import { renderRecession } from '/recession.js';
+import { renderLiquidity } from '/liquidity.js';
+import { renderSpxRisk } from '/spx-risk.js';
+import { renderBusinessCycle } from '/cycle-risk.js';
+
+// The risk dashboards a page can ask for by name (dash: [...] in macro-pages.js), drawn at the top in that order.
+const DASHBOARDS = {
+  recession: ['Recession risk', renderRecession],
+  liquidity: ['Liquidity risk', renderLiquidity],
+  spx: ['S&P 500 risk', renderSpxRisk],
+  cycle: ['Business cycle', renderBusinessCycle],
+};
 
 const BANNER = `${SHADOW_LABEL}. Free public data, shown for research. Personal use only, not investment advice.`;
 
@@ -158,6 +174,11 @@ export async function renderPage(body, page) {
   }
   if (body.dataset.token !== token) return;
   loading.remove();
+  for (const name of page.dash || []) {
+    const [title, render] = DASHBOARDS[name];
+    await guard(body, title, () => render(body, list));
+    if (body.dataset.token !== token) return;
+  }
   if (page.riskV2) {
     await renderRiskV2(body, list);
     if (body.dataset.token !== token) return;
@@ -166,6 +187,21 @@ export async function renderPage(body, page) {
     const slot = el('div');
     body.append(slot);
     renderPriceEngine(slot, { asset: page.priceEngine }); // draws itself; the rest of the page does not wait for it
+  }
+  if (page.sentiment) {
+    const slot = el('div');
+    body.append(slot);
+    renderSentiment(slot);
+  }
+  if (page.market) {
+    const slot = el('div');
+    body.append(slot);
+    renderMarket(slot);
+  }
+  if (page.valuation) {
+    const slot = el('div');
+    body.append(slot);
+    renderValuation(slot);
   }
   body.append(renderTable(pageSeriesIds(page), list));
   const prov = pageSeriesIds(page).some((id) => list.get(id) && list.get(id).provisional);
@@ -231,7 +267,7 @@ export async function renderCryptoHost(content, { composite } = {}) {
       body.textContent = '';
       await composite(body);
     } else if (id === 'mstr-watch') {
-      await renderMstrWatch(body);
+      await renderMstrWatch(body, { getList: seriesList, openCard: () => select('price-risk') });
     } else {
       await renderPage(body, CRYPTO_PAGES.find((p) => p.id === id));
     }

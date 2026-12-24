@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { zoneOf, daysSince, lastHalving, noScoreReason, INPUTS, GROUPS, SCORE_ID, MISLED } from '../web/risk-v2-math.js';
+import { zoneOf, daysSince, lastHalving, noScoreReason, asAt, PART_IDS, INPUTS, GROUPS, SCORE_ID, MISLED } from '../web/risk-v2-math.js';
 
 test('zones are read off the rounded score', () => {
   assert.deepEqual([0, 25, 25.49, 25.5, 26, 69.49, 69.66, 70, 100].map(zoneOf), ['Low', 'Low', 'Low', 'Mid', 'Mid', 'Mid', 'High', 'High', 'High']);
@@ -45,6 +45,33 @@ test('the misled table has Fin\'s three rounded-score rows', () => {
   assert.deepEqual(row('2016-12-23'), { zone: 'High', date: '2016-12-23', price: 916, after: 'rose a further 2,045%' });
   assert.deepEqual(row('2022-05-12'), { zone: 'Low', date: '2022-05-12', price: 29031, after: 'a further 46% fall' });
   assert.deepEqual(row('2024-02-27'), { zone: 'High', date: '2024-02-27', price: 57050, after: 'rose a further 86%' });
+});
+
+test('groups and inputs are shown as at the score date and average to the score', () => {
+  // Stored values for 2026-12-21; the price parts also had a newer 2026-12-22 value.
+  const day = {
+    d_btc_cycle_price_group: 9.36047034878823, d_btc_cycle_onchain_group: 7.44703066312317,
+    d_btc_price_vs_200w_pctile: 0.00108648413733159, d_btc_drawdown_pctile: 0.24729211798033703, d_btc_log_trend_gap_pctile: 0.032435508345978805,
+    d_btc_mvrv_pctile: 0.0918180303282786, d_btc_puell_pctile: 0.0571225829341849,
+  };
+  const over = { [SCORE_ID]: { latest: { date: '2026-12-21', value: 8.4037505059557 } } };
+  const values = new Map();
+  for (const id of PART_IDS) {
+    const onchain = /onchain|mvrv|puell/.test(id);
+    over[id] = { latest: onchain ? { date: '2026-12-21', value: day[id] ?? 0.9 } : { date: '2026-12-22', value: 99 } };
+    if (!onchain) values.set(id, day[id] ?? 0.7);
+  }
+  const before = list(over);
+  const got = asAt(before, '2026-12-21', values);
+  const v = (id) => got.get(id).latest.value;
+  for (const id of PART_IDS) assert.equal(got.get(id).latest.date, '2026-12-21', id);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} vs ${b}`);
+  const mean = (g) => { const xs = INPUTS.filter((i) => i.group === g).map((i) => v(i.pct) * 100); return xs.reduce((a, b) => a + b, 0) / xs.length; };
+  near(mean('Price'), v('d_btc_cycle_price_group'));
+  near(mean('On-chain'), v('d_btc_cycle_onchain_group'));
+  near((v('d_btc_cycle_price_group') + v('d_btc_cycle_onchain_group')) / 2, v(SCORE_ID));
+  assert.equal(before.get('d_btc_cycle_price_group').latest.date, '2026-12-22'); // the page's shared list is not changed
+  assert.equal(asAt(before, '2026-12-21', new Map()).get('d_btc_drawdown').latest, undefined); // never a newer value instead
 });
 
 test('share of days in each zone matches a plain count', async () => {
