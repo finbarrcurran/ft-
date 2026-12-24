@@ -117,6 +117,18 @@ def parse_vtt(path: Path):
 RATE_LIMIT = re.compile(r"429|Too Many Requests|Sign in to confirm|not a bot", re.I)
 
 
+# A members-only video cannot be fetched without paying: that is a skip, not a failure of the run.
+MEMBERS_ONLY = re.compile(r"members-only|Join this channel to get access", re.I)
+
+
+def metadata_failure(key: str, vid: str, err: Exception) -> dict:
+    status = "skipped (members only)" if MEMBERS_ONLY.search(str(err)) else "failed"
+    r = {"source": key, "video_id": vid, "status": status}
+    if status == "failed":
+        r["error"] = str(err)[-800:]
+    return r
+
+
 class RateLimited(RuntimeError):
     """YouTube is throttling us: stop the run and report (never retry in a loop)."""
 
@@ -498,7 +510,7 @@ def collect_range(key: str, src: dict, cfg: dict, args) -> tuple:
                 results.append({"source": key, "video_id": v, "status": "rate_limited", "error": str(e)})
                 break
             except Exception as e:                           # noqa: BLE001
-                results.append({"source": key, "video_id": v, "status": "failed", "error": str(e)[-800:]})
+                results.append(metadata_failure(key, v, e))
                 continue
             cache[v] = info
             fetched += 1
@@ -575,7 +587,7 @@ def process_source(key: str, src: dict, cfg: dict, args) -> list:
         try:
             info = video_info(v)
         except Exception as e:                               # noqa: BLE001
-            results.append({"source": key, "video_id": v, "status": "failed", "error": str(e)[-800:]})
+            results.append(metadata_failure(key, v, e))
             continue
         if info["channel_id"] != src["channel_id"]:
             results.append({"source": key, "video_id": v, "status": "failed",
