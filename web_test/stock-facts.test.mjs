@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import './loader.mjs';
 
-const { VIEWS, lineOf, latestRows } = await import('../web/stock-facts.js');
+const { VIEWS, lineOf, latestRows } = await import('../web/stock-facts-math.js');
 const sheet = {
   lastReport: '2026-09-30', lastFiled: '2026-10-28',
   filed: { assets: { points: [{ end: '2026-06-30', filed: '2026-07-29', value: 5e11 }, { end: '2026-09-30', filed: '2026-10-28', value: 7.794e11 }] }, capex: { points: [{ end: '2022-09-30', filed: '2022-10-28', value: 1e9 }] } },
