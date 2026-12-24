@@ -8,12 +8,12 @@ export const MACRO_PAGES = [
     label: 'TradFi',
     dash: ['spx'],
     priceEngine: 'spx',
+    valuation: true, // the S&P 500 valuation block (valuation.js)
+    tableAlso: ['shiller_cape', 'shiller_tr_cape', 'shiller_ecy'],
     panels: [
       { title: 'US equity indices (log scale)', log: true, series: [{ id: 'yh_spx' }, { id: 'yh_ndx' }, { id: 'yh_rut' }] },
       { title: 'Gold (left) and WTI crude (right)', series: [{ id: 'yh_gold' }, { id: 'yh_wti', axis: 'right' }] },
       { title: 'Dollar: DXY futures index (left) and broad trade-weighted index (right)', series: [{ id: 'yh_dxy' }, { id: 'fred_dtwexbgs', axis: 'right' }] },
-      { title: 'Shiller CAPE and total-return CAPE', series: [{ id: 'shiller_cape' }, { id: 'shiller_tr_cape' }], range: 'max' },
-      { title: 'Excess CAPE yield (Shiller equity risk premium, %)', series: [{ id: 'shiller_ecy' }], range: 'max' },
       { title: 'S&P Composite since 1871 (Shiller monthly, log scale)', log: true, series: [{ id: 'shiller_price' }], range: 'max' },
     ],
   },
@@ -73,7 +73,9 @@ export const CRYPTO_PAGES = [
     label: 'Price & Risk',
     riskV2: true, // the BTC cycle score card sits above the table (risk-v2.js)
     priceEngine: 'btc', // price charts for eight assets (price-engine.js), opening on BTC
-    tableAlso: ['cm_btc_price_usd', 'cm_eth_price_usd'],
+    sentiment: true, // Fear & Greed and stablecoins (sentiment.js)
+    market: true, // tracked-coin market cap and altcoins (market.js)
+    tableAlso: ['cm_btc_price_usd', 'cm_eth_price_usd', 'am_fear_greed', 'dl_stablecoins_usd', 'dl_usdt_usd', 'bk_total_usd', 'bk_btc_share', 'bk_alt_index', 'bk_coins'],
     panels: [
       { title: 'MVRV (left) and MVRV Z-score (right)', recessions: false, range: '10y', series: [{ id: 'cm_btc_mvrv' }, { id: 'd_btc_mvrv_z', axis: 'right' }], note: 'MVRV Z-score = (market cap - realized cap) / expanding-window standard deviation of market cap, using only data up to each date; the published version uses the whole history.' },
       { title: 'NUPL: net unrealized profit/loss (below zero = holders in aggregate at a loss)', recessions: false, range: 'max', series: [{ id: 'd_btc_nupl' }], bands: [{ from: -5, to: 0, label: 'below zero', color: 'rgba(245,80,110,0.10)' }] },

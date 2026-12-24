@@ -29,7 +29,7 @@ export function whyBlank(inputs, list) {
 }
 
 /**
- * renderDash(host, card): card = { title, tip, results: [{ label, value, zone, tone: 'good'|'mid'|'bad' }], why, asOf, fixed,
+ * renderDash(host, card): card = { title, tip, results: [{ label, value, zone, tone: 'good'|'mid'|'bad' }], why, asOf, facts: [[label, text]],
  *   tables: [engine tables], charts: [makeChart cfg], after: [engine tables], notes: [text] }.
  * tables sit above the charts (the inputs), after below them (the test).
  */
@@ -45,9 +45,9 @@ export async function renderDash(host, card) {
     if (r.value !== null && r.zone) s.append(el('span', `rv2-zone dash-${r.tone}`, r.zone));
     top.append(s);
   }
-  if (card.asOf) {
+  for (const [k, v] of [...(card.asOf ? [['As of', card.asOf]] : []), ...(card.facts || [])]) {
     const f = el('div', 'rv2-fact');
-    f.append(el('span', 'rv2-fact-label', 'As of'), el('span', 'rv2-fact-value', card.asOf));
+    f.append(el('span', 'rv2-fact-label', k), el('span', 'rv2-fact-value', v));
     top.append(f);
   }
   if (card.why) top.append(el('div', 'rv2-why', card.why));
