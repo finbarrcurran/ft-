@@ -12,6 +12,7 @@ import (
 	"ft/internal/cryptoindicators"
 	"ft/internal/health"
 	"ft/internal/series"
+	"ft/internal/stockfacts"
 	"ft/internal/store"
 )
 
@@ -116,4 +117,17 @@ func runSeriesReport(args []string) {
 		}
 		fmt.Printf("%-26s %-11s %-3s %7d %-10s %-10s %-6s %s\n", s.ID, s.Provider, on, s.Rows, s.FirstObs, s.LastObs, s.State, s.LastError)
 	}
+}
+
+// runStockFacts runs the Saturday company-figures job now.
+func runStockFacts() {
+	st, r := openSeries("stock-facts")
+	defer st.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	if !r.Enabled(ctx) {
+		fmt.Fprintln(os.Stderr, "series_shadow_enabled is off")
+		os.Exit(2)
+	}
+	must("stock facts", stockfacts.NewLoader(st.DB).Run(ctx))
 }

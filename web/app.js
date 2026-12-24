@@ -5,6 +5,7 @@
 
 import { renderMacroHost, renderCryptoHost } from '/macro.js';
 import { pctText } from '/chartmath.js';
+import { renderStockFacts } from '/stock-facts.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -8650,8 +8651,10 @@ async function renderHoldingDetail({ kind, id }) {
     }
   }
 
-  content.innerHTML = header + positionRisk + scoreSection + txnSection + lotsSection + divSection + thesisSection + renderCommentarySection(commentary) + sectorPeersSection + auditSection;
+  content.innerHTML = header + positionRisk + scoreSection + txnSection + lotsSection + divSection + thesisSection + renderCommentarySection(commentary) + sectorPeersSection
+    + (kind === 'stock' && holding.ticker ? '<section class="detail-section"><h3 class="rh-side">Company figures</h3><div id="dh-facts"></div></section>' : '') + auditSection;
   bindCommentaryMore(kind, id);
+  if ($('#dh-facts')) renderStockFacts($('#dh-facts'), holding.ticker.toUpperCase());
 
   // Wire interactions.
   $('#dh-back').addEventListener('click', () => {
