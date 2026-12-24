@@ -5,6 +5,7 @@ import { makeChart, fetchHistory, seriesFor } from '/chart.js';
 import { applyTransform, minusSeries } from '/chartmath.js';
 import { CHARTS } from '/macro-charts.js';
 import { CRYPTO_CHARTS } from '/crypto-charts.js';
+import { INTL_CHARTS, periodOf } from '/intl-charts.js';
 import { CUSTOM } from '/macro-custom.js';
 import { CRYPTO_CUSTOM } from '/crypto-custom.js';
 
@@ -15,7 +16,8 @@ function el(tag, cls, text) {
   return e;
 }
 
-async function items(ids) {
+/** items(ids) is the series list for these ids: newest figure, dates and freshness, no history. */
+export async function items(ids) {
   const r = await fetch(`/api/series?ids=${ids.map(encodeURIComponent).join(',')}`, { credentials: 'same-origin' });
   if (!r.ok) throw new Error(`series list: HTTP ${r.status}`);
   return new Map(((await r.json()).series || []).map((s) => [s.id, s]));
@@ -27,13 +29,20 @@ async function plain(host, chart, ctx) {
   const load = async (s) => (s.minus ? minusSeries(...(await Promise.all([fetchHistory(s.id), fetchHistory(s.minus)]))) : fetchHistory(s.id));
   const [hist, list] = await Promise.all([Promise.all(specs.map(load)), items(ids)]);
   if (ctx.gone()) return;
+  if (chart.intl) {
+    // each economy's line says how far it goes; one that missed two releases is grey
+    specs.forEach((s, i) => {
+      const p = periodOf(list.get(s.id));
+      specs[i] = { ...s, label: `${s.label} (to ${p.text})`, ...(p.old ? { color: '#7a8494' } : {}) };
+    });
+  }
   let view = chart.change ? 'chg' : chart.yoy === 'first' ? 'yoy' : 'level';
   const slot = el('div', 'macro-panel');
   const cfg = () => ({
     title: chart.title + { level: '', chg: ' – change on the period before', yoy: ' – year on year (%)', mom: ' – month on month (%)' }[view],
     series: specs.map((s, i) => {
       const t = applyTransform(hist[i], view === 'level' ? s.transform : view);
-      return seriesFor({ ...hist[i], ...t, name: s.label || hist[i].name }, { axis: view === 'level' ? s.axis : undefined, unit: t.unit });
+      return seriesFor({ ...hist[i], ...t, name: s.label || hist[i].name }, { axis: view === 'level' ? s.axis : undefined, unit: t.unit, ...(s.color ? { color: s.color } : {}) });
     }),
     log: !!chart.log && view === 'level',
     bands: chart.bands,
@@ -64,7 +73,7 @@ async function plain(host, chart, ctx) {
 /** renderMore(host, { page, list, recessions, table, open }) adds the picker. table is macro.js's series table; open is the id
  * of the chart to start with (nothing loads without it). */
 export function renderMore(host, { page, list, recessions, table, open }) {
-  const charts = [...CHARTS, ...CRYPTO_CHARTS].filter((c) => c.page === page);
+  const charts = [...CHARTS, ...CRYPTO_CHARTS, ...INTL_CHARTS].filter((c) => c.page === page);
   if (!charts.length) return;
   const box = el('section', 'pe-card');
   const bar = el('div', 'pe-controls');

@@ -65,6 +65,7 @@ export const MACRO_PAGES = [
     ],
   },
   { id: 'housing', label: 'Housing', more: true, panels: [] },
+  { id: 'international', label: 'International', more: true, intl: true, panels: [] },
 ];
 
 // Crypto sub-tabs (all BTC, Coin Metrics Community). No recession shading: it is a macro overlay.

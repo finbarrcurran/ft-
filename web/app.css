@@ -5787,6 +5787,10 @@ body.demo-active a[href^="/api/export.csv"] { display: none !important; }
 .macro-table td { padding: 0.3rem 0.5rem; border-bottom: 1px solid rgb(var(--color-border) / 0.5); color: rgb(var(--color-text)); }
 .macro-table td.num { text-align: right; }
 .macro-table td.dim { color: rgb(var(--color-text-dim)); }
+.intl-table th.num { text-align: right; }
+.intl-table .intl-group td { color: rgb(var(--color-text-dim)); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; padding-top: 0.7rem; }
+.intl-period { display: block; font-size: 0.68rem; color: rgb(var(--color-text-dim)); }
+.intl-table td.intl-old { color: rgb(var(--color-text-dim)); opacity: 0.6; }
 .macro-chip { font-size: 0.68rem; border-radius: 999px; padding: 0.05rem 0.45rem; border: 1px solid rgb(var(--color-border)); color: rgb(var(--color-text-muted)); }
 .macro-chip-ok { color: rgb(var(--color-gain)); border-color: rgb(var(--color-gain) / 0.5); }
 .macro-chip-stale { color: rgb(var(--color-amber)); border-color: rgb(var(--color-amber) / 0.5); }
