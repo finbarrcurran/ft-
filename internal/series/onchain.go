@@ -87,3 +87,46 @@ func endOfDaySteps(xs []stamped, now time.Time) ([]Obs, error) {
 	}
 	return out, nil
 }
+
+// ProviderBlockchain is Blockchain.com's charts API (no key). provider_key is the chart's name.
+const ProviderBlockchain = "blockchaincom"
+
+type BlockchainCom struct {
+	BaseURL string
+	g       *getter
+	now     func() time.Time
+}
+
+func NewBlockchainCom() *BlockchainCom {
+	return &BlockchainCom{"https://api.blockchain.info", newExchangeGetter("blockchaincom", newWindowLimiter(1, 10*time.Second)), time.Now}
+}
+
+func (b *BlockchainCom) Fetch(ctx context.Context, def Def, since time.Time) ([]Obs, error) {
+	if def.ProviderKey != "estimated-transaction-volume-usd" {
+		return nil, fmt.Errorf("blockchaincom: unknown provider_key %q", def.ProviderKey)
+	}
+	body, err := b.g.get(ctx, b.BaseURL+"/charts/"+def.ProviderKey+"?timespan=all&format=json&sampled=false")
+	if err != nil {
+		return nil, fmt.Errorf("blockchaincom: %w", err)
+	}
+	var resp struct {
+		Status string `json:"status"`
+		Values []struct {
+			X int64   `json:"x"`
+			Y float64 `json:"y"`
+		} `json:"values"`
+	}
+	if err := json.Unmarshal(body, &resp); err != nil {
+		return nil, fmt.Errorf("blockchaincom: decode: %v", err)
+	}
+	if resp.Status != "ok" {
+		return nil, fmt.Errorf("blockchaincom: status %q", truncate(resp.Status, 40))
+	}
+	var xs []stamped
+	for _, v := range resp.Values {
+		if v.Y > 0 { // zero is a day without a figure
+			xs = append(xs, stamped{v.X * 1000, v.Y})
+		}
+	}
+	return result(ProviderBlockchain, def.ProviderKey, closedDays(xs, b.now()), since)
+}
