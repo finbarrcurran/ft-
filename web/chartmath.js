@@ -150,6 +150,18 @@ export function logTicks(lo, hi) {
   return out;
 }
 
+// minusSeries is a minus b on the dates both have.
+export function minusSeries(a, b) {
+  const at = new Map(b.dates.map((d, i) => [d, b.values[i]]));
+  const out = { ...a, dates: [], values: [], unit: 'pct pts' };
+  a.dates.forEach((d, i) => {
+    if (!at.has(d)) return;
+    out.dates.push(d);
+    out.values.push(a.values[i] - at.get(d));
+  });
+  return out;
+}
+
 // trailingSum adds up the last n observations.
 export function trailingSum(h, n) {
   const out = { dates: [], values: [] };
