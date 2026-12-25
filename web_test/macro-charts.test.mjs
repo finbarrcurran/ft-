@@ -55,7 +55,7 @@ test('year on year and trailing sums match a separate calculation, and never use
 
 test('hidden charts are not offered; every other chart is', () => {
   const shown = new Set([...MACRO_PAGES, ...CRYPTO_PAGES].flatMap((p) => offered(CHARTS, p.id).map((c) => c.id)));
-  assert.deepEqual(CHARTS.filter((c) => !shown.has(c.id)).map((c) => c.id), ['rigs', 'rigs-regions']);
+  assert.deepEqual(CHARTS.filter((c) => !shown.has(c.id)).map((c) => c.id), ['eia-crude-stocks', 'eia-crude-imports', 'eia-refinery', 'eia-gasoline-stocks', 'eia-gasoline-output', 'eia-distillate-stocks', 'eia-distillate-output', 'rigs', 'rigs-regions']);
 });
 
 test('a page that opens on a chart names one of its own', () => {
