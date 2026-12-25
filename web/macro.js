@@ -165,7 +165,7 @@ export async function renderPage(body, page) {
   }
   if (body.dataset.token !== token) return;
   loading.remove();
-  if (page.more) renderMore(body, { page: page.id, list, recessions, table: renderTable }); // "More charts": nothing loads until one is picked
+  if (page.more) renderMore(body, { page: page.id, list, recessions, table: renderTable, open: page.more === true ? '' : page.more }); // "More charts": nothing loads until one is picked
   for (const name of page.dash || []) {
     const [title, render] = DASHBOARDS[name];
     await guard(body, title, () => render(body, list));

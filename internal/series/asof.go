@@ -226,7 +226,7 @@ func countRules(ins [][]Obs, rules []string) ([]Obs, error) {
 		}
 		return n
 	}
-	out := meanOfStarted(hits, 1)
+	out := whenStarted(hits, middle("mean", 1))
 	for i := range out {
 		out[i].Value = math.Round(out[i].Value * started(out[i].Date))
 	}

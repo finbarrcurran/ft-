@@ -155,7 +155,7 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 		return out, nil
 	case "log_trend_gap":
 		return logTrendGap(a, spec.Origin, spec.MinObs, spec.Mode == "linear")
-	case "mean":
+	case "mean", "median":
 		ins := make([][]Obs, len(spec.Inputs))
 		for i, id := range spec.Inputs {
 			ins[i] = in[id]
@@ -175,10 +175,10 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 				return nil, nil
 			}
 			sort.Strings(firsts)
-			out := meanOfStarted(ins, scale)
+			out := whenStarted(ins, middle(spec.Op, scale))
 			return out[sort.Search(len(out), func(i int) bool { return out[i].Date >= firsts[spec.MinIn-1] }):], nil
 		}
-		return meanOfStarted(ins, scale), nil
+		return whenStarted(ins, middle(spec.Op, scale)), nil
 	case "asof":
 		return asOfWeekly(a, spec)
 	case "asof_on":
@@ -307,10 +307,26 @@ func logTrendGap(a []Obs, origin string, min int, linear bool) ([]Obs, error) {
 	return out, nil
 }
 
-// meanOfStarted is scale x the plain mean of the inputs. An input is left out only on dates before its first ever
+// middle is the mean or the median of a day's values, times scale.
+func middle(op string, scale float64) func([]float64) float64 {
+	return func(vs []float64) float64 {
+		if op == "median" {
+			sort.Float64s(vs)
+			n := len(vs)
+			return scale * (vs[(n-1)/2] + vs[n/2]) / 2
+		}
+		sum := 0.0
+		for _, v := range vs {
+			sum += v
+		}
+		return scale * sum / float64(len(vs))
+	}
+}
+
+// whenStarted gives one value per date from the inputs. An input is left out only on dates before its first ever
 // observation (it has too little history to exist yet). From that date on it is required: a date where any started input
-// is missing gives no value, so the mean is never reweighted over a gap or a late input.
-func meanOfStarted(ins [][]Obs, scale float64) []Obs {
+// is missing gives no value, so the result is never reweighted over a gap or a late input.
+func whenStarted(ins [][]Obs, of func([]float64) float64) []Obs {
 	dates := map[string]bool{}
 	vals := make([]map[string]float64, len(ins))
 	for i, in := range ins {
@@ -328,7 +344,7 @@ func meanOfStarted(ins [][]Obs, scale float64) []Obs {
 	var out []Obs
 next:
 	for _, d := range ds {
-		sum, n := 0.0, 0
+		vs := make([]float64, 0, len(ins))
 		for i, in := range ins {
 			if len(in) == 0 || d < in[0].Date {
 				continue // not started
@@ -337,10 +353,9 @@ next:
 			if !ok {
 				continue next
 			}
-			sum += v
-			n++
+			vs = append(vs, v)
 		}
-		out = append(out, Obs{d, scale * sum / float64(n)})
+		out = append(out, Obs{d, of(vs)})
 	}
 	return out
 }
@@ -427,9 +442,9 @@ func (s *DeriveSpec) Validate(id string) error {
 		if s.MinObs < 2 {
 			return fmt.Errorf("series %s: log_trend_gap needs min_obs of at least 2", id)
 		}
-	case "mean":
+	case "mean", "median":
 		if len(s.Inputs) < 2 {
-			return fmt.Errorf("series %s: mean needs at least 2 inputs", id)
+			return fmt.Errorf("series %s: %s needs at least 2 inputs", id, s.Op)
 		}
 		return nil
 	case "change", "rolling_mean", "vs_rolling_mean":

@@ -212,6 +212,7 @@ export function applyTransform(h, spec) {
   if (m) return { dates: h.dates, values: movingAverage(h.values, +m[1]), unit: h.unit };
   const sm = /^sum:(\d+)$/.exec(spec);
   if (sm) return { ...trailingSum(h, +sm[1]), unit: h.unit };
+  if (spec === 'odds') return { dates: h.dates, values: h.values.map((v) => (v < 100 ? v / (100 - v) : null)), unit: 'ratio' }; // a share in % as a ratio to the rest
   if (spec === 'base100') return { dates: h.dates, values: h.values.map((v) => (v / h.values[0]) * 100), unit: 'index' };
   if (spec === 'mom') return { ...momPct(h), unit: '%' };
   if (spec === 'yoy') return { ...yoyPct(h), unit: '%' };

@@ -2,7 +2,7 @@
 // its series in internal/cryptoindicators/definitions/macro_seed.json (or series_seed.json for a stored one).
 //
 // { page, group, id, title, tip,
-//   series: ['id' or { id, minus?: 'id' (difference on shared dates), label?, axis?: 'right', transform?: 'yoy' | 'sum:N' | 'ma:N' | 'drawdown' | 'base100' }],
+//   series: ['id' or { id, minus?: 'id' (difference on shared dates), label?, axis?: 'right', transform?: 'yoy' | 'sum:N' | 'ma:N' | 'drawdown' | 'base100' | 'odds' }],
 //   yoy: true        offers Level / Year on year; 'first' opens on year on year; mom: true adds Month on month,
 //   log, range ('5y' | '10y' | '20y' | 'max', default max), bands, lines, note, recessions: false,
 //   custom: 'name'   drawn by a function in macro-custom.js instead of the plain chart }

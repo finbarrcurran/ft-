@@ -4,6 +4,7 @@
 import { makeChart, fetchHistory, seriesFor } from '/chart.js';
 import { applyTransform, minusSeries } from '/chartmath.js';
 import { CHARTS } from '/macro-charts.js';
+import { CRYPTO_CHARTS } from '/crypto-charts.js';
 import { CUSTOM } from '/macro-custom.js';
 
 function el(tag, cls, text) {
@@ -37,7 +38,7 @@ async function plain(host, chart, ctx) {
     bands: chart.bands,
     lines: view === 'level' ? chart.lines : [{ y: 0 }],
     recessions: chart.recessions === false ? null : ctx.recessions,
-    note: chart.note,
+    note: [chart.note, chart.starts && `History starts: ${specs.map((s, i) => `${s.label || hist[i].name} ${hist[i].dates[0] || 'no data yet'}`).join(', ')}.`].filter(Boolean).join(' '),
     range: chart.range || 'max',
   });
   if (chart.yoy) {
@@ -59,9 +60,10 @@ async function plain(host, chart, ctx) {
   host.append(ctx.table(ids, list));
 }
 
-/** renderMore(host, { page, list, recessions, table }) adds the picker. table is macro.js's series table. */
-export function renderMore(host, { page, list, recessions, table }) {
-  const charts = CHARTS.filter((c) => c.page === page);
+/** renderMore(host, { page, list, recessions, table, open }) adds the picker. table is macro.js's series table; open is the id
+ * of the chart to start with (nothing loads without it). */
+export function renderMore(host, { page, list, recessions, table, open }) {
+  const charts = [...CHARTS, ...CRYPTO_CHARTS].filter((c) => c.page === page);
   if (!charts.length) return;
   const box = el('section', 'pe-card');
   const bar = el('div', 'pe-controls');
@@ -87,7 +89,7 @@ export function renderMore(host, { page, list, recessions, table }) {
   box.append(bar, out);
   host.append(box);
   let turn = 0;
-  sel.addEventListener('change', async () => {
+  const draw = async () => {
     const my = ++turn;
     const chart = charts.find((c) => c.id === sel.value);
     out.textContent = '';
@@ -103,5 +105,10 @@ export function renderMore(host, { page, list, recessions, table }) {
       slot.append(el('div', 'macro-error', `${chart.title}: ${e.message}`));
     }
     wait.remove();
-  });
+  };
+  sel.addEventListener('change', draw);
+  if (open) {
+    sel.value = open;
+    draw();
+  }
 }

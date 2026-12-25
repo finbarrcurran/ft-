@@ -464,7 +464,7 @@ func runServe() {
 	// ITC Phase 0: the shared series definitions (seed JSON) are synced into series_def before the monitor is built, so
 	// the per-series freshness checks exist. They are Optional: shown in Diagnostics, never a Telegram alert.
 	seriesRunner := series.NewRunner(st.DB, cfg.FREDApiKey)
-	if defs, err := series.ParseSeed(cryptoindicators.SeriesSeedJSON, cryptoindicators.MacroSeedJSON); err != nil {
+	if defs, err := series.ParseSeed(cryptoindicators.SeriesSeedJSON, cryptoindicators.MacroSeedJSON, cryptoindicators.CryptoSeedJSON); err != nil {
 		slog.Error("series: seed file invalid", "err", err)
 	} else if err := seriesRunner.SyncDefs(context.Background(), defs); err != nil {
 		slog.Error("series: sync definitions", "err", err)
@@ -781,6 +781,15 @@ func runServe() {
 		defer cancel()
 		if err := seriesRunner.RunMacro(ctx); err != nil {
 			slog.Error("series: macro job", "err", err)
+		}
+	})
+
+	// ITC Wave 4 — exchange derivatives and extra on-chain series at 02:00 UTC. Same shadow switch and tables.
+	scheduleAt(bgCtx, 2, 0, func() {
+		ctx, cancel := context.WithTimeout(bgCtx, 30*time.Minute)
+		defer cancel()
+		if err := seriesRunner.RunCrypto(ctx); err != nil {
+			slog.Error("series: crypto job", "err", err)
 		}
 	})
 

@@ -44,7 +44,7 @@ type Def struct {
 	Attribution    string      `json:"attribution,omitempty"`
 	Note           string      `json:"note,omitempty"`
 
-	Schedule string `json:"schedule,omitempty"` // which job fetches it: "daily" (00:45 UTC, the default), "national" (01:30) or "states" (Saturdays, after national)
+	Schedule string `json:"schedule,omitempty"` // which job fetches it: "daily" (00:45 UTC, the default), "national" (01:30), "states" (Saturdays, after national) or "crypto" (02:00)
 	Snapshot *bool  `json:"snapshot,omitempty"` // a daily shadow snapshot row; default: only for "daily" series
 }
 
@@ -53,6 +53,7 @@ const (
 	ScheduleDaily    = "daily"
 	ScheduleNational = "national"
 	ScheduleStates   = "states"
+	ScheduleCrypto   = "crypto" // 02:00 UTC: derivatives and the extra on-chain series (ITC Wave 4)
 )
 
 // snapshotOn is the snapshot setting with its default applied.
@@ -64,7 +65,7 @@ func (d *Def) snapshotOn() bool {
 }
 
 // DeriveSpec is a JSON transform. Op is one of ratio, difference, product, yoy, change, rolling_mean,
-// expanding_percentile, expanding_std, expanding_zscore, linear_combination, running_sum, drawdown, log_trend_gap, mean, asof, asof_on, count. Every op uses only observations dated on or before the output date.
+// expanding_percentile, expanding_std, expanding_zscore, linear_combination, running_sum, drawdown, log_trend_gap, mean, median, asof, asof_on, count. Every op uses only observations dated on or before the output date.
 type DeriveSpec struct {
 	Op     string    `json:"op"`
 	Inputs []string  `json:"inputs"`
@@ -77,7 +78,7 @@ type DeriveSpec struct {
 
 	Invert bool    `json:"invert,omitempty"`     // expanding_percentile: 1 - percentile, for an input where low means risk; expanding_zscore: sign flipped
 	Clip   float64 `json:"clip,omitempty"`       // expanding_zscore: limit to -Clip..+Clip
-	MinIn  int     `json:"min_inputs,omitempty"` // mean: no value while fewer inputs than this have started
+	MinIn  int     `json:"min_inputs,omitempty"` // mean, median: no value while fewer inputs than this have started
 
 	// The risk dashboards (asof.go). asof: the input shaped by Form, sampled every Friday as it was known then (Delay), with
 	// nothing once it is more than MaxAge days old. asof_on: the same, on the dates of a second input. count: how many inputs pass their rule.
@@ -167,7 +168,7 @@ func (d *Def) Validate() error {
 	switch d.Schedule {
 	case "":
 		d.Schedule = ScheduleDaily
-	case ScheduleDaily, ScheduleNational, ScheduleStates:
+	case ScheduleDaily, ScheduleNational, ScheduleStates, ScheduleCrypto:
 	default:
 		return fmt.Errorf("series %s: unknown schedule %q", d.ID, d.Schedule)
 	}
@@ -181,7 +182,8 @@ func (d *Def) Validate() error {
 		d.StaleAfterDays = DefaultStaleDays(d.Frequency)
 	}
 	switch d.Provider {
-	case ProviderFRED, ProviderCoinMetrics, ProviderYahoo, ProviderShiller, ProviderAlternativeMe, ProviderDefiLlama, ProviderBasket:
+	case ProviderFRED, ProviderCoinMetrics, ProviderYahoo, ProviderShiller, ProviderAlternativeMe, ProviderDefiLlama, ProviderBasket,
+		ProviderBinance, ProviderBybit, ProviderOKX, ProviderDeribit:
 		if d.ProviderKey == "" {
 			return fmt.Errorf("series %s: provider_key required for %s", d.ID, d.Provider)
 		}
