@@ -19,6 +19,8 @@ type asofFixture struct {
 	Chg                               []*float64 `json:"change_13w"`
 	ChgPct                            []*float64 `json:"change_13w_pct"`
 	WeeklyLevel                       []*float64 `json:"weekly_level"`
+	LinearGap                         []float64  `json:"linear_gap"`
+	MonthlyLevel                      []*float64 `json:"monthly_level"`
 	QuarterlyLevel                    []*float64 `json:"quarterly_level"`
 }
 
@@ -125,5 +127,66 @@ func TestInvertedPercentile(t *testing.T) {
 	got, err := Derive(DeriveSpec{Op: "expanding_percentile", Inputs: []string{"x"}, MinObs: 2, Invert: true}, in)
 	if want := []Obs{{"2", 0.5}, {"3", 0}, {"4", 0.5}}; err != nil || !reflect.DeepEqual(got, want) {
 		t.Errorf("%v, %v", got, err)
+	}
+}
+
+// The constant-growth gap, and a monthly figure read on each trading day.
+func TestLinearGapAndAsOfOn(t *testing.T) {
+	b, err := os.ReadFile("testdata/asof.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var e asofFixture
+	if err := json.Unmarshal(b, &e); err != nil {
+		t.Fatal(err)
+	}
+	daily := toObs(e.Daily)
+	price := make([]Obs, len(daily))
+	for i, o := range daily {
+		price[i] = Obs{o.Date, math.Exp(o.Value)}
+	}
+	gapSpec := DeriveSpec{Op: "log_trend_gap", Inputs: []string{"p"}, Origin: "2018-01-01", MinObs: 100, Mode: "linear"}
+	onSpec := DeriveSpec{Op: "asof_on", Inputs: []string{"m", "p"}, Delay: "month", MaxAge: 100}
+	run := func(spec DeriveSpec, n int) []Obs {
+		if err := spec.Validate("x"); err != nil {
+			t.Fatal(err)
+		}
+		last := price[n-1].Date
+		var m []Obs
+		for _, o := range toObs(e.Monthly) {
+			if o.Date <= last {
+				m = append(m, o)
+			}
+		}
+		out, err := Derive(spec, map[string][]Obs{"p": price[:n], "m": m})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return out
+	}
+	at := func(xs []Obs, d string) (float64, bool) {
+		for _, o := range xs {
+			if o.Date == d {
+				return o.Value, true
+			}
+		}
+		return 0, false
+	}
+	gap, on := run(gapSpec, len(price)), run(onSpec, len(price))
+	for i, d := range e.At {
+		if v, ok := at(gap, d); !ok || math.Abs(v-e.LinearGap[i]) > 1e-9 {
+			t.Errorf("gap on %s: %v, want %v", d, v, e.LinearGap[i])
+		}
+		if v, ok := at(on, d); ok != (e.MonthlyLevel[i] != nil) || (ok && v != *e.MonthlyLevel[i]) {
+			t.Errorf("monthly on %s: %v %v, want %v", d, v, ok, e.MonthlyLevel[i])
+		}
+	}
+	for _, n := range []int{300, 700, 1000} {
+		if g := run(gapSpec, n); !reflect.DeepEqual(g, gap[:len(g)]) {
+			t.Errorf("gap: first %d days changed later", n)
+		}
+		if g := run(onSpec, n); !reflect.DeepEqual(g, on[:len(g)]) {
+			t.Errorf("as-of: first %d days changed later", n)
+		}
 	}
 }

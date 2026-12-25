@@ -6,6 +6,7 @@ export const MACRO_PAGES = [
   {
     id: 'tradfi',
     label: 'TradFi',
+    dash: ['spx'],
     priceEngine: 'spx',
     valuation: true, // the S&P 500 valuation block (valuation.js)
     tableAlso: ['shiller_cape', 'shiller_tr_cape', 'shiller_ecy'],

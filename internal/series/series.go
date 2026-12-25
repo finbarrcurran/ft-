@@ -46,12 +46,12 @@ type Def struct {
 }
 
 // DeriveSpec is a JSON transform. Op is one of ratio, difference, product, yoy, change, rolling_mean,
-// expanding_percentile, expanding_std, expanding_zscore, linear_combination, running_sum, drawdown, log_trend_gap, mean, asof, count. Every op uses only observations dated on or before the output date.
+// expanding_percentile, expanding_std, expanding_zscore, linear_combination, running_sum, drawdown, log_trend_gap, mean, asof, asof_on, count. Every op uses only observations dated on or before the output date.
 type DeriveSpec struct {
 	Op     string    `json:"op"`
 	Inputs []string  `json:"inputs"`
 	N      int       `json:"n,omitempty"`       // change: calendar days; rolling_mean: observations
-	Mode   string    `json:"mode,omitempty"`    // yoy, change: "pct" (default) or "abs"
+	Mode   string    `json:"mode,omitempty"`    // yoy, change: "pct" (default) or "abs"; log_trend_gap: "linear" = against days, not log days
 	MinObs int       `json:"min_obs,omitempty"` // expanding_percentile and log_trend_gap: observations needed first (default 30)
 	Const  *float64  `json:"const,omitempty"`   // product: multiply by a constant instead of a second input; mean: scale (default 1)
 	Origin string    `json:"origin,omitempty"`  // log_trend_gap: day zero of the log-days axis (YYYY-MM-DD)
@@ -60,7 +60,7 @@ type DeriveSpec struct {
 	Invert bool      `json:"invert,omitempty"`  // expanding_percentile: 1 - percentile, for an input where low means risk
 
 	// The risk dashboards (asof.go). asof: the input shaped by Form, sampled every Friday as it was known then (Delay), with
-	// nothing once it is more than MaxAge days old. count: how many inputs pass their rule.
+	// nothing once it is more than MaxAge days old. asof_on: the same, on the dates of a second input. count: how many inputs pass their rule.
 	Form   string    `json:"form,omitempty"`
 	Delay  string    `json:"delay,omitempty"`
 	MaxAge int       `json:"max_age,omitempty"`
