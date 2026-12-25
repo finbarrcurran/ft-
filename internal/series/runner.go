@@ -48,6 +48,11 @@ func NewRunner(db *sql.DB, fredKey string) *Runner {
 
 			ProviderDBnomics:   NewDBnomics(),
 			ProviderGasStorage: NewGasStorage(),
+
+			ProviderOECD:      NewOECD(),
+			ProviderBIS:       NewBIS(),
+			ProviderWorldBank: NewWorldBank(),
+			ProviderEurostat:  NewEurostat(),
 		},
 		Now:     time.Now,
 		Overlap: 7 * 24 * time.Hour,

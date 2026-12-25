@@ -8,6 +8,7 @@ import { applyTransform, fmtNum, pctText } from '/chartmath.js';
 import { renderSubNav, savedSub, saveSub } from '/subnav.js';
 import { MACRO_PAGES, CRYPTO_PAGES } from '/macro-pages.js';
 import { renderMore } from '/macro-more.js';
+import { renderIntl } from '/macro-intl.js';
 import { renderMstrWatch } from '/mstr-watch.js';
 import { renderRiskV2 } from '/risk-v2.js';
 import { renderPriceEngine } from '/price-engine.js';
@@ -167,6 +168,10 @@ export async function renderPage(body, page) {
   if (body.dataset.token !== token) return;
   loading.remove();
   if (page.more) renderMore(body, { page: page.id, list, recessions, table: renderTable, open: page.more === true ? '' : page.more }); // "More charts": nothing loads until one is picked
+  if (page.intl) {
+    await guard(body, 'Latest figures', () => renderIntl(body));
+    if (body.dataset.token !== token) return;
+  }
   for (const name of page.dash || []) {
     const [title, render] = DASHBOARDS[name];
     await guard(body, title, () => render(body, list));

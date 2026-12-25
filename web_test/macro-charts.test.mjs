@@ -5,7 +5,8 @@ import './loader.mjs';
 
 const macroCharts = (await import('../web/macro-charts.js')).CHARTS;
 const { CRYPTO_CHARTS } = await import('../web/crypto-charts.js');
-const CHARTS = [...macroCharts, ...CRYPTO_CHARTS];
+const { INTL_CHARTS } = await import('../web/intl-charts.js');
+const CHARTS = [...macroCharts, ...CRYPTO_CHARTS, ...INTL_CHARTS];
 const { MACRO_PAGES, CRYPTO_PAGES } = await import('../web/macro-pages.js');
 const { TILES } = await import('../web/macro-states-math.js');
 const STATES = Object.keys(TILES);
