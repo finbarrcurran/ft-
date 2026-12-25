@@ -24,7 +24,7 @@ type Runner struct {
 
 // NewRunner builds the production runner. fredKey may be empty (FRED series then show an error, nothing else breaks).
 func NewRunner(db *sql.DB, fredKey string) *Runner {
-	bis, wb := NewBIS(), NewWorldBank() // shared, so the weighted averages use the same downloads
+	bis, wb, ilo := NewBIS(), NewWorldBank(), NewILO() // shared, so the weighted averages use the same downloads
 	return &Runner{
 		DB: db,
 		Providers: map[string]Fetcher{
@@ -53,7 +53,8 @@ func NewRunner(db *sql.DB, fredKey string) *Runner {
 			ProviderOECD:      NewOECD(),
 			ProviderBIS:       bis,
 			ProviderWorldBank: wb,
-			ProviderWorld:     NewWorld(bis, wb),
+			ProviderWorld:     NewWorld(bis, wb, ilo),
+			ProviderILO:       ilo,
 			ProviderEurostat:  NewEurostat(),
 			ProviderBOJ:       NewBOJ(),
 			ProviderONS:       NewONS(),

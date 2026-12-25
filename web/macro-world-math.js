@@ -1,15 +1,19 @@
 // macro-world-math.js — sorting and shading of the world table (ITC W6-03).
 
-/** Columns: high says what a high figure is called in the shading, '' for no shading. */
+/** Columns: shade is the end shown in red, '' for no shading; year writes the period under each figure, for a column whose
+ * countries are at different years. */
 export const COLUMNS = [
   { key: 'gdp', label: 'GDP (USD)', unit: 'USD', shade: '' },
   { key: 'gdp_pc', label: 'GDP per head (USD)', unit: 'USD', shade: '' },
   { key: 'growth', label: 'Growth', unit: '%', shade: 'low' },
   { key: 'cpi', label: 'Inflation', unit: '%', shade: 'high' },
-  { key: 'unemployment', label: 'Unemployment', unit: '%', shade: 'high' },
+  { key: 'unemployment', label: 'Unemployment', unit: '%', shade: 'high', year: true },
   { key: 'policy', label: 'Policy rate', unit: '%', shade: 'high' },
   { key: 'debt', label: 'Government debt / GDP', unit: '%', shade: 'high' },
 ];
+
+/** figureWhen(figure, period) says when a figure is for and whether it is an estimate. */
+export const figureWhen = (f, period) => (f.modelled ? `${period}, modelled` : period);
 
 /** sortRows sorts by a column, countries without a figure always last; 'name' sorts by name. */
 export function sortRows(rows, key, desc) {

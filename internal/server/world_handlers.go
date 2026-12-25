@@ -13,5 +13,5 @@ func (s *Server) handleWorld(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "world table failed")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"countries": l, "attribution": "Data: World Bank, BIS"})
+	writeJSON(w, http.StatusOK, map[string]any{"countries": l, "attribution": "Data: World Bank, BIS, ILO"})
 }
