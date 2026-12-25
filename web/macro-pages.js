@@ -19,6 +19,7 @@ export const MACRO_PAGES = [
   {
     id: 'rates',
     label: 'Rates & Liquidity',
+    dash: ['liquidity'],
     panels: [
       { title: 'Treasury yields and the effective funds rate (%)', series: [{ id: 'fred_dgs3mo' }, { id: 'fred_dgs2' }, { id: 'fred_dgs10' }, { id: 'fred_dff' }] },
       { title: 'Yield curve: 10-year minus 2-year and minus 3-month (pct pts; below zero = inverted)', series: [{ id: 'fred_t10y2y' }, { id: 'fred_t10y3m' }], bands: [{ from: -10, to: 0, label: 'inverted', color: 'rgba(245,80,110,0.10)' }] },

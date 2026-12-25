@@ -34,8 +34,12 @@ def claims(T):
 def below(T):
     first = D(T.year, T.month, 1); ms = [add(first, -k) for k in range(1, 19)]
     return sum(st.fmean(v for d, v in daily if (d.year, d.month) == (m.year, m.month)) < 0 for m in ms)
+def ch13(rows, T, delay, pct):
+    r = newest(rows, T, delay); p = [v for d, v in rows if d <= r[0] - 91 * one][-1]
+    return (r[1] / p - 1) * 100 if pct else r[1] - p
 F = [D(2020, 3, 27), D(2021, 1, 1), D(2022, 5, 27)]
 s = lambda rows: [[d.isoformat(), v] for d, v in rows]
 print(json.dumps({"daily": s(daily), "monthly": s(monthly), "weekly": s(weekly), "quarterly": s(quarterly), "at": [f.isoformat() for f in F],
   "below_zero_18m": [below(f) for f in F], "yoy": [yoy(f) for f in F], "avg_change_3m": [avg3(f) for f in F], "yoy_4w": [claims(f) for f in F],
+  "change_13w": [ch13(daily, f, "day", 0) for f in F], "change_13w_pct": [ch13(weekly, f, "week", 1) for f in F],
   "weekly_level": [level(weekly, f, "week", 14) for f in F], "quarterly_level": [level(quarterly, f, "quarter", 220) for f in F]}))

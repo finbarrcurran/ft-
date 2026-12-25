@@ -722,6 +722,243 @@
       "enabled": true
     },
     {
+      "id": "d_liq_netliq",
+      "name": "Liquidity input: net liquidity, 13-week change",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "d_net_liquidity_usd_mn"
+        ],
+        "form": "change_13w_pct",
+        "delay": "week",
+        "max_age": 14
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_m2",
+      "name": "Liquidity input: M2, year on year",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_wm2ns"
+        ],
+        "form": "yoy",
+        "delay": "month",
+        "max_age": 100
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_nfci",
+      "name": "Liquidity input: financial conditions (NFCI)",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "index",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_nfci"
+        ],
+        "form": "level",
+        "delay": "week",
+        "max_age": 14
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_dollar",
+      "name": "Liquidity input: broad dollar, 13-week change",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "%",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_dtwexbgs"
+        ],
+        "form": "change_13w_pct",
+        "delay": "week",
+        "max_age": 14
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_realyield",
+      "name": "Liquidity input: 10-year real yield, 13-week change",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "pct pts",
+      "derive": {
+        "op": "asof",
+        "inputs": [
+          "fred_dfii10"
+        ],
+        "form": "change_13w",
+        "delay": "day",
+        "max_age": 6
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_netliq_pctile",
+      "name": "Liquidity tightness: net liquidity (low = tight)",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_liq_netliq"
+        ],
+        "min_obs": 156,
+        "invert": true
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "share of weeks so far at or below this one, no look-ahead; turned round, so high means tight",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_m2_pctile",
+      "name": "Liquidity tightness: M2 (low = tight)",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_liq_m2"
+        ],
+        "min_obs": 156,
+        "invert": true
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "share of weeks so far at or below this one, no look-ahead; turned round, so high means tight",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_nfci_pctile",
+      "name": "Liquidity tightness: financial conditions (NFCI)",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_liq_nfci"
+        ],
+        "min_obs": 156
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "share of weeks so far at or below this one, no look-ahead",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_dollar_pctile",
+      "name": "Liquidity tightness: broad dollar",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_liq_dollar"
+        ],
+        "min_obs": 156
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "share of weeks so far at or below this one, no look-ahead",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_realyield_pctile",
+      "name": "Liquidity tightness: 10-year real yield",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-1",
+      "derive": {
+        "op": "expanding_percentile",
+        "inputs": [
+          "d_liq_realyield"
+        ],
+        "min_obs": 156
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "share of weeks so far at or below this one, no look-ahead",
+      "class": "A",
+      "enabled": true
+    },
+    {
+      "id": "d_liq_score",
+      "name": "Liquidity risk score",
+      "family": "M03",
+      "provider": "derived",
+      "frequency": "weekly",
+      "unit": "0-100",
+      "derive": {
+        "op": "mean",
+        "inputs": [
+          "d_liq_netliq_pctile",
+          "d_liq_m2_pctile",
+          "d_liq_nfci_pctile",
+          "d_liq_dollar_pctile",
+          "d_liq_realyield_pctile"
+        ],
+        "const": 100,
+        "blank_when_stale": true
+      },
+      "stale_after_days": 12,
+      "attribution": "Data: FRED, Federal Reserve Bank of St. Louis",
+      "note": "shadow, not validated. High = tight. An input joins after 156 weeks",
+      "class": "A",
+      "enabled": true
+    },
+    {
       "id": "am_fear_greed",
       "name": "Crypto Fear & Greed Index",
       "family": "C09",

@@ -16,6 +16,8 @@ type asofFixture struct {
 	Yoy                               []*float64 `json:"yoy"`
 	Avg                               []*float64 `json:"avg_change_3m"`
 	Claims                            []*float64 `json:"yoy_4w"`
+	Chg                               []*float64 `json:"change_13w"`
+	ChgPct                            []*float64 `json:"change_13w_pct"`
 	WeeklyLevel                       []*float64 `json:"weekly_level"`
 	QuarterlyLevel                    []*float64 `json:"quarterly_level"`
 }
@@ -49,6 +51,7 @@ func TestAsOfInputs(t *testing.T) {
 	}{
 		{"below_zero_18m", "month_end", 100, e.Daily, e.Below}, {"yoy", "month", 100, e.Monthly, e.Yoy},
 		{"avg_change_3m", "month", 100, e.Monthly, e.Avg}, {"yoy_4w", "week", 14, e.Weekly, e.Claims},
+		{"change_13w", "day", 6, e.Daily, e.Chg}, {"change_13w_pct", "week", 14, e.Weekly, e.ChgPct},
 		{"level", "week", 14, e.Weekly, e.WeeklyLevel}, {"level", "quarter", 220, e.Quarterly, e.QuarterlyLevel},
 	} {
 		in := toObs(c.in)
@@ -114,5 +117,13 @@ func TestCountRules(t *testing.T) {
 		if ok, _ := passes(v, ">0"); ok != want {
 			t.Errorf("%v >0: %v", v, ok)
 		}
+	}
+}
+
+func TestInvertedPercentile(t *testing.T) {
+	in := map[string][]Obs{"x": {{"1", 5}, {"2", 1}, {"3", 9}, {"4", 1}}}
+	got, err := Derive(DeriveSpec{Op: "expanding_percentile", Inputs: []string{"x"}, MinObs: 2, Invert: true}, in)
+	if want := []Obs{{"2", 0.5}, {"3", 0}, {"4", 0.5}}; err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("%v, %v", got, err)
 	}
 }

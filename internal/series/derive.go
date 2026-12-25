@@ -91,7 +91,11 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 			}
 			// fraction of observations up to and including this date that are <= the value
 			le := sort.Search(len(sorted), func(k int) bool { return sorted[k] > o.Value })
-			out = append(out, Obs{o.Date, float64(le) / float64(len(sorted))})
+			p := float64(le) / float64(len(sorted))
+			if spec.Invert {
+				p = 1 - p
+			}
+			out = append(out, Obs{o.Date, p})
 		}
 		return out, nil
 	case "expanding_std", "expanding_zscore":

@@ -109,6 +109,8 @@ func monthMeans(a []Obs) []Obs {
 //	yoy              percent change on a year earlier
 //	avg_change_3m    average monthly change over the last 3 months
 //	yoy_4w           4-week average, percent change on 52 weeks earlier
+//	change_13w       difference from 91 days earlier
+//	change_13w_pct   percent change on 91 days earlier
 //	below_zero_18m   how many of the last 18 months had a monthly average below zero
 func shape(a []Obs, form string) ([]Obs, error) {
 	switch form {
@@ -128,6 +130,12 @@ func shape(a []Obs, form string) ([]Obs, error) {
 			return nil, err
 		}
 		return lookback(m, "pct", func(d time.Time) time.Time { return d.AddDate(0, 0, -364) }, 6), nil
+	case "change_13w", "change_13w_pct":
+		mode := "abs"
+		if form == "change_13w_pct" {
+			mode = "pct"
+		}
+		return lookback(a, mode, func(d time.Time) time.Time { return d.AddDate(0, 0, -91) }, 7), nil
 	case "below_zero_18m":
 		m := monthMeans(a)
 		var out []Obs

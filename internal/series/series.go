@@ -57,6 +57,8 @@ type DeriveSpec struct {
 	Origin string    `json:"origin,omitempty"`  // log_trend_gap: day zero of the log-days axis (YYYY-MM-DD)
 	Coeffs []float64 `json:"coeffs,omitempty"`  // linear_combination: one coefficient per input (the scale constants)
 
+	Invert bool      `json:"invert,omitempty"`  // expanding_percentile: 1 - percentile, for an input where low means risk
+
 	// The risk dashboards (asof.go). asof: the input shaped by Form, sampled every Friday as it was known then (Delay), with
 	// nothing once it is more than MaxAge days old. count: how many inputs pass their rule.
 	Form   string    `json:"form,omitempty"`
