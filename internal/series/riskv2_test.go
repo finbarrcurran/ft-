@@ -187,7 +187,7 @@ func apiItem(t *testing.T, db *sql.DB, now time.Time, id string) Item {
 // two groups on that same day, never mixing the newer price in.
 func TestRiskV2ScoreDatesToTheOldestInput(t *testing.T) {
 	db, r := riskV2DB(t, "2026-12-06", "2026-12-05")
-	if _, err := r.Snapshot(context.Background(), "2026-12-07"); err != nil {
+	if _, err := r.Snapshot(context.Background(), "2026-12-07", ScheduleDaily); err != nil {
 		t.Fatal(err)
 	}
 	score, od := snap(t, db, "d_btc_cycle_score")
@@ -216,7 +216,7 @@ func TestRiskV2ScoreDatesToTheOldestInput(t *testing.T) {
 // inputs are fresh), every ordinary series and the stored history are untouched.
 func TestRiskV2StaleInputBlanksTheScore(t *testing.T) {
 	db, r := riskV2DB(t, "2026-12-06", "2026-12-02") // 5 days old, limit 4
-	if _, err := r.Snapshot(context.Background(), "2026-12-07"); err != nil {
+	if _, err := r.Snapshot(context.Background(), "2026-12-07", ScheduleDaily); err != nil {
 		t.Fatal(err)
 	}
 	for id, blank := range map[string]bool{

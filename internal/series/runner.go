@@ -69,14 +69,14 @@ func (r *Runner) SyncDefs(ctx context.Context, defs []Def) error {
 			dj = sql.NullString{String: string(b), Valid: true}
 		}
 		if _, err := r.DB.ExecContext(ctx, `
-			INSERT INTO series_def (id, name, family, provider, provider_key, frequency, unit, class, enabled, derive_json, stale_after_days, attribution, note, updated_at)
-			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+			INSERT INTO series_def (id, name, family, provider, provider_key, frequency, unit, class, enabled, derive_json, stale_after_days, attribution, note, schedule, snapshot, updated_at)
+			VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
 			ON CONFLICT(id) DO UPDATE SET name=excluded.name, family=excluded.family, provider=excluded.provider,
 			  provider_key=excluded.provider_key, frequency=excluded.frequency, unit=excluded.unit, class=excluded.class,
 			  enabled=excluded.enabled, derive_json=excluded.derive_json, stale_after_days=excluded.stale_after_days,
-			  attribution=excluded.attribution, note=excluded.note, updated_at=excluded.updated_at`,
+			  attribution=excluded.attribution, note=excluded.note, schedule=excluded.schedule, snapshot=excluded.snapshot, updated_at=excluded.updated_at`,
 			d.ID, d.Name, d.Family, d.Provider, d.ProviderKey, d.Frequency, d.Unit, d.Class, b2i(d.Enabled), dj,
-			d.StaleAfterDays, d.Attribution, d.Note, now); err != nil {
+			d.StaleAfterDays, d.Attribution, d.Note, d.Schedule, b2i(d.snapshotOn()), now); err != nil {
 			return fmt.Errorf("sync %s: %w", d.ID, err)
 		}
 		if _, err := r.DB.ExecContext(ctx, `
@@ -98,7 +98,7 @@ func b2i(b bool) int {
 // LoadDefs reads every definition from series_def (enabled or not).
 func (r *Runner) LoadDefs(ctx context.Context) ([]Def, error) {
 	rows, err := r.DB.QueryContext(ctx, `
-		SELECT id, name, family, provider, provider_key, frequency, unit, class, enabled, derive_json, stale_after_days, attribution, note
+		SELECT id, name, family, provider, provider_key, frequency, unit, class, enabled, derive_json, stale_after_days, attribution, note, schedule, snapshot
 		  FROM series_def ORDER BY id`)
 	if err != nil {
 		return nil, err
@@ -107,12 +107,14 @@ func (r *Runner) LoadDefs(ctx context.Context) ([]Def, error) {
 	var out []Def
 	for rows.Next() {
 		var d Def
-		var en int
+		var en, snap int
 		var dj sql.NullString
-		if err := rows.Scan(&d.ID, &d.Name, &d.Family, &d.Provider, &d.ProviderKey, &d.Frequency, &d.Unit, &d.Class, &en, &dj, &d.StaleAfterDays, &d.Attribution, &d.Note); err != nil {
+		if err := rows.Scan(&d.ID, &d.Name, &d.Family, &d.Provider, &d.ProviderKey, &d.Frequency, &d.Unit, &d.Class, &en, &dj, &d.StaleAfterDays, &d.Attribution, &d.Note, &d.Schedule, &snap); err != nil {
 			return nil, err
 		}
 		d.Enabled = en == 1
+		on := snap == 1
+		d.Snapshot = &on
 		if dj.Valid && dj.String != "" {
 			var ds DeriveSpec
 			if err := json.Unmarshal([]byte(dj.String), &ds); err != nil {
@@ -127,9 +129,10 @@ func (r *Runner) LoadDefs(ctx context.Context) ([]Def, error) {
 
 // Options narrow a refresh.
 type Options struct {
-	Only   []string // series ids; empty = every enabled series
-	Full   bool     // ignore stored history and fetch everything the provider has
-	DryRun bool
+	Only     []string // series ids; empty = every enabled series
+	Schedule string   // only the series of this job; empty = all
+	Full     bool     // ignore stored history and fetch everything the provider has
+	DryRun   bool
 }
 
 // Result is one series' outcome in a refresh.
@@ -154,7 +157,8 @@ func (r *Runner) Refresh(ctx context.Context, opt Options) ([]Result, error) {
 	for _, id := range opt.Only {
 		only[id] = true
 	}
-	want := func(d Def) bool { return d.Enabled && (len(only) == 0 || only[d.ID]) }
+	inJob := func(d Def) bool { return opt.Schedule == "" || d.Schedule == opt.Schedule }
+	want := func(d Def) bool { return d.Enabled && inJob(d) && (len(only) == 0 || only[d.ID]) }
 
 	var results []Result
 	// Fetched series first, grouped by provider so each provider's limiter does its job in one run.
@@ -180,7 +184,7 @@ func (r *Runner) Refresh(ctx context.Context, opt Options) ([]Result, error) {
 		return results, err
 	}
 	for _, d := range ordered {
-		if !d.Enabled {
+		if !d.Enabled || !inJob(d) {
 			continue
 		}
 		if len(only) > 0 && !only[d.ID] && !touches(d, only, derived) {
@@ -425,10 +429,10 @@ func orderDerived(defs []Def) ([]Def, error) {
 	return out, nil
 }
 
-// Snapshot writes one shadow_snapshots row per enabled series for date (YYYY-MM-DD): the newest observation on or
+// Snapshot writes one shadow_snapshots row per enabled series of a job (whose snapshot setting is on) for date (YYYY-MM-DD): the newest observation on or
 // before that date. A series with no observation gets a row with a NULL value, so every enabled series appears daily.
 // So does a series marked blank_when_stale (Risk v2) whose newest value is past its stale limit. It writes nothing else.
-func (r *Runner) Snapshot(ctx context.Context, date string) (int, error) {
+func (r *Runner) Snapshot(ctx context.Context, date, schedule string) (int, error) {
 	defs, err := r.LoadDefs(ctx)
 	if err != nil {
 		return 0, err
@@ -440,7 +444,7 @@ func (r *Runner) Snapshot(ctx context.Context, date string) (int, error) {
 	defer tx.Rollback()
 	n := 0
 	for _, d := range defs {
-		if !d.Enabled {
+		if !d.Enabled || d.Schedule != schedule || !d.snapshotOn() {
 			continue
 		}
 		var od sql.NullString
@@ -476,9 +480,22 @@ func nullS(v sql.NullString) any {
 	return nil
 }
 
-// RunDaily is the 00:45 UTC job: a switch check, an incremental refresh, then the snapshot. It never panics and
-// never touches the composite's tables. Returns nil with no work when the switch is off.
-func (r *Runner) RunDaily(ctx context.Context) (err error) {
+// RunDaily is the 00:45 UTC job.
+func (r *Runner) RunDaily(ctx context.Context) error { return r.RunJob(ctx, ScheduleDaily) }
+
+// RunMacro is the 01:30 UTC job for display series: the national ones every night, then the states on Saturdays.
+func (r *Runner) RunMacro(ctx context.Context) error {
+	err := r.RunJob(ctx, ScheduleNational)
+	if r.now().Weekday() == time.Saturday {
+		err = errors.Join(err, r.RunJob(ctx, ScheduleStates))
+	}
+	return err
+}
+
+// RunJob runs one schedule: a switch check, an incremental refresh, then the snapshot. It never panics and never
+// touches the composite's tables. Returns nil with no work when the switch is off.
+func (r *Runner) RunJob(ctx context.Context, schedule string) (err error) {
+	began := time.Now()
 	defer func() {
 		if p := recover(); p != nil {
 			err = fmt.Errorf("series daily job panic: %v", p)
@@ -488,7 +505,7 @@ func (r *Runner) RunDaily(ctx context.Context) (err error) {
 		slog.Info("series: shadow job off (series_shadow_enabled)")
 		return nil
 	}
-	res, err := r.Refresh(ctx, Options{})
+	res, err := r.Refresh(ctx, Options{Schedule: schedule})
 	failed := 0
 	for _, x := range res {
 		if x.Err != "" {
@@ -498,8 +515,8 @@ func (r *Runner) RunDaily(ctx context.Context) (err error) {
 	if err != nil {
 		slog.Warn("series: refresh stopped", "err", err)
 	}
-	n, serr := r.Snapshot(ctx, r.now().Format("2006-01-02"))
-	slog.Info("series: daily shadow job", "series", len(res), "failed", failed, "snapshotRows", n)
+	n, serr := r.Snapshot(ctx, r.now().Format("2006-01-02"), schedule)
+	slog.Info("series: "+schedule+" shadow job", "series", len(res), "failed", failed, "snapshotRows", n, "seconds", int(time.Since(began).Seconds()))
 	if serr != nil {
 		return serr
 	}

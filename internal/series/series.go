@@ -43,6 +43,24 @@ type Def struct {
 	StaleAfterDays int         `json:"stale_after_days,omitempty"`
 	Attribution    string      `json:"attribution,omitempty"`
 	Note           string      `json:"note,omitempty"`
+
+	Schedule string `json:"schedule,omitempty"` // which job fetches it: "daily" (00:45 UTC, the default), "national" (01:30) or "states" (Saturdays, after national)
+	Snapshot *bool  `json:"snapshot,omitempty"` // a daily shadow snapshot row; default: only for "daily" series
+}
+
+// The jobs a series can belong to.
+const (
+	ScheduleDaily    = "daily"
+	ScheduleNational = "national"
+	ScheduleStates   = "states"
+)
+
+// snapshotOn is the snapshot setting with its default applied.
+func (d *Def) snapshotOn() bool {
+	if d.Snapshot != nil {
+		return *d.Snapshot
+	}
+	return d.Schedule == "" || d.Schedule == ScheduleDaily
 }
 
 // DeriveSpec is a JSON transform. Op is one of ratio, difference, product, yoy, change, rolling_mean,
@@ -93,13 +111,19 @@ type SeedFile struct {
 	Series  []Def `json:"series"`
 }
 
-// ParseSeed reads and validates the definitions file.
-func ParseSeed(b []byte) ([]Def, error) {
+// ParseSeed reads and validates definitions files. Several files are read as one list. A "daily" derived series may read
+// only daily series: the other jobs run later in the night.
+func ParseSeed(files ...[]byte) ([]Def, error) {
 	var f SeedFile
-	if err := json.Unmarshal(b, &f); err != nil {
-		return nil, fmt.Errorf("series seed: %w", err)
+	for _, b := range files {
+		var one SeedFile
+		if err := json.Unmarshal(b, &one); err != nil {
+			return nil, fmt.Errorf("series seed: %w", err)
+		}
+		f.Series = append(f.Series, one.Series...)
 	}
 	seen := map[string]bool{}
+	later := map[string]bool{}
 	for i := range f.Series {
 		d := &f.Series[i]
 		if err := d.Validate(); err != nil {
@@ -109,6 +133,17 @@ func ParseSeed(b []byte) ([]Def, error) {
 			return nil, fmt.Errorf("series seed: duplicate id %q", d.ID)
 		}
 		seen[d.ID] = true
+		later[d.ID] = d.Schedule != ScheduleDaily
+	}
+	for _, d := range f.Series {
+		if d.Derive == nil || d.Schedule != ScheduleDaily {
+			continue
+		}
+		for _, in := range d.Derive.Inputs {
+			if later[in] {
+				return nil, fmt.Errorf("series %s: a daily series cannot read %s, which a later job fetches", d.ID, in)
+			}
+		}
 	}
 	return f.Series, nil
 }
@@ -128,6 +163,13 @@ func (d *Def) Validate() error {
 	case "daily", "weekly", "monthly", "quarterly":
 	default:
 		return fmt.Errorf("series %s: bad frequency %q", d.ID, d.Frequency)
+	}
+	switch d.Schedule {
+	case "":
+		d.Schedule = ScheduleDaily
+	case ScheduleDaily, ScheduleNational, ScheduleStates:
+	default:
+		return fmt.Errorf("series %s: unknown schedule %q", d.ID, d.Schedule)
 	}
 	if d.Class == "" {
 		d.Class = "A"

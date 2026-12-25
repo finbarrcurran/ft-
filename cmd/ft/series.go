@@ -23,7 +23,7 @@ func openSeries(name string) (*store.Store, *series.Runner) {
 	must("migrate", st.Migrate())
 	health.Init(st)
 	r := series.NewRunner(st.DB, cfg.FREDApiKey)
-	defs, err := series.ParseSeed(cryptoindicators.SeriesSeedJSON)
+	defs, err := series.ParseSeed(cryptoindicators.SeriesSeedJSON, cryptoindicators.MacroSeedJSON)
 	must("seed file", err)
 	must("sync definitions", r.SyncDefs(context.Background(), defs))
 	return st, r

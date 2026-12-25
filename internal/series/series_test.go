@@ -299,7 +299,7 @@ func TestSnapshotOneRowPerEnabledSeries(t *testing.T) {
 	off.Enabled = false
 	r.SyncDefs(context.Background(), []Def{def("cm_a", ProviderCoinMetrics, "btc:A"), def("never", ProviderCoinMetrics, "btc:N"), off})
 	r.Refresh(context.Background(), Options{Only: []string{"cm_a"}})
-	n, err := r.Snapshot(context.Background(), "2026-12-07")
+	n, err := r.Snapshot(context.Background(), "2026-12-07", ScheduleDaily)
 	if err != nil || n != 2 {
 		t.Fatalf("snapshot rows %d err %v", n, err)
 	}
@@ -314,7 +314,7 @@ func TestSnapshotOneRowPerEnabledSeries(t *testing.T) {
 		t.Fatalf("obs_date %s", od)
 	}
 	// idempotent
-	r.Snapshot(context.Background(), "2026-12-07")
+	r.Snapshot(context.Background(), "2026-12-07", ScheduleDaily)
 	var cnt int
 	db.QueryRow(`SELECT COUNT(*) FROM shadow_snapshots`).Scan(&cnt)
 	if cnt != 2 {

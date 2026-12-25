@@ -149,3 +149,46 @@ export function logTicks(lo, hi) {
   }
   return out;
 }
+
+// trailingSum adds up the last n observations.
+export function trailingSum(h, n) {
+  const out = { dates: [], values: [] };
+  let s = 0;
+  h.values.forEach((v, i) => {
+    s += v - (i >= n ? h.values[i - n] : 0);
+    if (i < n - 1) return;
+    out.dates.push(h.dates[i]);
+    out.values.push(s);
+  });
+  return out;
+}
+
+// yoyPct compares each value with the newest one dated at least a year earlier, at most 10 days further back. Dates with
+// none, or with a base of zero or below, are left out.
+export function yoyPct(h) {
+  const out = { dates: [], values: [] };
+  const ts = h.dates.map(toTs);
+  let j = -1;
+  h.dates.forEach((d, i) => {
+    const t = new Date(ts[i] * 1000);
+    const want = Date.UTC(t.getUTCFullYear() - 1, t.getUTCMonth(), t.getUTCDate()) / 1000;
+    while (ts[j + 1] <= want) j++;
+    if (j < 0 || want - ts[j] > 10 * 86400 || h.values[j] <= 0) return;
+    out.dates.push(d);
+    out.values.push((h.values[i] / h.values[j] - 1) * 100);
+  });
+  return out;
+}
+
+// applyTransform computes a derived view of a history in the browser (nothing is stored): drawdown from the running
+// high, a trailing average or sum of n observations, or the percent change on a year earlier.
+export function applyTransform(h, spec) {
+  if (!spec) return { dates: h.dates, values: h.values, unit: h.unit };
+  if (spec === 'drawdown') return { dates: h.dates, values: drawdownPct(h.values), unit: '%' };
+  const m = /^ma:(\d+)$/.exec(spec);
+  if (m) return { dates: h.dates, values: movingAverage(h.values, +m[1]), unit: h.unit };
+  const sm = /^sum:(\d+)$/.exec(spec);
+  if (sm) return { ...trailingSum(h, +sm[1]), unit: h.unit };
+  if (spec === 'yoy') return { ...yoyPct(h), unit: '%' };
+  throw new Error(`unknown transform ${spec}`);
+}

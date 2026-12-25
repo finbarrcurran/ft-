@@ -1,0 +1,4 @@
+{"version":1,"series":[
+{"id": "fred_mortgage30us", "name": "30-year fixed mortgage rate", "family": "M13", "provider": "fred", "provider_key": "MORTGAGE30US", "frequency": "weekly", "unit": "%", "stale_after_days": 24, "schedule": "national", "attribution": "Data: FRED, Federal Reserve Bank of St. Louis", "enabled": true},
+{"id": "fred_mortgage15us", "name": "15-year fixed mortgage rate", "family": "M13", "provider": "fred", "provider_key": "MORTGAGE15US", "frequency": "weekly", "unit": "%", "stale_after_days": 24, "schedule": "national", "attribution": "Data: FRED, Federal Reserve Bank of St. Louis", "enabled": true}
+]}

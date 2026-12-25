@@ -4,9 +4,10 @@
 // chart says so. Page contents live in macro-pages.js; this file is the engine.
 
 import { makeChart, fetchHistory, seriesFor, SHADOW_LABEL } from '/chart.js';
-import { drawdownPct, movingAverage, fmtNum, pctText } from '/chartmath.js';
+import { applyTransform, fmtNum, pctText } from '/chartmath.js';
 import { renderSubNav, savedSub, saveSub } from '/subnav.js';
 import { MACRO_PAGES, CRYPTO_PAGES } from '/macro-pages.js';
+import { renderMore } from '/macro-more.js';
 import { renderMstrWatch } from '/mstr-watch.js';
 import { renderRiskV2 } from '/risk-v2.js';
 import { renderPriceEngine } from '/price-engine.js';
@@ -56,16 +57,6 @@ function el(tag, cls, text) {
   if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text;
   return e;
-}
-
-// applyTransform computes a derived view of a history in the browser (nothing is stored): drawdown from the running
-// high, or a trailing moving average of n observations.
-export function applyTransform(h, spec) {
-  if (!spec) return { dates: h.dates, values: h.values, unit: h.unit };
-  if (spec === 'drawdown') return { dates: h.dates, values: drawdownPct(h.values), unit: '%' };
-  const m = /^ma:(\d+)$/.exec(spec);
-  if (m) return { dates: h.dates, values: movingAverage(h.values, +m[1]), unit: h.unit };
-  throw new Error(`unknown transform ${spec}`);
 }
 
 function changeText(it) {
@@ -174,6 +165,7 @@ export async function renderPage(body, page) {
   }
   if (body.dataset.token !== token) return;
   loading.remove();
+  if (page.more) renderMore(body, { page: page.id, list, recessions, table: renderTable }); // "More charts": nothing loads until one is picked
   for (const name of page.dash || []) {
     const [title, render] = DASHBOARDS[name];
     await guard(body, title, () => render(body, list));
@@ -203,7 +195,7 @@ export async function renderPage(body, page) {
     body.append(slot);
     renderValuation(slot);
   }
-  body.append(renderTable(pageSeriesIds(page), list));
+  if (pageSeriesIds(page).length) body.append(renderTable(pageSeriesIds(page), list));
   const prov = pageSeriesIds(page).some((id) => list.get(id) && list.get(id).provisional);
   if (prov) body.append(el('div', 'macro-note', '* provisional: the newest month is still being revised and is left out of the percentile.'));
   for (const panel of page.panels) {

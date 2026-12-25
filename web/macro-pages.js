@@ -20,6 +20,7 @@ export const MACRO_PAGES = [
   {
     id: 'rates',
     label: 'Rates & Liquidity',
+    more: true,
     dash: ['liquidity'],
     panels: [
       { title: 'Treasury yields and the effective funds rate (%)', series: [{ id: 'fred_dgs3mo' }, { id: 'fred_dgs2' }, { id: 'fred_dgs10' }, { id: 'fred_dff' }] },
@@ -36,6 +37,7 @@ export const MACRO_PAGES = [
   {
     id: 'inflation',
     label: 'Inflation',
+    more: true,
     panels: [
       { title: 'CPI and core CPI, year over year (%)', series: [{ id: 'd_cpi_yoy_pct' }, { id: 'd_core_cpi_yoy_pct' }], range: '20y' },
       { title: 'PCE and core PCE, year over year (%)', series: [{ id: 'd_pce_yoy_pct' }, { id: 'd_core_pce_yoy_pct' }], range: '20y' },
@@ -48,6 +50,7 @@ export const MACRO_PAGES = [
   {
     id: 'growth',
     label: 'Growth & Labor',
+    more: true,
     dash: ['recession', 'cycle'], // risk dashboards at the top (dash.js)
     panels: [
       { title: 'Unemployment rate (%)', series: [{ id: 'fred_unrate' }], range: '20y' },
@@ -60,6 +63,7 @@ export const MACRO_PAGES = [
       { title: 'Retail sales, advance estimate (USD mn, log scale)', log: true, series: [{ id: 'fred_rsafs' }], range: 'max' },
     ],
   },
+  { id: 'housing', label: 'Housing', more: true, panels: [] },
 ];
 
 // Crypto sub-tabs (all BTC, Coin Metrics Community). No recession shading: it is a macro overlay.

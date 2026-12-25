@@ -22,7 +22,15 @@ import (
 var seriesDate = regexp.MustCompile(`^\d{4}-\d\d-\d\d$`)
 
 func (s *Server) handleSeriesList(w http.ResponseWriter, r *http.Request) {
-	items, err := series.List(r.Context(), s.store.DB, time.Now())
+	// ?ids=a,b gives just those series; without it, the series of the 00:45 job (the "More charts" series load on demand).
+	var ids []string
+	if q := r.URL.Query().Get("ids"); q != "" {
+		if ids = strings.Split(q, ","); len(ids) > 200 {
+			writeError(w, http.StatusBadRequest, "too many ids")
+			return
+		}
+	}
+	items, err := series.List(r.Context(), s.store.DB, time.Now(), ids...)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "series list failed")
 		return
