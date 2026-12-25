@@ -5,6 +5,7 @@ import (
 	"ft/internal/heatmap"
 	"net/http"
 	"strconv"
+	"strings"
 )
 
 // GET /api/heatmap.svg
@@ -13,7 +14,8 @@ import (
 //
 //	w     width in px   (default 1100, min 320, max 3000)
 //	h     height in px  (default 600,  min 300, max 1800)
-//	mode  "market_cap" (default) | "my_holdings" | "pnl"
+//	mode  "market_cap" (default) | "my_holdings" | "pnl" | "sectors"
+//	p     sectors only: "1d" (default) | "1w" | "1m" | "ytd"
 //	sector  optional GICS sector filter
 //
 // Mode behaviour:
@@ -41,7 +43,7 @@ func (s *Server) handleHeatmap(w http.ResponseWriter, r *http.Request) {
 			mode = v
 		}
 	}
-	if mode != "my_holdings" && mode != "pnl" {
+	if mode != "my_holdings" && mode != "pnl" && mode != "sectors" {
 		mode = "market_cap"
 	}
 	// SC-22 — my_holdings / pnl size tiles by real position size / P&L, which
@@ -72,6 +74,15 @@ func (s *Server) handleHeatmap(w http.ResponseWriter, r *http.Request) {
 		opts.Source = tilesFromHoldings(holdings)
 	} else if mode == "pnl" {
 		opts.Source = tilesFromHoldingsByPnL(holdings)
+	} else if mode == "sectors" {
+		m, err := heatmap.SectorTiles(r.Context(), s.store.DB, userID, r.URL.Query().Get("p"))
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, "sector heatmap failed")
+			return
+		}
+		opts.Source = append([]heatmap.MarketTile{}, m.Tiles...) // never nil: nil means the sample list
+		w.Header().Set("X-Heatmap-As-Of", m.AsOf)
+		w.Header().Set("X-Heatmap-Missing", strings.Join(m.Missing, ", "))
 	}
 
 	svg := heatmap.Render(opts)

@@ -4017,6 +4017,10 @@ function formatMoney(usd) {
 
 // ---------- heatmap ------------------------------------------------------
 
+const HEATMAP_MODES = ['market_cap', 'my_holdings', 'pnl', 'sectors'];
+// full = the change that gets the strongest colour (the same numbers as Periods in internal/heatmap/sectors.go)
+const HEATMAP_PERIODS = [{ v: '1d', l: '1 day', full: 3 }, { v: '1w', l: '1 week', full: 6 }, { v: '1m', l: '1 month', full: 12 }, { v: 'ytd', l: 'Year to date', full: 30 }];
+
 async function renderHeatmap() {
   const content = $('#content');
   const w = Math.max(640, Math.floor(window.innerWidth - 64));
@@ -4027,12 +4031,14 @@ async function renderHeatmap() {
     try {
       const r = await api('/api/preferences/heatmap_mode');
       const v = r.value;
-      state.heatmapMode = (v === 'my_holdings' || v === 'pnl') ? v : 'market_cap';
+      state.heatmapMode = HEATMAP_MODES.includes(v) ? v : 'market_cap';
     } catch (_) { state.heatmapMode = 'market_cap'; }
   }
   const mode = state.heatmapMode;
 
+  const period = mode === 'sectors' ? HEATMAP_PERIODS.find((p) => p.v === state.heatmapPeriod) || HEATMAP_PERIODS[0] : null;
   const legendStops = [-3, -2, -1, 0, 1, 2, 3];
+  const stopScale = period ? period.full / 3 : 1;
 
   const sectorOptions = ['', ...SECTORS]
     .map((s) => `<option value="${escapeHTML(s)}" ${s === state.heatmapSector ? 'selected' : ''}>${s === '' ? 'All sectors' : escapeHTML(s)}</option>`)
@@ -4043,10 +4049,12 @@ async function renderHeatmap() {
     { v: 'my_holdings', l: 'My holdings (position value)' },
     // Backlog polish 2026-05-17 — third mode: size by |P&L|.
     { v: 'pnl',         l: 'My holdings (P&L size)' },
+    { v: 'sectors',     l: 'Sectors: my stocks, watchlist, sector ETFs' },
   ].map(o => `<option value="${o.v}" ${o.v === mode ? 'selected' : ''}>${o.l}</option>`).join('');
 
   const caption =
-      mode === 'pnl'         ? 'Your portfolio · sized by |P&L| · biggest winners/losers loudest'
+      period                 ? `Held and watched stocks beside the sector ETFs · ${period.l.toLowerCase()} · tiles do not show size`
+    : mode === 'pnl'         ? 'Your portfolio · sized by |P&L| · biggest winners/losers loudest'
     : mode === 'my_holdings' ? 'Your portfolio · sized by position value · colored by daily change'
     :                          'S&P 500 · sized by market cap · colored by daily change';
 
@@ -4056,12 +4064,13 @@ async function renderHeatmap() {
       <select id="heatmap-mode" class="hm-select">${modeOptions}</select>
       <span style="margin-left:0.6rem">Sector</span>
       <select id="heatmap-sector" class="hm-select">${sectorOptions}</select>
-      <span style="margin-left:1rem">Daily %</span>
+      ${period ? `<select id="heatmap-period" class="hm-select" aria-label="Period">${HEATMAP_PERIODS.map((p) => `<option value="${p.v}" ${p === period ? 'selected' : ''}>${p.l}</option>`).join('')}</select>` : ''}
+      <span style="margin-left:1rem">${period ? period.l : 'Daily'} %</span>
       <span class="stops">
         ${legendStops.map(s => `
           <span class="stop">
             <span class="swatch" style="background:${tileColor(s)}"></span>
-            <span class="lbl">${s > 0 ? '+' + s : s}</span>
+            <span class="lbl">${s > 0 ? '+' : ''}${s * stopScale}</span>
           </span>
         `).join('')}
       </span>
@@ -4072,14 +4081,15 @@ async function renderHeatmap() {
 
   content.innerHTML = legendHTML + `<div class="heatmap-wrap" id="heatmap-svg">loading…</div>
     <div class="heatmap-note">
-      ${ mode === 'pnl'         ? "Tile area = |P&L| dollars. A position up $5k draws the same as one down $5k. Color still encodes today's daily change."
+      ${ period                 ? '<span id="heatmap-asof"></span> There is no free source for the members of a whole index, so this covers your stocks, your watchlist and the sector ETFs. Every stock tile is the same size, ETFs twice that. Changes are in each stock’s own currency, without dividends.'
+       : mode === 'pnl'         ? "Tile area = |P&L| dollars. A position up $5k draws the same as one down $5k. Color still encodes today's daily change."
        : mode === 'my_holdings' ? 'Only your active stock holdings are shown. Empty sectors hidden.'
        :                          'Live prices populated on each refresh; tiles update silently when the background scheduler runs.'}
     </div>`;
 
   $('#heatmap-mode').addEventListener('change', async (ev) => {
     const v = ev.target.value;
-    const safe = (v === 'my_holdings' || v === 'pnl') ? v : 'market_cap';
+    const safe = HEATMAP_MODES.includes(v) ? v : 'market_cap';
     state.heatmapMode = safe;
     try {
       await api('/api/preferences/heatmap_mode', {
@@ -4092,6 +4102,11 @@ async function renderHeatmap() {
     renderHeatmap();
   });
 
+  $('#heatmap-period')?.addEventListener('change', (ev) => {
+    state.heatmapPeriod = ev.target.value;
+    renderHeatmap();
+  });
+
   $('#heatmap-sector').addEventListener('change', (ev) => {
     state.heatmapSector = ev.target.value;
     renderHeatmap();
@@ -4099,11 +4114,17 @@ async function renderHeatmap() {
 
   try {
     const params = new URLSearchParams({ w: String(w), h: String(h), mode });
+    if (period) params.set('p', period.v);
     if (state.heatmapSector) params.set('sector', state.heatmapSector);
     const res = await fetch(`/api/heatmap.svg?${params}`, { credentials: 'same-origin' });
     if (!res.ok) throw new Error(`status ${res.status}`);
     const svg = await res.text();
     $('#heatmap-svg').innerHTML = svg;
+    if (period && $('#heatmap-asof')) {
+      const asOf = res.headers.get('X-Heatmap-As-Of');
+      const missing = res.headers.get('X-Heatmap-Missing');
+      $('#heatmap-asof').textContent = `${asOf ? `Closes to ${asOf}.` : 'No closes yet: they load overnight.'}${missing ? ` No figure for ${missing}.` : ''}`;
+    }
   } catch (err) {
     $('#heatmap-svg').innerHTML = `<div class="empty"><div class="loss">heatmap failed: ${escapeHTML(err.message)}</div></div>`;
   }

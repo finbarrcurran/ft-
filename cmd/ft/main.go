@@ -30,6 +30,7 @@ import (
 	"ft/internal/llm"
 	"ft/internal/macro"
 	"ft/internal/macroregime"
+	"ft/internal/heatmap"
 	"ft/internal/market"
 	"ft/internal/marketdata"
 	"ft/internal/nexus"
@@ -794,6 +795,18 @@ func runServe() {
 		defer cancel()
 		if err := seriesRunner.RunCrypto(ctx); err != nil {
 			slog.Error("series: crypto job", "err", err)
+		}
+	})
+
+	// ITC Wave 5 — daily closes of held and watched stocks for the sector heatmap, 03:30 UTC after a trading day. Same switch.
+	scheduleAt(bgCtx, 3, 30, func() {
+		if d := time.Now().UTC().Weekday(); d == time.Sunday || d == time.Monday || !seriesRunner.Enabled(bgCtx) {
+			return
+		}
+		ctx, cancel := context.WithTimeout(bgCtx, 15*time.Minute)
+		defer cancel()
+		if err := heatmap.RefreshCloses(ctx, st.DB, market.FetchYahooDailyCloses, 6*time.Second); err != nil {
+			slog.Error("sector heatmap: daily closes", "err", err)
 		}
 	})
 
