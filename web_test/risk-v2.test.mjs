@@ -73,3 +73,18 @@ test('groups and inputs are shown as at the score date and average to the score'
   assert.equal(before.get('d_btc_cycle_price_group').latest.date, '2026-12-22'); // the page's shared list is not changed
   assert.equal(asAt(before, '2026-12-21', new Map()).get('d_btc_drawdown').latest, undefined); // never a newer value instead
 });
+
+test('share of days in each zone matches a plain count', async () => {
+  const { zoneShare, yearsBefore } = await import('../web/risk-v2-math.js');
+  const dates = [];
+  for (let t = Date.UTC(2018, 0, 1); t <= Date.UTC(2026, 5, 30); t += 86400000) dates.push(new Date(t).toISOString().slice(0, 10));
+  const values = dates.map((_, i) => 50 + 50 * Math.sin(i / 97));
+  const plain = (from) => {
+    const xs = values.filter((_, i) => i >= from).map((v) => Math.round(v));
+    return { days: xs.length, share: [xs.filter((v) => v <= 25), xs.filter((v) => v > 25 && v < 70), xs.filter((v) => v >= 70)].map((a) => (100 * a.length) / xs.length) };
+  };
+  assert.deepEqual(zoneShare({ dates, values }), plain(0));
+  assert.deepEqual(zoneShare({ dates, values }, yearsBefore('2026-06-30', 4)), plain(dates.indexOf('2022-07-01')));
+  assert.deepEqual(zoneShare({ dates: [], values: [] }), { days: 0, share: [null, null, null] });
+  assert.deepEqual([yearsBefore('2024-02-29', 1), yearsBefore('2024-02-29', 4)], ['2023-02-28', '2020-02-29']);
+});
