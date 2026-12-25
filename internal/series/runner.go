@@ -24,6 +24,7 @@ type Runner struct {
 
 // NewRunner builds the production runner. fredKey may be empty (FRED series then show an error, nothing else breaks).
 func NewRunner(db *sql.DB, fredKey string) *Runner {
+	bis, wb := NewBIS(), NewWorldBank() // shared, so the weighted averages use the same downloads
 	return &Runner{
 		DB: db,
 		Providers: map[string]Fetcher{
@@ -50,8 +51,9 @@ func NewRunner(db *sql.DB, fredKey string) *Runner {
 			ProviderGasStorage: NewGasStorage(),
 
 			ProviderOECD:      NewOECD(),
-			ProviderBIS:       NewBIS(),
-			ProviderWorldBank: NewWorldBank(),
+			ProviderBIS:       bis,
+			ProviderWorldBank: wb,
+			ProviderWorld:     NewWorld(bis, wb),
 			ProviderEurostat:  NewEurostat(),
 			ProviderBOJ:       NewBOJ(),
 			ProviderONS:       NewONS(),
@@ -507,7 +509,7 @@ func (r *Runner) RunDaily(ctx context.Context) error { return r.RunJob(ctx, Sche
 func (r *Runner) RunMacro(ctx context.Context) error {
 	err := r.RunJob(ctx, ScheduleNational)
 	if r.now().Weekday() == time.Saturday {
-		err = errors.Join(err, r.RunJob(ctx, ScheduleStates), r.RunJob(ctx, ScheduleWeekly))
+		err = errors.Join(err, r.RunJob(ctx, ScheduleStates), r.RunJob(ctx, ScheduleWeekly), r.RunWorld(ctx))
 	}
 	return err
 }

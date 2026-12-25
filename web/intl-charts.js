@@ -47,17 +47,27 @@ export const INTL = [
   { id: 'intl-real-house-prices', group: 'Homes', title: 'Residential property prices after inflation, year on year (%)', tip: 'Whether homes are outrunning other prices.', unit: '%', series: { us: 'intl_rhp_us', ez: 'intl_rhp_ez', uk: 'intl_rhp_uk', jp: 'intl_rhp_jp', cn: 'intl_rhp_cn' }, lines: [{ y: 0 }] },
   { id: 'intl-price-to-rent', group: 'Homes', title: 'Price to rent ratio (index, 2015 = 100)', tip: 'House prices against rents. High can mean stretched.', unit: 'index', series: { us: 'intl_p2r_us', ez: 'intl_p2r_ez', uk: 'intl_p2r_uk', jp: 'intl_p2r_jp' }, note: 'US: Case-Shiller over the CPI rent index, put on the same base; the others are the OECD’s ratio. No free comparable figure for China.' },
   { id: 'intl-home-ownership', group: 'Homes', title: 'Home ownership rate (%)', tip: 'The share who own their home.', unit: '%', series: { us: 'fred_rhorusq156n', ez: 'intl_own_ez' }, note: 'US: share of households, quarterly. Euro area: share of people, yearly. No free comparable figure for United Kingdom or Japan or China.' },
+  { id: 'intl-unemployment-spread', group: 'Jobs', title: 'Unemployment against the GDP-weighted average (pct pts)', tip: 'Above zero: more unemployment than the average economy.', unit: 'pct pts', series: { us: 'intl_unesp_us', ez: 'intl_unesp_ez', uk: 'intl_unesp_uk', jp: 'intl_unesp_jp', cn: 'intl_unesp_cn' }, note: 'Yearly ILO estimates, so all five are measured alike.', lines: [{ y: 0 }] },
 ];
 
 // end of INTL
-export const INTL_CHARTS = INTL.map(({ series, ...c }) => ({
+const WORLD = [
+  { page: 'international', group: 'World', id: 'world-table', title: 'World table: growth, inflation, unemployment, interest rate, debt', tip: 'The newest figure for every country. Click a heading to sort.', custom: 'world' },
+  { page: 'international', group: 'World', id: 'weighted-policy', title: 'Policy Rate (GDP-Weighted) (%)', tip: 'The interest rate of the average dollar of world output.', recessions: false, intl: true, series: [{ id: 'intl_w_policy', label: 'Weighted average' }, { id: 'intl_w_policy_cov', label: 'Share of world GDP covered (%, right)', axis: 'right' }], note: '37 economies: the US, euro area, China, Japan, UK, India, Canada, Brazil, Russia, Korea, Mexico, Australia, and 25 smaller ones. Weights: World Bank GDP in US dollars of the year before. From 2006, when enough economies had one. Japan had none from 2013 to 2016, India’s newest months come late: both show as a dip in the coverage line.' },
+  { page: 'international', group: 'World', id: 'weighted-inflation', title: 'Inflation Rate (GDP-Weighted) (%)', tip: 'Consumer price inflation of the average dollar of world output.', recessions: false, intl: true, series: [{ id: 'intl_w_cpi', label: 'Weighted average' }, { id: 'intl_w_cpi_cov', label: 'Share of world GDP covered (%, right)', axis: 'right' }], note: '39 economies: the US, euro area, China, Japan, UK, India, Canada, Brazil, Russia, Korea, Mexico, Australia, and 27 smaller ones. Weights: World Bank GDP in US dollars of the year before. Argentina and Türkiye lift it. A month appears once economies with 95% of the members’ GDP have reported.' },
+  { page: 'international', group: 'World', id: 'weighted-unemployment', title: 'Unemployment Rate (GDP-Weighted) (%)', tip: 'Unemployment of the average dollar of world output.', recessions: false, intl: true, series: [{ id: 'intl_w_unemployment', label: 'Weighted average' }, { id: 'intl_w_unemployment_cov', label: 'Share of world GDP covered (%, right)', axis: 'right' }], note: 'Yearly ILO estimates for about 175 countries, weighted by World Bank GDP in US dollars of the year before.' },
+  { page: 'international', group: 'World', id: 'world-gdp', title: 'World GDP (US dollars)', tip: 'Everything the world makes in a year.', recessions: false, intl: true, yoy: true, series: [{ id: 'intl_wld_gdp', label: 'World' }], note: 'Yearly, current prices and exchange rates.' },
+  { page: 'international', group: 'World', id: 'world-gdp-per-head', title: 'World GDP Per Capita (US dollars)', tip: 'World output for each person.', recessions: false, intl: true, yoy: true, series: [{ id: 'intl_wld_gdppc', label: 'World' }], note: 'Yearly, current prices and exchange rates.' },
+];
+
+export const INTL_CHARTS = [...WORLD, ...INTL.map(({ series, ...c }) => ({
   page: 'international',
   intl: true,
   recessions: false, // the shading is of US recessions
   range: '20y',
   ...c,
   series: Object.keys(ECONOMIES).filter((k) => series[k]).map((k) => ({ id: series[k], label: ECONOMIES[k] })),
-}));
+}))];
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 

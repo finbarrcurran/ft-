@@ -185,7 +185,7 @@ func (d *Def) Validate() error {
 	switch d.Provider {
 	case ProviderFRED, ProviderCoinMetrics, ProviderYahoo, ProviderShiller, ProviderAlternativeMe, ProviderDefiLlama, ProviderBasket,
 		ProviderBinance, ProviderBybit, ProviderOKX, ProviderDeribit, ProviderMempool, ProviderBreadth, ProviderBlockchain, ProviderHyperliquid, ProviderDBnomics, ProviderGasStorage,
-		ProviderOECD, ProviderBIS, ProviderWorldBank, ProviderEurostat, ProviderBOJ, ProviderONS:
+		ProviderOECD, ProviderBIS, ProviderWorldBank, ProviderEurostat, ProviderBOJ, ProviderONS, ProviderWorld:
 		if d.ProviderKey == "" {
 			return fmt.Errorf("series %s: provider_key required for %s", d.ID, d.Provider)
 		}

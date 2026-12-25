@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.172.0 · 2026-12-25** — latest change: ITC Wave 5: simulators, politics, company figures, energy, sector heatmap (shadow) (§13).
+> **Current version: v1.173.0 · 2026-12-25** — latest change: ITC Wave 6: International (shadow) (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.172.0 2026-12-25 -->
+<!-- reference_reviewed: v1.173.0 2026-12-25 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -124,6 +124,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | 0071 | `ticker_market_stats` | SC-57 — `ticker_market_stats` (52-week range, all-time high + history range, market cap, as-of, last error) |
 | 0072 | `ticker_stats_price` | FT-082 — price columns |
 | 0073 | `portfolio_cash` | FT-110 — `cash_value_usd` on `portfolio_value_history` |
+| 0085 | `world_figures` | ITC Wave 6, W6-03 — the newest figure of seven indicators for every country, replaced whole each Saturday |
 | 0084 | `stock_day_closes` | ITC Wave 5, W5-05 — two years of daily closes for the sector heatmap |
 | 0083 | `stock_facts` | ITC Wave 5, W5-03 — company figures as first filed with the SEC and weekly prices; context for the stock detail page |
 | 0082 | `series_schedule` | ITC Wave 2 — adds `schedule` and `snapshot` to `series_def`, so display series have their own jobs and are left out of `shadow_snapshots` (§8a) |
@@ -165,7 +166,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | Visser 46 (Part B) | refresh every 30 min; daily close 00:35 | ONE keyed `/coins/markets` call for the 42 index tokens into `crypto_index_snapshot`; the close appends from it, insert-only, skipping held coins (no call; above the soft stop ONE exempt `partb_dailyclose_exempt` call a day). Dormant unless `coingecko_partb_enabled` = `on`; gated before every call (key, month's keyed calls below `coingecko_partb_soft_stop`). CLI `ft visser46-backfill [--dry-run]`, `ft visser46-report` |
 | Shadow series (ITC Phase 0) | 00:45 | `series.RunDaily` (§8a): refresh the shared series, one `shadow_snapshots` row each. Own 15-min timeout; writes only its own tables; idle while the switch is off |
 | Tracked-coin market cap (ITC Wave 1) | 01:20 | `series.RunBasket` (§8a): one Coin Metrics download, the five `bk_*` series and `d_bk_log_trend_gap`. Own 15-min timeout; same shadow switch; the 00:45 job leaves these out |
-| Display series (ITC Wave 2) | 01:30 | `series.RunMacro` (§8a): national macro series every night, then on Saturdays the state series and the weekly ones. Same shadow switch; no snapshot |
+| Display series (ITC Wave 2) | 01:30 | `series.RunMacro` (§8a): national macro series every night, then on Saturdays the state series, the weekly and international ones, and the world table. Same shadow switch; no snapshot |
 | Crypto display series (ITC Wave 4) | 02:00 | `series.RunCrypto` (§8a): exchange derivatives, extra on-chain, Ethereum and Hyperliquid series. Same shadow switch; no snapshot |
 | Stock facts (ITC Wave 5) | Sat 03:00 | `stockfacts.Loader` (§8a): SEC company facts and weekly prices. Same shadow switch |
 | Sector heatmap closes (ITC Wave 5) | Tue-Sat 03:30 | Yahoo daily closes for held and watched stocks and the sector ETFs. Same shadow switch |
@@ -381,6 +382,7 @@ Daily SHADOW snapshots of free indicators; the locked composite, weights and ban
   - W5-04 Energy and food (schedule `weekly`: Saturdays, after the states): EIA crude, gasoline and distillate stocks and production, refinery runs and net imports, and rigs by region, monthly from EIA's outlook tables through DBnomics (`internal/series/dbnomics.go`, no key; forecasts dropped: a period counts once it had ended before the month DBnomics last read it); weekly natural gas storage from EIA's own workbook; egg, dairy and meat prices from FRED. Charts open on the change. Not built, the source refuses automated requests: EIA weekly petroleum figures, Cushing and heating oil stocks (need a free EIA API key), the Baker Hughes oil rig count, USDA prospective plantings.
   - **International tab (Wave 6, W6-01):** new sub-tab in Macro & Markets: a table of the newest figure of each indicator for the US, euro area, UK, Japan and China with its period, and the charts behind the picker. Economies and indicators are data in `web/intl-charts.js`. Providers, none with a key: `oecd` (Data Explorer service; one question for all economies, at most one in 5 seconds), `bis` (bulk files; its query service is often down), `worldbank`, `eurostat`. A download is kept 20 minutes, so it serves every economy. A figure is grey once two normal releases are missed (`stale_after_days` 145 monthly, 350 quarterly, 1,100 yearly); nothing is carried forward.
   - **International tab, the rest (W6-02):** 27 more indicators, same table and picker. New providers without a key: `boj` (Bank of Japan time-series service) and `ons` (one question in 15 seconds). Euro-area lending rate, household expectations and the UK saving rate come from DBnomics' copies of ECB and ONS. Measures that differ between economies say so in the chart's note; an economy without a free comparable figure is a dash and is named.
+  - **World table and weighted averages (W6-03):** provider `world` works out a policy rate, inflation and unemployment average from BIS and World Bank data, weighted by the World Bank GDP in US dollars of the year before (two years before until that is published). Members are fixed in `internal/series/world_members.json` (37 and 39 economies with a complete BIS series since 2006, the euro area as one; about 90% of world GDP); unemployment takes every country with a figure. A member without a figure is left out of that period, never carried; a period needs 90% (policy rate) or 95% of the members' GDP, and the share of world GDP covered is stored beside each average. `world_figures` (migration 0085) holds the newest figure for every country: GDP, GDP per head, growth, inflation, unemployment (World Bank), policy rate, government debt (BIS); replaced whole on Saturdays after the weekly series, or by `ft world-figures`; `GET /api/world`.
 - **Job 02:00 UTC, crypto display series (ITC Wave 4):** `crypto_seed.json`, schedule `crypto`; same switch, no snapshot, not in the alert checks, never read by the composite. Charts are entries of `web/crypto-charts.js`, behind the same "More charts" picker in Crypto Indicators; `more: '<chart id>'` in `macro-pages.js` opens a sub-tab on that chart.
   - **Derivatives** (sub-tab; `internal/series/derivs.go`): BTC and ETH USDT perpetuals on Binance, Bybit and OKX (public APIs, no key): funding per UTC day x 365, open interest in USD, share of accounts net long; Deribit options open interest and put/call ratio. Readings are at the end of the UTC day. Bybit publishes both sides of each contract, so it is halved. The open interest total needs all three exchanges; account shares are never averaged. Binance keeps 30 days and Deribit none, so those lines grow from the first run.
   - W2-01 Rates and credit: target range, 11 Treasury maturities, curve on any date (against 1 month and 1 year earlier), spreads, spread paths after each inversion and its end (inversion rule as in the price engine: 10 negative readings in a row, one start per 365 days; it ends at the first 10 readings in a row at or above zero), real rates, spreads and curve, breakevens, credit spreads.
@@ -477,7 +479,7 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 | SC-52 P2 transcripts | Full transcripts stored and searchable | **Built (v1.88.0).** Every complete package is stored by the daily sweep (and `ft transcripts sync`), digested or not; plain-text 22v Whisper transcripts load with `ft transcripts import` (SC-67, id `22v-<n>`, no timestamps). Keyword and phrase search only (FTS5): CLI, `GET /api/transcripts/search` and the `search_transcripts` connector tool; there is no search box in the web UI. |
 | SC-52 P1 login regime card | Jordi regime proposal on login | **Built (v1.92.0).** Cowen has no card (manual). |
 | SC-43 P3 / P4 | Mention-to-holdings linking (P3); digest query tool (P4) | **P3 built (SC-80/81), panel OFF:** `video_links` (nightly, exact alias/symbol or trusted resolved ticker; no fuzzy, no LLM; D6, D7) and the holding-detail panel "What Jordi & Cowen said" (`GET /api/holdings/{kind}/{id}/commentary`), off until `video_links_panel` = on, which waits for a 100-link audit at 98% precision. P4 not built. |
-| ITC indicator expansion, Phases 1-4 | Charts, tabs, Risk v2, cycle-phase layer, regime alerts, shared Telegram gate, scoring of shadow series | **Phase 0 (v1.147.0), Phase 1 charts and tabs (v1.149.0-v1.157.2) Risk v2 series and card (v1.161.0-v1.162.0) and the ITC Wave 1 price engine, its extra chart groups, S&P 500 valuation, sentiment and tracked-coin market cap (v1.163.0-v1.167.0), and the Wave 3 risk dashboards (v1.168.0-v1.169.0), Wave 2 (v1.170.0), Wave 4 (v1.171.0), Wave 5 (v1.172.0) built, §8a.** The rest waits on Fin. The 9e Phase 2/3 extras (MVRV-Z, Global M2, funding/OI, TOTAL3, backtest view, weights UI) are not built |
+| ITC indicator expansion, Phases 1-4 | Charts, tabs, Risk v2, cycle-phase layer, regime alerts, shared Telegram gate, scoring of shadow series | **Phase 0 (v1.147.0), Phase 1 charts and tabs (v1.149.0-v1.157.2) Risk v2 series and card (v1.161.0-v1.162.0) and the ITC Wave 1 price engine, its extra chart groups, S&P 500 valuation, sentiment and tracked-coin market cap (v1.163.0-v1.167.0), and the Wave 3 risk dashboards (v1.168.0-v1.169.0), Wave 2 (v1.170.0), Wave 4 (v1.171.0), Wave 5 (v1.172.0), Wave 6 (v1.173.0) built, §8a.** The rest waits on Fin. The 9e Phase 2/3 extras (MVRV-Z, Global M2, funding/OI, TOTAL3, backtest view, weights UI) are not built |
 | SC-04 batch automation | Thesis updates at scale | Parked pending Fin's decisions on model / scope / sourcing |
 | Cron scrapers (Farside) | Restore on the Lenovo, or replace | **Farside: fixed 2026-10-11** — three post-migration causes: cron logs pointed at `/var/log` (now `~curran/logs`); `curran` could not write `/var/lib/ft/data/{farside,capitol-trades}` (joined group `ft`, dirs `curran:ft` 2775; `/var/lib/ft` stays 750); Playwright and Chromium were missing (installed v1.60; all in `ops/scrapers/install.sh`, logrotate keeps 8 weekly logs). **Capitol Trades: replaced by Bargo (SC-47, 2026-10-11)** — the cron was removed. Farside: the ETF-flow **card** stays live regardless (FT ignores a cache file older than 36 h and fetches directly), but the **chart** reads the cache file with no freshness check, so a stale file shows silently |
 | Manual eToro statement fallback | Retire or keep as break-glass | Kept (permanent break-glass). Fixed 2026-10-11: wallet scoping, live units, SU/SU.PA matching, audit rows (see §5). Remaining limit: a statement can't see partial closes (when live data exists it no longer proposes updates from the statement). Still open: the performance importer's handling of multi-year statements (whole statement attributed to the End-Date year), "Income from Refunds" in the Financial Summary, and its €-only reconciliation warning — ai to spec |
@@ -497,13 +499,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.173.0 · 2026-12-25 · pass 203 · ITC Wave 6: International
+
+**ITC Wave 6: International (shadow).** New International sub-tab on Macro & Markets: a table of 42 indicators for the US, euro area, UK, Japan and China, each with its period, their charts behind the picker, a sortable world table of about 210 countries, and a GDP-weighted policy rate, inflation and unemployment with the share of world GDP covered (W6-01 to W6-03). 219 more series in `macro_seed.json`, fetched on Saturdays, from OECD, BIS, World Bank, Eurostat, Bank of Japan, ONS and DBnomics, none with a key. Migration 0085 adds `world_figures`. Composite, weights and bands unchanged. Supersedes v1.172.0.
+
 ### v1.172.0 · 2026-12-25 · pass 202 · ITC Wave 5: simulators, politics, company figures, energy, sector heatmap
 
 **ITC Wave 5: simulators, politics, company figures, energy, sector heatmap (shadow).** W5-01: simulators in the price engine (regular buying, selling in steps, asset against benchmark). W5-02: markets by presidential term and Congress control (TradFi). W5-03: company figures as first filed with the SEC on the stock detail page, fetched on Saturdays at 03:00 UTC (`internal/stockfacts`, migration 0083). W5-04: 25 weekly energy, food and rig series, fetched on Saturdays after the states. Composite, weights and bands unchanged. Supersedes v1.171.0.
 
+
 ### v1.171.0 · 2026-12-25 · pass 201 · ITC Wave 4: more crypto charts
 
 **ITC Wave 4: more crypto charts (shadow).** More charts on Crypto Indicators behind the same "More charts" picker: futures and options, mining, supply and valuation, breadth, network activity, Ethereum and Hyperliquid (W4-01 to W4-07). 70 display series in `crypto_seed.json`, fetched at 02:00 UTC, with no snapshot and never read by the composite. Binance keeps 30 days of open interest and long/short figures; Deribit options and Hyperliquid open interest and volume have no history, so those grow from today. The Bitcoin hash rate unit is corrected to TH/s. Composite, weights and bands unchanged. Supersedes v1.170.0.
+
 
 
 ### v1.170.0 · 2026-12-25 · pass 200 · ITC Wave 2: more macro charts
@@ -512,9 +520,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.169.0 · 2026-12-25 · pass 199 · Live card readings and a steadier cycle label
 
 **Live card readings and a steadier cycle label (shadow).** The four risk cards now show the newest published figures. `/api/series` adds `live` to the stored risk series: the same definitions run in memory without the publication delays (`internal/series/live.go`), never stored. Stored history, snapshots, charts and tests keep the delays, so what the record shows is still what could be known on the day. The business cycle label changes only after 3 months in a row in the new phase. No migration, new series, endpoint, alert or tab. Composite, weights and bands unchanged. Supersedes v1.168.0.
+
 
 
 
@@ -527,9 +537,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.167.0 · 2026-12-24 · pass 197 · ITC Wave 1, batch 2: sentiment and tracked-coin market cap
 
 **Sentiment and tracked-coin market cap (shadow).** Two blocks on Price & Risk: Fear & Greed, stablecoin supply and supply ratio; tracked-coin market cap, BTC share, altcoin season index and calculator (§8a). Tracked coins cover about 74% of the usual total. Nine new series (106 in all), a new 01:20 UTC job, migration 0081. No endpoint, alert or tab; composite unchanged. Supersedes v1.166.2.
+
 
 
 
@@ -546,9 +558,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.166.1 · 2026-12-23 · pass 195 · Members-only videos are skipped
 
 **The morning video job no longer fails on members-only videos.** They report `skipped (members only)`; other fetch errors still fail the run. No binary change. Supersedes v1.166.0.
+
 
 
 
@@ -569,21 +583,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.165.1 · 2026-12-23 · pass 193 · Risk v2 card: one date for groups and inputs
-
-**Risk v2 card values as at the score's date.** Both groups and all five inputs are shown as at the score's date, so they average to it; before, price values were a day newer than the score (§8a). Groups and percentiles show one decimal. With no score, rows keep their own newest date. Card only: score, series and composite unchanged. Supersedes v1.165.0.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.172.0 -->
+<!-- END FT-master-spec v1.173.0 -->

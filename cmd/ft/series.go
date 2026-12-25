@@ -120,6 +120,18 @@ func runSeriesReport(args []string) {
 }
 
 // runStockFacts runs the Saturday company-figures job now.
+func runWorldFigures() {
+	st, r := openSeries("world-figures")
+	defer st.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
+	defer cancel()
+	if !r.Enabled(ctx) {
+		fmt.Fprintln(os.Stderr, "series_shadow_enabled is off")
+		os.Exit(2)
+	}
+	must("world figures", r.RunWorld(ctx))
+}
+
 func runStockFacts() {
 	st, r := openSeries("stock-facts")
 	defer st.Close()
