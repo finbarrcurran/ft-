@@ -62,8 +62,8 @@ function el(tag, cls, text) {
 }
 
 // loadAsset returns closes only: a zero or negative close (WTI, 2020-04-20) is dropped, as it has no log and no return.
-export async function loadAsset(id) {
-  const as = ASSETS.find((x) => x.id === id);
+export async function loadAsset(id, list = ASSETS) {
+  const as = list.find((x) => x.id === id);
   const h = await fetchHistory(as.series);
   const keep = h.values.map((v) => v > 0);
   const ok = keep.every(Boolean);
@@ -231,10 +231,12 @@ export async function renderViews(host, { title, views, groups, overview, assets
     fillViews();
     for (const cs of live.splice(0)) for (const c of cs) c.destroy();
     body.textContent = '';
+    const list = state.view === DEFAULT ? usable().filter((v) => v.main) : usable().filter((v) => v.id === state.view);
+    if (!list.length) return; // a block without an overview fetches nothing until a chart is picked
     body.append(el('div', 'empty', 'loading…'));
     let a = {};
     try {
-      if (state.asset) a = await loadAsset(state.asset);
+      if (state.asset) a = await loadAsset(state.asset, assets);
     } catch (e) {
       if (mine !== run) return;
       body.textContent = '';
@@ -247,7 +249,6 @@ export async function renderViews(host, { title, views, groups, overview, assets
       body.append(el('div', 'chart-empty', 'No stored prices yet: they arrive with the next nightly run.'));
       return;
     }
-    const list = state.view === DEFAULT ? usable().filter((v) => v.main) : usable().filter((v) => v.id === state.view);
     for (const v of list) {
       const slot = el('div', 'pe-slot');
       body.append(slot);
