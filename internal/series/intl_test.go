@@ -147,3 +147,37 @@ func TestEurostat(t *testing.T) {
 		t.Fatal("two economies in one answer")
 	}
 }
+
+func TestBOJ(t *testing.T) {
+	const doc = `{"STATUS":200,"NEXTPOSITION":null,"RESULTSET":[{"SERIES_CODE":"P_1%","FREQUENCY":"MONTHLY","VALUES":{"SURVEY_DATES":[202609,202610,202611],"VALUES":[6.9,null,7.7]}}]}`
+	s, _ := intlServer(t, func(p string) (int, []byte) {
+		if p != "/getDataCode?code=P_1%25&db=PR01&format=json&lang=en" {
+			t.Errorf("asked for %s", p)
+		}
+		return 200, []byte(doc)
+	})
+	if got := fetchText(t, newBOJ(s.URL, nil, time.Millisecond), "PR01/P_1%"); got != "2026-09-01=6.9 2026-11-01=7.7" {
+		t.Fatal(got)
+	}
+	for _, bad := range []string{`{}`, strings.Replace(doc, "null,\"RESULTSET", "4,\"RESULTSET", 1), strings.Replace(doc, "MONTHLY", "QUARTERLY", 1), strings.Replace(doc, "202611", "202613", 1)} {
+		if o, err := parseBOJ([]byte(bad), "P_1%"); err == nil {
+			t.Fatal(bad, o)
+		}
+	}
+}
+
+func TestONS(t *testing.T) {
+	doc := "\"Title\",\"PPI INDEX\"\n\"Important notes\",\n\"2025\",\"1\"\n\"2026 Q3\",\"2\"\n\"2026 OCT\",\"3.5\"\n\"2026 NOV\",\"3.6\"\n"
+	s, _ := intlServer(t, func(p string) (int, []byte) {
+		if p != "/generator?format=csv&uri=/economy/x/timeseries/gb7s/ppi" {
+			t.Errorf("asked for %s", p)
+		}
+		return 200, []byte(doc)
+	})
+	if got := fetchText(t, newONS(s.URL, nil, time.Millisecond), "x/timeseries/gb7s/ppi"); got != "2026-10-01=3.5 2026-11-01=3.6" {
+		t.Fatal(got)
+	}
+	if o, err := parseONS([]byte("<!DOCTYPE html>\n<html>")); err == nil {
+		t.Fatal(o)
+	}
+}
