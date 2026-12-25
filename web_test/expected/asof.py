@@ -40,10 +40,22 @@ def ch13(rows, T, delay, pct):
 def lin(T):  # ln(price) = daily value; gap from a line on time, everything up to T
     r = [(d, v) for d, v in daily if d <= T]; o = D(2018, 1, 1); m = st.linear_regression([(d - o).days for d, _ in r], [v for _, v in r])
     return r[-1][1] - (m.slope * (r[-1][0] - o).days + m.intercept)
+def ends(T):
+    out, m = [], D(2017, 1, 1)
+    while end(m) <= T: out.append(end(m)); m = add(m, 1)
+    return out
+def comparable(T):  # yoy of the newest known month that HAS a year-earlier month, unless over 100 days old
+    m = dict(monthly); k = [(d, v / m[add(d, -12)]) for d, v in monthly if known["month"](d) <= T and add(d, -12) in m]
+    return (k[-1][1] - 1) * 100 if k and (T - k[-1][0]).days <= 100 else None
+def zed(T):  # flipped z of that figure at each month end
+    v = [x for x in (comparable(e) for e in ends(T)) if x is not None]
+    return max(-1.2, min(1.2, -(v[-1] - st.fmean(v)) / st.stdev(v)))
 F = [D(2020, 3, 27), D(2021, 1, 1), D(2022, 5, 27)]
 s = lambda rows: [[d.isoformat(), v] for d, v in rows]
 print(json.dumps({"daily": s(daily), "monthly": s(monthly), "weekly": s(weekly), "quarterly": s(quarterly), "at": [f.isoformat() for f in F],
   "below_zero_18m": [below(f) for f in F], "yoy": [yoy(f) for f in F], "avg_change_3m": [avg3(f) for f in F], "yoy_4w": [claims(f) for f in F],
   "change_13w": [ch13(daily, f, "day", 0) for f in F], "change_13w_pct": [ch13(weekly, f, "week", 1) for f in F],
   "linear_gap": [lin(f) for f in F], "monthly_level": [level(monthly, f, "month", 100) for f in F],
+  "z_at": ["2020-04-30", "2021-02-28", "2022-05-31"], "z": [zed(D(2020, 4, 30)), zed(D(2021, 2, 28)), zed(D(2022, 5, 31))],
+  "change_12m": [(lambda r: None if not r or (f - r[0]).days > 100 or add(r[0], -12) not in dict(monthly) else r[1] - dict(monthly)[add(r[0], -12)])(newest(monthly, f, "month")) for f in F],
   "weekly_level": [level(weekly, f, "week", 14) for f in F], "quarterly_level": [level(quarterly, f, "quarter", 220) for f in F]}))

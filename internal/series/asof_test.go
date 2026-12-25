@@ -19,6 +19,9 @@ type asofFixture struct {
 	Chg                               []*float64 `json:"change_13w"`
 	ChgPct                            []*float64 `json:"change_13w_pct"`
 	WeeklyLevel                       []*float64 `json:"weekly_level"`
+	Chg12                             []*float64 `json:"change_12m"`
+	ZAt                               []string   `json:"z_at"`
+	Z                                 []float64  `json:"z"`
 	LinearGap                         []float64  `json:"linear_gap"`
 	MonthlyLevel                      []*float64 `json:"monthly_level"`
 	QuarterlyLevel                    []*float64 `json:"quarterly_level"`
@@ -54,7 +57,7 @@ func TestAsOfInputs(t *testing.T) {
 		{"below_zero_18m", "month_end", 100, e.Daily, e.Below}, {"yoy", "month", 100, e.Monthly, e.Yoy},
 		{"avg_change_3m", "month", 100, e.Monthly, e.Avg}, {"yoy_4w", "week", 14, e.Weekly, e.Claims},
 		{"change_13w", "day", 6, e.Daily, e.Chg}, {"change_13w_pct", "week", 14, e.Weekly, e.ChgPct},
-		{"level", "week", 14, e.Weekly, e.WeeklyLevel}, {"level", "quarter", 220, e.Quarterly, e.QuarterlyLevel},
+		{"level", "week", 14, e.Weekly, e.WeeklyLevel}, {"change_12m", "month", 100, e.Monthly, e.Chg12}, {"level", "quarter", 220, e.Quarterly, e.QuarterlyLevel},
 	} {
 		in := toObs(c.in)
 		spec := DeriveSpec{Op: "asof", Inputs: []string{"x"}, Form: c.form, Delay: c.delay, MaxAge: c.age, Today: dayT("2022-07-01")}
@@ -187,6 +190,65 @@ func TestLinearGapAndAsOfOn(t *testing.T) {
 		}
 		if g := run(onSpec, n); !reflect.DeepEqual(g, on[:len(g)]) {
 			t.Errorf("as-of: first %d days changed later", n)
+		}
+	}
+}
+
+// Month-end sampling and the flipped, limited z-score behind the business cycle; then the prefix test.
+func TestMonthEndZscore(t *testing.T) {
+	b, err := os.ReadFile("testdata/asof.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var e asofFixture
+	if err := json.Unmarshal(b, &e); err != nil {
+		t.Fatal(err)
+	}
+	run := func(today string) []Obs {
+		var in []Obs
+		for _, o := range toObs(e.Monthly) {
+			if o.Date < today {
+				in = append(in, o)
+			}
+		}
+		m, err := Derive(DeriveSpec{Op: "asof", Inputs: []string{"x"}, Form: "yoy", Delay: "month", MaxAge: 100, Grid: "month_end", Today: dayT(today)}, map[string][]Obs{"x": in})
+		if err != nil {
+			t.Fatal(err)
+		}
+		z, err := Derive(DeriveSpec{Op: "expanding_zscore", Inputs: []string{"m"}, MinObs: 24, Clip: 1.2, Invert: true}, map[string][]Obs{"m": m})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return z
+	}
+	full := run("2022-06-15")
+	for i, d := range e.ZAt {
+		ok := false
+		for _, o := range full {
+			if o.Date == d {
+				ok = math.Abs(o.Value-e.Z[i]) < 1e-9
+			}
+		}
+		if !ok {
+			t.Errorf("%s: want %v in %v", d, e.Z[i], full)
+		}
+	}
+	for _, cut := range []string{"2020-08-31", "2021-03-01", "2022-01-20"} {
+		if p := run(cut); len(p) == 0 || !reflect.DeepEqual(p, full[:len(p)]) {
+			t.Errorf("before %s changed later", cut)
+		}
+	}
+	if got := monthEnds("2026-01-15", dayT("2026-03-31")); !reflect.DeepEqual(got, []string{"2026-01-31", "2026-02-28"}) {
+		t.Error(got)
+	}
+}
+
+func TestMeanMinInputs(t *testing.T) {
+	in := map[string][]Obs{"a": {{"1", 1}, {"2", 2}, {"3", 3}}, "b": {{"2", 4}, {"3", 5}}, "c": {{"3", 7}}}
+	for n, want := range map[int][]Obs{2: {{"2", 3}, {"3", 5}}, 3: {{"3", 5}}, 4: nil} {
+		got, err := Derive(DeriveSpec{Op: "mean", Inputs: []string{"a", "b", "c"}, MinIn: n}, in)
+		if err != nil || !reflect.DeepEqual(got, want) {
+			t.Errorf("%d: %v, %v", n, got, err)
 		}
 	}
 }

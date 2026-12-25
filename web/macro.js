@@ -17,12 +17,14 @@ import { guard } from '/dash.js';
 import { renderRecession } from '/recession.js';
 import { renderLiquidity } from '/liquidity.js';
 import { renderSpxRisk } from '/spx-risk.js';
+import { renderBusinessCycle } from '/cycle-risk.js';
 
 // The risk dashboards a page can ask for by name (dash: [...] in macro-pages.js), drawn at the top in that order.
 const DASHBOARDS = {
   recession: ['Recession risk', renderRecession],
   liquidity: ['Liquidity risk', renderLiquidity],
   spx: ['S&P 500 risk', renderSpxRisk],
+  cycle: ['Business cycle', renderBusinessCycle],
 };
 
 const BANNER = `${SHADOW_LABEL}. Free public data, shown for research. Personal use only, not investment advice.`;

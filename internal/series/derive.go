@@ -122,7 +122,14 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 			if spec.Op == "expanding_std" {
 				out = append(out, Obs{o.Date, sd})
 			} else {
-				out = append(out, Obs{o.Date, (o.Value - mean) / sd})
+				z := (o.Value - mean) / sd
+				if spec.Invert {
+					z = -z
+				}
+				if spec.Clip > 0 {
+					z = math.Max(-spec.Clip, math.Min(spec.Clip, z))
+				}
+				out = append(out, Obs{o.Date, z})
 			}
 		}
 		return out, nil
@@ -156,6 +163,20 @@ func Derive(spec DeriveSpec, in map[string][]Obs) ([]Obs, error) {
 		scale := 1.0
 		if spec.Const != nil {
 			scale = *spec.Const
+		}
+		if spec.MinIn > 1 { // drop the dates before enough inputs had started
+			var firsts []string
+			for _, x := range ins {
+				if len(x) > 0 {
+					firsts = append(firsts, x[0].Date)
+				}
+			}
+			if len(firsts) < spec.MinIn {
+				return nil, nil
+			}
+			sort.Strings(firsts)
+			out := meanOfStarted(ins, scale)
+			return out[sort.Search(len(out), func(i int) bool { return out[i].Date >= firsts[spec.MinIn-1] }):], nil
 		}
 		return meanOfStarted(ins, scale), nil
 	case "asof":
@@ -365,6 +386,9 @@ func (s *DeriveSpec) Validate(id string) error {
 			need = 2
 		}
 	case "asof":
+		if s.Grid != "" && s.Grid != "month_end" {
+			return fmt.Errorf("series %s: asof grid must be month_end", id)
+		}
 		if _, err := shape(nil, s.Form); err != nil {
 			return fmt.Errorf("series %s: %w", id, err)
 		}
