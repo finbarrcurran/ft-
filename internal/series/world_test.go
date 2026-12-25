@@ -44,7 +44,7 @@ func TestWeightedAverage(t *testing.T) {
 }
 
 func TestWorldMembers(t *testing.T) {
-	w := NewWorld(nil, nil)
+	w := NewWorld(nil, nil, nil)
 	if len(w.members["policy"]) != 37 || len(w.members["cpi"]) != 39 {
 		t.Fatal(len(w.members["policy"]), len(w.members["cpi"]))
 	}
@@ -64,10 +64,13 @@ func TestWorldTable(t *testing.T) {
 	if err := st.Migrate(); err != nil {
 		t.Fatal(err)
 	}
-	var list, vals []string
+	var list, vals, ilo []string
 	for i := 0; i < 160; i++ {
 		list = append(list, fmt.Sprintf(`{"id":"C%02X","iso2Code":"%02X","name":"Land %03d","region":{"id":"EAS","value":"East "}}`, i, i, i))
 		vals = append(vals, fmt.Sprintf(`{"countryiso3code":"C%02X","date":"2025","value":%d}`, i, i))
+		// even countries have a real 2025; odd ones a projection, so their 2024 estimate counts
+		mark := map[int]string{0: "R"}[i%2]
+		ilo = append(ilo, fmt.Sprintf("C%02X,SEX_T,AGE_YTHADULT_YGE15,2025,5.5,%s\nC%02X,SEX_T,AGE_YTHADULT_YGE15,2024,4.5,%s\n", i, mark, i, mark))
 	}
 	list = append(list, `{"id":"WLD","iso2Code":"1W","name":"World","region":{"id":"NA","value":"Aggregates"}}`)
 	vals = append(vals, `{"countryiso3code":"WLD","date":"2025","value":9}`, `{"countryiso3code":"EMU","date":"2025","value":7}`, `{"countryiso3code":"OLD","date":"2019","value":7}`,
@@ -77,13 +80,16 @@ func TestWorldTable(t *testing.T) {
 		if strings.HasPrefix(p, "/country?") {
 			return 200, []byte(`[{"pages":1},[` + strings.Join(list, ",") + `]]`)
 		}
-		if fail && strings.Contains(p, "SL.UEM") {
-			return 404, nil
+		if strings.HasPrefix(p, "/ilo") {
+			if fail {
+				return 404, nil
+			}
+			return 200, []byte(iloHead + strings.Join(ilo, ""))
 		}
 		return 200, []byte(`[{"pages":1},[` + strings.Join(vals, ",") + `]]`)
 	})
 	mk := func() *World {
-		w := NewWorld(newBIS(s.URL, nil, time.Millisecond), newWorldBank(s.URL, nil, time.Millisecond))
+		w := NewWorld(newBIS(s.URL, nil, time.Millisecond), newWorldBank(s.URL, nil, time.Millisecond), newILO(s.URL+"/ilo", nil, time.Millisecond))
 		w.now = func() time.Time { return time.Date(2026, 12, 26, 0, 0, 0, 0, time.UTC) }
 		rows := map[string][]Obs{}
 		for i := 0; i < 30; i++ {
@@ -106,6 +112,9 @@ func TestWorldTable(t *testing.T) {
 		}
 		if _, ok := l[1].Figures["policy"]; ok || l[1].Code != "C00" || l[1].Region != "East" || l[1].Figures["debt"].Value != 80 {
 			t.Fatalf("%+v", l[1])
+		}
+		if a, b := l[1].Figures["unemployment"], l[2].Figures["unemployment"]; a != (WorldFig{"2025-01-01", 5.5, false}) || b != (WorldFig{"2024-01-01", 4.5, true}) {
+			t.Fatalf("%+v %+v", a, b)
 		}
 		if f := l[2].Figures; len(f) != 7 || f["policy"].Value != 3 || f["cpi"].Period != "2025-01-01" {
 			t.Fatalf("%+v", f)

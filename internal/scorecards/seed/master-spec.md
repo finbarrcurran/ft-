@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.174.0 · 2026-12-25** — latest change: EIA outlook forecasts removed (§13).
+> **Current version: v1.175.0 · 2026-12-25** — latest change: Unemployment projections removed (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.174.0 2026-12-25 -->
+<!-- reference_reviewed: v1.175.0 2026-12-25 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -124,6 +124,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | 0071 | `ticker_market_stats` | SC-57 — `ticker_market_stats` (52-week range, all-time high + history range, market cap, as-of, last error) |
 | 0072 | `ticker_stats_price` | FT-082 — price columns |
 | 0073 | `portfolio_cash` | FT-110 — `cash_value_usd` on `portfolio_value_history` |
+| 0087 | `ilo_unemployment` | `world_figures.modelled`; removes the 2025 unemployment projections (World Bank copy) and what was worked out from them |
 | 0086 | `eia_outlook_forecasts` | Removes the June-November 2026 points of seven EIA outlook series: forecasts stored as data |
 | 0085 | `world_figures` | ITC Wave 6, W6-03 — the newest figure of seven indicators for every country, replaced whole each Saturday |
 | 0084 | `stock_day_closes` | ITC Wave 5, W5-05 — two years of daily closes for the sector heatmap |
@@ -383,7 +384,8 @@ Daily SHADOW snapshots of free indicators; the locked composite, weights and ban
   - W5-04 Energy and food (schedule `weekly`: Saturdays, after the states): EIA crude, gasoline and distillate stocks and production, refinery runs and net imports, and rigs by region, monthly from EIA's outlook tables through DBnomics (`internal/series/dbnomics.go`, no key; forecasts dropped: a period counts once it had ended before the month DBnomics last read it, and for EIA's outlook before the month of the edition); weekly natural gas storage from EIA's own workbook; egg, dairy and meat prices from FRED. Charts open on the change. The two rig count charts and the seven charts from EIA's outlook are hidden (`hidden: true` in `web/macro-charts.js`) for want of a current source: DBnomics' copy is the June 2026 edition. Their series are kept and still fetched, up to May 2026 until a newer edition arrives. Not built, the source refuses automated requests: EIA weekly petroleum figures, Cushing and heating oil stocks (need a free EIA API key), the Baker Hughes oil rig count, USDA prospective plantings.
   - **International tab (Wave 6, W6-01):** new sub-tab in Macro & Markets: a table of the newest figure of each indicator for the US, euro area, UK, Japan and China with its period, and the charts behind the picker. Economies and indicators are data in `web/intl-charts.js`. Providers, none with a key: `oecd` (Data Explorer service; one question for all economies, at most one in 5 seconds), `bis` (bulk files; its query service is often down), `worldbank`, `eurostat`. A download is kept 20 minutes, so it serves every economy. A figure is grey once two normal releases are missed (`stale_after_days` 145 monthly, 350 quarterly, 1,100 yearly); nothing is carried forward.
   - **International tab, the rest (W6-02):** 27 more indicators, same table and picker. New providers without a key: `boj` (Bank of Japan time-series service) and `ons` (one question in 15 seconds). Euro-area lending rate, household expectations and the UK saving rate come from DBnomics' copies of ECB and ONS. Measures that differ between economies say so in the chart's note; an economy without a free comparable figure is a dash and is named.
-  - **World table and weighted averages (W6-03):** provider `world` works out a policy rate, inflation and unemployment average from BIS and World Bank data, weighted by the World Bank GDP in US dollars of the year before (two years before until that is published). Members are fixed in `internal/series/world_members.json` (37 and 39 economies with a complete BIS series since 2006, the euro area as one; about 90% of world GDP); unemployment takes every country with a figure. A member without a figure is left out of that period, never carried; a period needs 90% (policy rate) or 95% of the members' GDP, and the share of world GDP covered is stored beside each average. `world_figures` (migration 0085) holds the newest figure for every country: GDP, GDP per head, growth, inflation, unemployment (World Bank), policy rate, government debt (BIS); replaced whole on Saturdays after the weekly series, or by `ft world-figures`; `GET /api/world`.
+  - **World table and weighted averages (W6-03):** provider `world` works out a policy rate, inflation and unemployment average from BIS and World Bank data, weighted by the World Bank GDP in US dollars of the year before (two years before until that is published). Members are fixed in `internal/series/world_members.json` (37 and 39 economies with a complete BIS series since 2006, the euro area as one; about 90% of world GDP); unemployment takes the countries with a figure and a weight in every year from 2000 to 2024 (171, about 98% of world GDP) and ends in 2024, the last year with the same members. A member without a figure is left out of that period, never carried; a period needs 90% (policy rate) or 95% of the members' GDP, and the share of world GDP covered is stored beside each average. `world_figures` (migration 0085) holds the newest figure for every country: GDP, GDP per head, growth, inflation (World Bank), unemployment (ILO, with its year and `modelled` for an estimate), policy rate, government debt (BIS); replaced whole on Saturdays after the weekly series, or by `ft world-figures`; `GET /api/world`.
+  - **Yearly unemployment (`internal/series/ilo.go`, provider `ilo`, no key):** ILO's own file, which marks figures that rest on a country's data. From 2025 only marked figures are stored; older years keep ILO's modelled estimates, labelled "modelled" on screen (the series note, `world_figures.modelled`). China has no marked year, so its unemployment and youth unemployment end in 2024; its productivity too, because the World Bank's labour indicators (`SL.*`) are ILO estimates without the marks and are cut before 2025. The euro area is the 21 members' rates weighted by labour force; a year needs all of them. A file without marks is refused.
 - **Job 02:00 UTC, crypto display series (ITC Wave 4):** `crypto_seed.json`, schedule `crypto`; same switch, no snapshot, not in the alert checks, never read by the composite. Charts are entries of `web/crypto-charts.js`, behind the same "More charts" picker in Crypto Indicators; `more: '<chart id>'` in `macro-pages.js` opens a sub-tab on that chart.
   - **Derivatives** (sub-tab; `internal/series/derivs.go`): BTC and ETH USDT perpetuals on Binance, Bybit and OKX (public APIs, no key): funding per UTC day x 365, open interest in USD, share of accounts net long; Deribit options open interest and put/call ratio. Readings are at the end of the UTC day. Bybit publishes both sides of each contract, so it is halved. The open interest total needs all three exchanges; account shares are never averaged. Binance keeps 30 days and Deribit none, so those lines grow from the first run.
   - W2-01 Rates and credit: target range, 11 Treasury maturities, curve on any date (against 1 month and 1 year earlier), spreads, spread paths after each inversion and its end (inversion rule as in the price engine: 10 negative readings in a row, one start per 365 days; it ends at the first 10 readings in a row at or above zero), real rates, spreads and curve, breakevens, credit spreads.
@@ -500,13 +502,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.175.0 · 2026-12-25 · pass 205 · Yearly unemployment from the ILO's own file
+
+**Unemployment projections removed.** Yearly unemployment came from the World Bank, whose 2025 figures were ILO projections. It now comes from the ILO's file (provider `ilo`): real figures only from 2025, older modelled years labelled. The world table shows each country's year; the weighted average keeps the same 171 countries and ends in 2024. Migration 0087. Composite, weights and bands unchanged. Supersedes v1.174.0.
+
 ### v1.174.0 · 2026-12-25 · pass 204 · EIA outlook forecasts removed, nine energy charts hidden
 
 **EIA outlook forecasts removed.** Seven monthly EIA series showed June to November 2026 forecasts as data, because DBnomics' copy is the June edition. A month now counts only up to the edition; migration 0086 deletes the 42 stored points. Those seven charts and the two rig count charts are hidden for want of a current source; the series stay. Composite, weights and bands unchanged. Supersedes v1.173.0.
 
+
 ### v1.173.0 · 2026-12-25 · pass 203 · ITC Wave 6: International
 
 **ITC Wave 6: International (shadow).** New International sub-tab on Macro & Markets: a table of 42 indicators for the US, euro area, UK, Japan and China, each with its period, their charts behind the picker, a sortable world table of about 210 countries, and a GDP-weighted policy rate, inflation and unemployment with the share of world GDP covered (W6-01 to W6-03). 219 more series in `macro_seed.json`, fetched on Saturdays, from OECD, BIS, World Bank, Eurostat, Bank of Japan, ONS and DBnomics, none with a key. Migration 0085 adds `world_figures`. Composite, weights and bands unchanged. Supersedes v1.172.0.
+
 
 
 ### v1.172.0 · 2026-12-25 · pass 202 · ITC Wave 5: simulators, politics, company figures, energy, sector heatmap
@@ -515,9 +523,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.171.0 · 2026-12-25 · pass 201 · ITC Wave 4: more crypto charts
 
 **ITC Wave 4: more crypto charts (shadow).** More charts on Crypto Indicators behind the same "More charts" picker: futures and options, mining, supply and valuation, breadth, network activity, Ethereum and Hyperliquid (W4-01 to W4-07). 70 display series in `crypto_seed.json`, fetched at 02:00 UTC, with no snapshot and never read by the composite. Binance keeps 30 days of open interest and long/short figures; Deribit options and Hyperliquid open interest and volume have no history, so those grow from today. The Bitcoin hash rate unit is corrected to TH/s. Composite, weights and bands unchanged. Supersedes v1.170.0.
+
 
 
 
@@ -530,9 +540,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.169.0 · 2026-12-25 · pass 199 · Live card readings and a steadier cycle label
 
 **Live card readings and a steadier cycle label (shadow).** The four risk cards now show the newest published figures. `/api/series` adds `live` to the stored risk series: the same definitions run in memory without the publication delays (`internal/series/live.go`), never stored. Stored history, snapshots, charts and tests keep the delays, so what the record shows is still what could be known on the day. The business cycle label changes only after 3 months in a row in the new phase. No migration, new series, endpoint, alert or tab. Composite, weights and bands unchanged. Supersedes v1.168.0.
+
 
 
 
@@ -549,9 +561,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.167.0 · 2026-12-24 · pass 197 · ITC Wave 1, batch 2: sentiment and tracked-coin market cap
 
 **Sentiment and tracked-coin market cap (shadow).** Two blocks on Price & Risk: Fear & Greed, stablecoin supply and supply ratio; tracked-coin market cap, BTC share, altcoin season index and calculator (§8a). Tracked coins cover about 74% of the usual total. Nine new series (106 in all), a new 01:20 UTC job, migration 0081. No endpoint, alert or tab; composite unchanged. Supersedes v1.166.2.
+
 
 
 
@@ -572,21 +586,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.166.1 · 2026-12-23 · pass 195 · Members-only videos are skipped
-
-**The morning video job no longer fails on members-only videos.** They report `skipped (members only)`; other fetch errors still fail the run. No binary change. Supersedes v1.166.0.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.174.0 -->
+<!-- END FT-master-spec v1.175.0 -->

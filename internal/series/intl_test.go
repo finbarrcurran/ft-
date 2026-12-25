@@ -124,10 +124,13 @@ func TestWorldBank(t *testing.T) {
 		return 200, []byte(`[{"page":1,"pages":1},[{"countryiso3code":"CHN","date":"2025","value":4.615},{"countryiso3code":"CHN","date":"2024","value":4.571},{"countryiso3code":"USA","date":"2025","value":null}]]`)
 	})
 	p := newWorldBank(s.URL, nil, time.Millisecond)
-	if got := fetchText(t, p, "SL.X/CHN"); got != "2024-01-01=4.571 2025-01-01=4.615" {
+	if got := fetchText(t, p, "SL.X/CHN"); got != "2024-01-01=4.571" { // labour figures: projections from 2025
 		t.Fatal(got)
 	}
 	if got := fetchText(t, p, "SL.X/USA"); !strings.Contains(got, "no figures") {
+		t.Fatal(got)
+	}
+	if got := fetchText(t, p, "NY.X/CHN"); got != "2024-01-01=4.571 2025-01-01=4.615" {
 		t.Fatal(got)
 	}
 	for _, bad := range []string{`[{"message":[{"id":"120"}]}]`, `[{"pages":2},[]]`, `{}`} {

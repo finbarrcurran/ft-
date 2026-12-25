@@ -313,6 +313,14 @@ func (p *WorldBank) Fetch(ctx context.Context, def Def, since time.Time) ([]Obs,
 	if err != nil {
 		return nil, fmt.Errorf("world bank %s: %w", def.ProviderKey, err)
 	}
+	if strings.HasPrefix(ind, "SL.") {
+		// its labour figures are the ILO's modelled ones without the marks: the newest years may be projections
+		for i, x := range o {
+			if x.Date >= iloRealFrom {
+				return o[:i], nil
+			}
+		}
+	}
 	return o, nil
 }
 
