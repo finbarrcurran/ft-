@@ -11,4 +11,8 @@ for i in range(700):
     if below[i] and not below[i - 1]:
         j = next((k for k in range(i, 700) if not below[k]), None)
         sp.append([days[i], days[j] if j else None, (j or 699) - i, min((f(k, 30) / f(k, 60) - 1) * 100 for k in range(i, j or 700))])
-print(json.dumps({"hash": {"dates": days, "values": hash_}, "spells": sp}))
+a = {d: 1000 + 3 * i for i, d in enumerate(days)}
+b = {d: 50 - i / 100 for i, d in enumerate(days) if i >= 20 and i != 400}  # starts later, one day missing
+s0 = next(d for d in days if d >= days[400] and d in a and d in b)
+ix = {"a": a, "b": b, "start": days[400], "base": s0, "out": [[[d, v / m[s0] * 100] for d, v in m.items() if d >= s0] for m in (a, b)]}
+print(json.dumps({"index": ix, "hash": {"dates": days, "values": hash_}, "spells": sp}))

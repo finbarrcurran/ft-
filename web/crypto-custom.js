@@ -2,7 +2,7 @@
 
 import { makeChart, fetchHistory } from '/chart.js';
 import { renderTable } from '/price-engine.js';
-import { ribbons } from '/crypto-custom-math.js';
+import { ribbons, indexed } from '/crypto-custom-math.js';
 
 function slotIn(host) {
   const s = document.createElement('div');
@@ -32,4 +32,34 @@ async function hashRibbons(host, chart, ctx) {
   }));
 }
 
-export const CRYPTO_CUSTOM = { hashRibbons };
+// supplyIndex: coins in circulation of several networks, each 100 on a date the reader can change.
+async function supplyIndex(host, chart, ctx) {
+  const hists = await Promise.all(chart.series.map((s) => fetchHistory(s.id)));
+  if (ctx.gone()) return;
+  const bar = document.createElement('div');
+  bar.className = 'pe-controls';
+  const lab = document.createElement('label');
+  const pick = document.createElement('input');
+  pick.type = 'date';
+  pick.min = hists.map((h) => h.dates[0]).sort().pop();
+  pick.max = hists.map((h) => h.dates[h.dates.length - 1]).sort()[0];
+  pick.value = chart.from;
+  lab.append('Start (= 100) ', pick);
+  bar.append(lab);
+  host.append(bar);
+  const slot = slotIn(host);
+  const cfg = () => {
+    const x = indexed(hists, pick.value);
+    return {
+      title: `${chart.title}, ${x.base || pick.value} = 100`,
+      series: x.series.map((s, i) => ({ ...s, label: chart.series[i].label, unit: 'index' })),
+      lines: [{ y: 100 }],
+      range: 'max',
+      note: chart.note,
+    };
+  };
+  const plot = makeChart(slot, cfg());
+  pick.addEventListener('change', () => { if (pick.value && pick.validity.valid) plot.update(cfg()); });
+}
+
+export const CRYPTO_CUSTOM = { hashRibbons, supplyIndex };
