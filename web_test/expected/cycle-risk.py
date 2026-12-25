@@ -9,9 +9,13 @@ back = lambda y, m: (y, m - 6) if m > 6 else (y - 1, m + 6)
 name = {(1, 1): "Expansion", (1, 0): "Slowdown", (0, 0): "Contraction", (0, 1): "Recovery"}
 P = [(m, name[(int(V[m] >= 0), int(V[m] > V[back(*m)]))]) for m in M if back(*m) in V]
 rec = [V[m] < 0 for m in M if R.get(m) == 1]; exp = [V[m] >= 0 for m in M if R.get(m) == 0]
+# the label: replay each month from scratch, looking back at its last 3 months
+idx = lambda m: m[0] * 12 + m[1]
+ph = {idx(m): p for m, p in P}; lab = [P[0][1]]
+for m, p in P[1:]: lab.append(p if ph.get(idx(m) - 1) == p == ph.get(idx(m) - 2) else lab[-1])
 dec = {}
 for i, (m, p) in enumerate(P):
-    d = dec.setdefault(f"{m[0] // 10}0s", [0, 0]); d[0] += 1; d[1] += i > 0 and P[i - 1][1] != p
+    d = dec.setdefault(f"{m[0] // 10}0s", [0, 0, 0]); d[0] += 1; d[1] += i > 0 and P[i - 1][1] != p; d[2] += i > 0 and lab[i - 1] != lab[i]
 iso = lambda m, d=None: f"{m[0]}-{m[1]:02d}-{d or calendar.monthrange(*m)[1]:02d}"
 print(json.dumps({"score": {"dates": [iso(m) for m in M], "values": [V[m] for m in M]}, "usrec": {"dates": [iso(m, 1) for m in R], "values": list(R.values())},
-  "phases": [[iso(m), p] for m, p in P], "recession": [len(rec), 100 * sum(rec) / len(rec)], "expansion": [len(exp), 100 * sum(exp) / len(exp)], "decades": [[k, *v] for k, v in dec.items()]}))
+  "phases": [[iso(m), p, l] for (m, p), l in zip(P, lab)], "recession": [len(rec), 100 * sum(rec) / len(rec)], "expansion": [len(exp), 100 * sum(exp) / len(exp)], "decades": [[k, *v] for k, v in dec.items()]}))

@@ -69,6 +69,7 @@ type DeriveSpec struct {
 	Grid   string    `json:"grid,omitempty"` // asof: "month_end" samples each month's last day instead of every Friday
 	Rules  []string  `json:"rules,omitempty"`
 	Today  time.Time `json:"-"` // run date, set by the runner
+	Live   bool      `json:"-"` // asof, asof_on: end with a reading of the newest figures (live.go); never set for stored values
 
 	// BlankWhenStale: once the newest value is older than the series' stale limit, the API and the nightly snapshot give
 	// no current value instead of the last one. Stored history is untouched. Risk v2, its two groups and the risk dashboards use it.
