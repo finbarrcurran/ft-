@@ -52,3 +52,7 @@ test('month on month uses the month before only', () => {
   assert.deepEqual(m.dates, ['2026-02-01', '2026-05-01']);
   assert.ok(Math.abs(m.values[0] - 10) < 1e-9 && Math.abs(m.values[1] + 25) < 1e-9);
 });
+
+test('base100 sets the first value to 100', () => {
+  assert.deepEqual(applyTransform({ dates: ['1', '2'], values: [4, 5] }, 'base100').values, [100, 125]);
+});
