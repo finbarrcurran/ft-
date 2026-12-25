@@ -3,6 +3,7 @@
 
 import { makeChart, fetchHistory } from '/chart.js';
 import { renderTable } from '/price-engine.js';
+import { states } from '/macro-states.js';
 import { shiftDate, valueOn, curveOn, inversionEpisodes, pathOf, nextRecession, daysBetween, recessionStats } from '/macro-custom-math.js';
 
 const COLORS = ['#ffb840', '#10c87c', '#b48cff', '#40d0e0', '#f55070', '#d8a0a0', '#9fb870', '#8894c8', '#c89060', '#70b0a0'];
@@ -105,4 +106,4 @@ async function pastRecessions(host, chart, ctx) {
   }));
 }
 
-export const CUSTOM = { curve, inversion, recessionStats: pastRecessions };
+export const CUSTOM = { curve, inversion, recessionStats: pastRecessions, states };
