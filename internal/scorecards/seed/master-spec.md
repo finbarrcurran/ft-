@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.169.0 · 2026-12-25** — latest change: Live card readings and a steadier cycle label (shadow) (§13).
+> **Current version: v1.170.0 · 2026-12-25** — latest change: ITC Wave 2: more macro charts (shadow) (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.169.0 2026-12-25 -->
+<!-- reference_reviewed: v1.170.0 2026-12-25 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -124,6 +124,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | 0071 | `ticker_market_stats` | SC-57 — `ticker_market_stats` (52-week range, all-time high + history range, market cap, as-of, last error) |
 | 0072 | `ticker_stats_price` | FT-082 — price columns |
 | 0073 | `portfolio_cash` | FT-110 — `cash_value_usd` on `portfolio_value_history` |
+| 0082 | `series_schedule` | ITC Wave 2 — adds `schedule` and `snapshot` to `series_def`, so display series have their own jobs and are left out of `shadow_snapshots` (§8a) |
 | 0081 | `series_provider_open` | ITC Wave 1, W1-05 — rebuilds `series_def` (rows copied unchanged, foreign keys off during the swap) so any non-empty provider name is allowed; Go checks the list. Nothing else changes (§8a) |
 | 0080 | `series_provider_shiller` | ITC Phase 1A Stage 2 batch B — rebuilds `series_def` (rows copied unchanged, foreign keys off during the swap) so its provider list allows `shiller`. Nothing else changes (§8a) |
 | 0079 | `series_shadow` | ITC Phase 0 — `series_def`, `series_obs`, `series_state`, `shadow_snapshots`; pref `series_shadow_enabled` (ships off). Does not touch the crypto indicator tables (§8a) |
@@ -162,6 +163,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | Visser 46 (Part B) | refresh every 30 min; daily close 00:35 | ONE keyed `/coins/markets` call for the 42 index tokens into `crypto_index_snapshot`; the close appends from it, insert-only, skipping held coins (no call; above the soft stop ONE exempt `partb_dailyclose_exempt` call a day). Dormant unless `coingecko_partb_enabled` = `on`; gated before every call (key, month's keyed calls below `coingecko_partb_soft_stop`). CLI `ft visser46-backfill [--dry-run]`, `ft visser46-report` |
 | Shadow series (ITC Phase 0) | 00:45 | `series.RunDaily` (§8a): refresh the shared series, one `shadow_snapshots` row each. Own 15-min timeout; writes only its own tables; idle while the switch is off |
 | Tracked-coin market cap (ITC Wave 1) | 01:20 | `series.RunBasket` (§8a): one Coin Metrics download, the five `bk_*` series and `d_bk_log_trend_gap`. Own 15-min timeout; same shadow switch; the 00:45 job leaves these out |
+| Display series (ITC Wave 2) | 01:30 | `series.RunMacro` (§8a): national macro series every night, state series on Saturdays. Same shadow switch; no snapshot |
 | MSTR watch | Mon and Tue 14:00 | v1.158.0: fetches new Strategy 8-Ks from SEC (1 request/s, contact from `FT_SEC_CONTACT`; unset = no SEC call), recomputes the eight metrics and history into `mstr_watch/status.json` beside the DB (atomic). Two SEC block pages stop it and pause scheduled fetching until a manual `ft mstr-watch-refresh` succeeds. The refresh itself sends nothing; see MSTR watch alerts below. Thresholds: `internal/mstrwatch/config.json`; 10-Q/10-K anchors: `anchors.json` (update the top-level one each quarter and move the old one into `history.anchors`; a test checks this) |
 | MSTR watch alerts | every 5 min, sends only 09:00–10:00 UTC | v1.160.0 (Phase 4C): replays the weekly history in `status.json` and sends one Telegram message with the changes not yet sent (a metric's green/amber/red, or the funding health label). A change needs two weekly readings; #5 and #6 change at once, as does the label when they move it; a missing figure is no reading. A red in the solvency gate, or a stressed label, adds "Stop adding and review within a week." (display text; `rollup.action_on_red` stays blank). State: `mstr_watch/alerts.json` (no DB). The first run records the newest week and sends nothing; changes more than 21 days behind the newest week are dropped. Direct send, not through the connectivity monitor's overnight hold. No timing or DCA prompts |
 | Daily job | 04:00 | 365-day price history, calendar dates, beta, 12m vol, analyst forecasts, market stats (SC-57; a failed half keeps stored values; `ft market-stats-refresh`). CLI: `ft daily` |
@@ -456,7 +458,7 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 | SC-52 P2 transcripts | Full transcripts stored and searchable | **Built (v1.88.0).** Every complete package is stored by the daily sweep (and `ft transcripts sync`), digested or not; plain-text 22v Whisper transcripts load with `ft transcripts import` (SC-67, id `22v-<n>`, no timestamps). Keyword and phrase search only (FTS5): CLI, `GET /api/transcripts/search` and the `search_transcripts` connector tool; there is no search box in the web UI. |
 | SC-52 P1 login regime card | Jordi regime proposal on login | **Built (v1.92.0).** Cowen has no card (manual). |
 | SC-43 P3 / P4 | Mention-to-holdings linking (P3); digest query tool (P4) | **P3 built (SC-80/81), panel OFF:** `video_links` (nightly, exact alias/symbol or trusted resolved ticker; no fuzzy, no LLM; D6, D7) and the holding-detail panel "What Jordi & Cowen said" (`GET /api/holdings/{kind}/{id}/commentary`), off until `video_links_panel` = on, which waits for a 100-link audit at 98% precision. P4 not built. |
-| ITC indicator expansion, Phases 1-4 | Charts, tabs, Risk v2, cycle-phase layer, regime alerts, shared Telegram gate, scoring of shadow series | **Phase 0 (v1.147.0), Phase 1 charts and tabs (v1.149.0-v1.157.2) Risk v2 series and card (v1.161.0-v1.162.0) and the ITC Wave 1 price engine, its extra chart groups, S&P 500 valuation, sentiment and tracked-coin market cap (v1.163.0-v1.167.0), and the Wave 3 risk dashboards (v1.168.0-v1.169.0) built, §8a.** The rest waits on Fin. The 9e Phase 2/3 extras (MVRV-Z, Global M2, funding/OI, TOTAL3, backtest view, weights UI) are not built |
+| ITC indicator expansion, Phases 1-4 | Charts, tabs, Risk v2, cycle-phase layer, regime alerts, shared Telegram gate, scoring of shadow series | **Phase 0 (v1.147.0), Phase 1 charts and tabs (v1.149.0-v1.157.2) Risk v2 series and card (v1.161.0-v1.162.0) and the ITC Wave 1 price engine, its extra chart groups, S&P 500 valuation, sentiment and tracked-coin market cap (v1.163.0-v1.167.0), and the Wave 3 risk dashboards (v1.168.0-v1.169.0), Wave 2 (v1.170.0) built, §8a.** The rest waits on Fin. The 9e Phase 2/3 extras (MVRV-Z, Global M2, funding/OI, TOTAL3, backtest view, weights UI) are not built |
 | SC-04 batch automation | Thesis updates at scale | Parked pending Fin's decisions on model / scope / sourcing |
 | Cron scrapers (Farside) | Restore on the Lenovo, or replace | **Farside: fixed 2026-10-11** — three post-migration causes: cron logs pointed at `/var/log` (now `~curran/logs`); `curran` could not write `/var/lib/ft/data/{farside,capitol-trades}` (joined group `ft`, dirs `curran:ft` 2775; `/var/lib/ft` stays 750); Playwright and Chromium were missing (installed v1.60; all in `ops/scrapers/install.sh`, logrotate keeps 8 weekly logs). **Capitol Trades: replaced by Bargo (SC-47, 2026-10-11)** — the cron was removed. Farside: the ETF-flow **card** stays live regardless (FT ignores a cache file older than 36 h and fetches directly), but the **chart** reads the cache file with no freshness check, so a stale file shows silently |
 | Manual eToro statement fallback | Retire or keep as break-glass | Kept (permanent break-glass). Fixed 2026-10-11: wallet scoping, live units, SU/SU.PA matching, audit rows (see §5). Remaining limit: a statement can't see partial closes (when live data exists it no longer proposes updates from the statement). Still open: the performance importer's handling of multi-year statements (whole statement attributed to the End-Date year), "Income from Refunds" in the Financial Summary, and its €-only reconciliation warning — ai to spec |
@@ -476,13 +478,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.170.0 · 2026-12-25 · pass 200 · ITC Wave 2: more macro charts
+
+**ITC Wave 2: more macro charts (shadow).** About 135 more charts and tables on Macro & Markets, behind a "More charts" picker on each sub-tab; nothing new loads until one is chosen. Rates and credit, money and stress, inflation, labor, growth, recessions, housing, credit and debt, and the 50 states with DC (W2-01 to W2-09). 399 display series in `macro_seed.json`, fetched at 01:30 UTC (the state ones on Saturdays), with no snapshot and no alert check. Migration 0082 adds `schedule` and `snapshot` to `series_def`. Composite, weights and bands unchanged. Supersedes v1.169.0.
+
 ### v1.169.0 · 2026-12-25 · pass 199 · Live card readings and a steadier cycle label
 
 **Live card readings and a steadier cycle label (shadow).** The four risk cards now show the newest published figures. `/api/series` adds `live` to the stored risk series: the same definitions run in memory without the publication delays (`internal/series/live.go`), never stored. Stored history, snapshots, charts and tests keep the delays, so what the record shows is still what could be known on the day. The business cycle label changes only after 3 months in a row in the new phase. No migration, new series, endpoint, alert or tab. Composite, weights and bands unchanged. Supersedes v1.168.0.
 
+
 ### v1.168.0 · 2026-12-25 · pass 198 · ITC Wave 3: risk dashboards
 
 **Risk dashboards (shadow, not validated).** Recession risk, liquidity risk, S&P 500 risk and business cycle cards on Macro & Markets, and time-in-zone views on the Risk v2 card (§8a). 52 new series (158 in all: 4 FRED, 48 derived). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.167.0.
+
 
 
 ### v1.167.0 · 2026-12-24 · pass 197 · ITC Wave 1, batch 2: sentiment and tracked-coin market cap
@@ -491,9 +499,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.166.2 · 2026-12-23 · pass 196 · SC-54 row corrected
 
 **The spec now says chart frames are read for every new video.** §12 had called SC-54 a proof of concept on a handful of digests; the daily sweep and the Jordi watcher read every new public Jordi and Cowen video. Feeding the Cowen snapshot columns is still not built. Text only. Supersedes v1.166.1.
+
 
 
 
@@ -506,9 +516,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.166.0 · 2026-12-23 · pass 194 · BTC cycle score on the MSTR watch
 
 **BTC cycle score beside funding health (shadow, information only).** Score, zone, date and both groups on Crypto Indicators > MSTR watch, read from `/api/series` with the Risk v2 card's own code, plus a link to the full card. A stale input shows "No score" and why; funding health still shows (§8a). No combined verdict, prompt or alert; `/api/mstr-watch`, `status.json` and alerts unchanged. Supersedes v1.165.1.
+
 
 
 
@@ -525,9 +537,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.165.0 · 2026-12-23 · pass 192 · Jordi watcher and frame gap fill
 
 **New Jordi videos are filed automatically.** `jordi-watch.timer` (08:00, 15:00, 21:00 Dublin): package, frames to Drive, FT digest and frame read, transcript into the 22v brain, Telegram message (§12). Nothing new = no LLM call. The written report stays on request. Jordi packages also get a frame inside any stretch over 90 s without one. No binary change, migration or tab. Supersedes v1.164.0.
+
 
 
 
@@ -548,21 +562,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.163.0 · 2026-12-23 · pass 190 · ITC Wave 1, W1-01: price engine
-
-**Price engine (shadow).** One chart block with a picker for eight assets, on Price & Risk (BTC) and TradFi (S&P 500): moving averages, support band, golden/death crosses, Mayer multiple, fall from the high, RSI (§8a). Replaces the old BTC and S&P price and drawdown panels. One new stored series, `cm_eth_price_usd`. No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.162.0.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.169.0 -->
+<!-- END FT-master-spec v1.170.0 -->
