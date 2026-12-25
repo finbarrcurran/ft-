@@ -53,10 +53,16 @@ func (d *DBnomics) Fetch(ctx context.Context, def Def, since time.Time) ([]Obs, 
 	return o, nil
 }
 
+const eiaOutlook = "EIA/STEO"
+
 // parseDBnomics drops forecasts: a period counts only if it had ended before the month in which DBnomics last read the
-// source (EIA's outlook and the IMF's run years ahead in the same series).
+// source (EIA's outlook and the IMF's run years ahead in the same series). For EIA's outlook it must have ended before the
+// month of the edition: DBnomics can re-read an old edition for months, and what that calls the future is still a forecast.
 func parseDBnomics(body []byte, now time.Time) ([]Obs, error) {
 	var env struct {
+		Datasets map[string]struct {
+			Updated time.Time `json:"updated_at"`
+		} `json:"datasets"`
 		Series struct {
 			Docs []struct {
 				Frequency string            `json:"@frequency"`
@@ -79,6 +85,14 @@ func parseDBnomics(body []byte, now time.Time) ([]Obs, error) {
 	read := now.UTC()
 	if !s.Indexed.IsZero() && s.Indexed.Before(read) {
 		read = s.Indexed.UTC()
+	}
+	if ed, ok := env.Datasets[eiaOutlook]; ok {
+		if ed.Updated.IsZero() {
+			return nil, errors.New("no edition date: forecasts cannot be told from data")
+		}
+		if ed.Updated.Before(read) {
+			read = ed.Updated.UTC()
+		}
 	}
 	limit := time.Date(read.Year(), read.Month(), 1, 0, 0, 0, 0, time.UTC)
 	step := map[string][2]int{"annual": {12, 0}, "bi-annual": {6, 0}, "quarterly": {3, 0}, "monthly": {1, 0}, "weekly": {0, 7}, "daily": {0, 1}}[s.Frequency]
