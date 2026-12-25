@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.167.0 · 2026-12-24** — latest change: Sentiment and tracked-coin market cap (shadow) (§13).
+> **Current version: v1.169.0 · 2026-12-25** — latest change: Live card readings and a steadier cycle label (shadow) (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.167.0 2026-12-24 -->
+<!-- reference_reviewed: v1.169.0 2026-12-25 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -353,7 +353,7 @@ Standalone Node 22 daemon at `/opt/ft-bot/`, system user `ft-bot`. Bearer-token 
 
 ## 8a. Shared series layer and shadow snapshots (ITC Phase 0)
 
-Daily SHADOW snapshots of free indicators; the locked composite, weights and bands are untouched. Package `internal/series`, migration 0079 (0080 adds the `shiller` provider; 0081 leaves the provider list to the Go check), seed list `internal/cryptoindicators/definitions/series_seed.json` (106 series since v1.167.0: Fear & Greed, two stablecoin series and six tracked-coin series; before that 97 since v1.164.0: ITC Wave 1 added `shiller_cpi` and six `d_{btc,eth}_*` regression ratios; before that 90 since v1.163.0: the price engine added the ETH price; before that 89 since v1.161.0: Risk v2 added 11, below; before that 78 since v1.151.0: batch B added 10 — Shiller's CAPE, total-return CAPE, excess CAPE yield (his equity risk premium measure), 10-year yield, S&P price, dividends and earnings; BTC market cap expanding standard deviation and the MVRV Z-score; US net liquidity; before that 68 since v1.150.0: Phase 1A Stage 2 batch A added 26 — credit spreads (ICE BofA high-yield and investment-grade, history from Dec 2023 only, said so in the series note), NFCI, STLFSI4, VIX, PCE, core PCE, core CPI and PPI all commodities (PPIACO) with year-over-year versions, unemployment, payrolls and their monthly change, jobless claims, recession probability, Sahm rule, real GDP and its year-over-year, industrial production, consumer sentiment, advance retail sales, and BTC unrealized profit and NUPL derived from existing series; before that 42 since v1.149.0: the 23 of Phase 0 plus Stage 1 of Phase 1A — 5 more Coin Metrics BTC series (active addresses, transactions, fees, price, supply), 3 derived (fees in USD, Puell multiple and its 365-day mean) and 11 FRED (Treasury yields, effective funds rate, real yield, breakeven, Fed assets, reverse repo, TGA, broad dollar, NBER recession flag)). 
+Daily SHADOW snapshots of free indicators; the locked composite, weights and bands are untouched. Package `internal/series`, migration 0079 (0080 adds the `shiller` provider; 0081 leaves the provider list to the Go check), seed list `internal/cryptoindicators/definitions/series_seed.json` (158 series since v1.168.0: 4 FRED series and 48 derived ones for the Wave 3 risk dashboards; before that 106 since v1.167.0: Fear & Greed, two stablecoin series and six tracked-coin series; before that 97 since v1.164.0: ITC Wave 1 added `shiller_cpi` and six `d_{btc,eth}_*` regression ratios; before that 90 since v1.163.0: the price engine added the ETH price; before that 89 since v1.161.0: Risk v2 added 11, below; before that 78 since v1.151.0: batch B added 10 — Shiller's CAPE, total-return CAPE, excess CAPE yield (his equity risk premium measure), 10-year yield, S&P price, dividends and earnings; BTC market cap expanding standard deviation and the MVRV Z-score; US net liquidity; before that 68 since v1.150.0: Phase 1A Stage 2 batch A added 26 — credit spreads (ICE BofA high-yield and investment-grade, history from Dec 2023 only, said so in the series note), NFCI, STLFSI4, VIX, PCE, core PCE, core CPI and PPI all commodities (PPIACO) with year-over-year versions, unemployment, payrolls and their monthly change, jobless claims, recession probability, Sahm rule, real GDP and its year-over-year, industrial production, consumer sentiment, advance retail sales, and BTC unrealized profit and NUPL derived from existing series; before that 42 since v1.149.0: the 23 of Phase 0 plus Stage 1 of Phase 1A — 5 more Coin Metrics BTC series (active addresses, transactions, fees, price, supply), 3 derived (fees in USD, Puell multiple and its 365-day mean) and 11 FRED (Treasury yields, effective funds rate, real yield, breakeven, Fed assets, reverse repo, TGA, broad dollar, NBER recession flag)). 
 
 - **Tables:** `series_def` (registry), `series_obs` (raw and derived, PK series+date, upsert on revision), `series_state` (freshness, last error), `shadow_snapshots` (latest value per enabled series per day, `score` NULL).
 - **A series is a definition:** the seed syncs into `series_def` at boot (never deletes; a hand-inserted row is picked up). Derived series are JSON transforms (ratio, difference, product, yoy, change, rolling mean, expanding percentile, expanding standard deviation, expanding z-score, linear combination with one scale coefficient per input, running sum, drawdown from the running high, log-trend gap, mean of started inputs), causal: the value at D never changes when later data arrives (unit-tested for the new ops by running them on a prefix and on the whole series).
@@ -363,7 +363,7 @@ Daily SHADOW snapshots of free indicators; the locked composite, weights and ban
 - **S&P 500 valuation (ITC Wave 1, v1.164.0, shadow):** `web/valuation.js` on Macro & Markets > TradFi, worked out in the browser from the Shiller columns and FRED DFII10: CAPE, total-return CAPE, excess CAPE yield, trailing PE, earnings and dividend yield, equity risk premium (from 2003), and real price, earnings, dividends and total return. Each has its past-only percentile (120 months first; the provisional month left out). Ratios stop where Shiller's earnings or dividends stop. `shiller_cpi` is stored for this.
 - **Sentiment and stablecoins (ITC Wave 1, v1.167.0, shadow):** `web/sentiment.js` on Crypto Indicators > Price & Risk: Fear & Greed with a 90-value average and BTC, stablecoin supply (all dollar-pegged, and USDT) with its 30-day change, and the supply ratio (BTC market cap / all stablecoins). Own shadow series `am_fear_greed` (alternative.me, from 2018-02-01), `dl_stablecoins_usd` and `dl_usdt_usd` (DefiLlama, from 2017-11-29), fetched by the 00:45 job; the composite's own inputs are separate. Missing days stay gaps. Migration 0081 leaves the list of series providers to the Go check.
 - **Tracked-coin market cap (ITC Wave 1, v1.167.0, shadow):** `web/market.js` on Crypto Indicators > Price & Risk: total with its past-data-only log trend, distance from trend, BTC share beside FT's stored CoinGecko dominance, altcoin market cap, altcoin season index (50 largest, 90-day gain against BTC, 30 needed), and a market cap calculator. Own job at 01:20 UTC (`RunBasket`, same shadow switch); the 00:45 job leaves it out. Coins: `internal/series/basket_coins.json` (76, no stablecoins, wrapped, gold-backed or duplicate-chain entries). Stored: `bk_total_usd`, `bk_btc_share`, `bk_eth_share`, `bk_alt_index`, `bk_coins`, `d_bk_log_trend_gap`. A day is held back while a coin worth over 1% of the last total has been missing for 7 days or less. On 2026-12-21 the total was 74% of CoinGecko's and BTC's share 73% against 54%: free data has no SOL or TRX, and no BNB after April 2019.
-- **Risk dashboards (ITC Wave 3, shadow, not validated):** cards at the top of the Macro & Markets sub-tabs (`web/dash.js`), stored nightly, blank while an input is stale. Inputs are sampled every Friday as they were known then (op `asof`): monthly figures from one month after their month ends, quarterly surveys 3 months after their date, weekly ones 7 days later. History uses revised data and flatters the record. **Live reading:** `/api/series` also gives these series `live` (`internal/series/live.go`): the same definitions run in memory with the newest published figures, no delay (the yield curve still counts finished months), not stored. The cards show it; stored history, snapshots, charts and tests keep the delays.
+- **Risk dashboards (ITC Wave 3, v1.168.0, shadow, not validated):** cards at the top of the Macro & Markets sub-tabs (`web/dash.js`), stored nightly, blank while an input is stale. Inputs are sampled every Friday as they were known then (op `asof`): monthly figures from one month after their month ends, quarterly surveys 3 months after their date, weekly ones 7 days later. History uses revised data and flatters the record. **Live reading (v1.169.0):** `/api/series` also gives these series `live` (`internal/series/live.go`): the same definitions run in memory with the newest published figures, no delay (the yield curve still counts finished months), not stored. The cards show it; stored history, snapshots, charts and tests keep the delays.
   - **Recession risk** (Growth & Labor, `recession.js`): two counts, never merged. Early warning `d_rec_early_count`: curve inverted in 3+ of 18 months, bank tightening above 20%, NFCI above 0, permits down 10%+. Now `d_rec_now_count`: Sahm 0.5+, industrial production below a year earlier, payrolls falling over 3 months, claims up 15%+. New FRED series: `fred_permit` (PERMIT), `fred_drtscilm` (DRTSCILM).
   - **Liquidity risk** (Rates & Liquidity, `liquidity.js`): `d_liq_score`, weekly, 0 to 100, high = tight: the mean expanding percentile (156 weeks first) of net liquidity over 13 weeks and M2 year on year (both turned round), NFCI, the broad dollar over 13 weeks and the 10-year real yield over 13 weeks. Zones on the rounded score: 0-30 Loose, 31-69 Neutral, 70-100 Tight.
   - **S&P 500 risk** (TradFi, `spx-risk.js`): `d_spx_risk_score`, daily, 0 to 100, high = stretched: the mean of a price group (percentiles of price / 1,000-close average, fall from the high, gap from a constant-growth line; 2,520 closes first) and a valuation group (percentiles of CAPE and of the excess CAPE yield turned round; 120 months first, finalised months, stale after 100 days). Zones: 0-25 Low, 26-69 Mid, 70-100 High.
@@ -450,7 +450,7 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 | SC-52 P2 transcripts | Full transcripts stored and searchable | **Built (v1.88.0).** Every complete package is stored by the daily sweep (and `ft transcripts sync`), digested or not; plain-text 22v Whisper transcripts load with `ft transcripts import` (SC-67, id `22v-<n>`, no timestamps). Keyword and phrase search only (FTS5): CLI, `GET /api/transcripts/search` and the `search_transcripts` connector tool; there is no search box in the web UI. |
 | SC-52 P1 login regime card | Jordi regime proposal on login | **Built (v1.92.0).** Cowen has no card (manual). |
 | SC-43 P3 / P4 | Mention-to-holdings linking (P3); digest query tool (P4) | **P3 built (SC-80/81), panel OFF:** `video_links` (nightly, exact alias/symbol or trusted resolved ticker; no fuzzy, no LLM; D6, D7) and the holding-detail panel "What Jordi & Cowen said" (`GET /api/holdings/{kind}/{id}/commentary`), off until `video_links_panel` = on, which waits for a 100-link audit at 98% precision. P4 not built. |
-| ITC indicator expansion, Phases 1-4 | Charts, tabs, Risk v2, cycle-phase layer, regime alerts, shared Telegram gate, scoring of shadow series | **Phase 0 (v1.147.0), Phase 1 charts and tabs (v1.149.0-v1.157.2) Risk v2 series and card (v1.161.0-v1.162.0) and the ITC Wave 1 price engine, its extra chart groups, S&P 500 valuation, sentiment and tracked-coin market cap (v1.163.0-v1.167.0) built, §8a.** The rest waits on Fin. The 9e Phase 2/3 extras (MVRV-Z, Global M2, funding/OI, TOTAL3, backtest view, weights UI) are not built |
+| ITC indicator expansion, Phases 1-4 | Charts, tabs, Risk v2, cycle-phase layer, regime alerts, shared Telegram gate, scoring of shadow series | **Phase 0 (v1.147.0), Phase 1 charts and tabs (v1.149.0-v1.157.2) Risk v2 series and card (v1.161.0-v1.162.0) and the ITC Wave 1 price engine, its extra chart groups, S&P 500 valuation, sentiment and tracked-coin market cap (v1.163.0-v1.167.0), and the Wave 3 risk dashboards (v1.168.0-v1.169.0) built, §8a.** The rest waits on Fin. The 9e Phase 2/3 extras (MVRV-Z, Global M2, funding/OI, TOTAL3, backtest view, weights UI) are not built |
 | SC-04 batch automation | Thesis updates at scale | Parked pending Fin's decisions on model / scope / sourcing |
 | Cron scrapers (Farside) | Restore on the Lenovo, or replace | **Farside: fixed 2026-10-11** — three post-migration causes: cron logs pointed at `/var/log` (now `~curran/logs`); `curran` could not write `/var/lib/ft/data/{farside,capitol-trades}` (joined group `ft`, dirs `curran:ft` 2775; `/var/lib/ft` stays 750); Playwright and Chromium were missing (installed v1.60; all in `ops/scrapers/install.sh`, logrotate keeps 8 weekly logs). **Capitol Trades: replaced by Bargo (SC-47, 2026-10-11)** — the cron was removed. Farside: the ETF-flow **card** stays live regardless (FT ignores a cache file older than 36 h and fetches directly), but the **chart** reads the cache file with no freshness check, so a stale file shows silently |
 | Manual eToro statement fallback | Retire or keep as break-glass | Kept (permanent break-glass). Fixed 2026-10-11: wallet scoping, live units, SU/SU.PA matching, audit rows (see §5). Remaining limit: a statement can't see partial closes (when live data exists it no longer proposes updates from the statement). Still open: the performance importer's handling of multi-year statements (whole statement attributed to the End-Date year), "Income from Refunds" in the Financial Summary, and its €-only reconciliation warning — ai to spec |
@@ -470,18 +470,33 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.169.0 · 2026-12-25 · pass 199 · Live card readings and a steadier cycle label
+
+**Live card readings and a steadier cycle label (shadow).** The four risk cards now show the newest published figures. `/api/series` adds `live` to the stored risk series: the same definitions run in memory without the publication delays (`internal/series/live.go`), never stored. Stored history, snapshots, charts and tests keep the delays, so what the record shows is still what could be known on the day. The business cycle label changes only after 3 months in a row in the new phase. No migration, new series, endpoint, alert or tab. Composite, weights and bands unchanged. Supersedes v1.168.0.
+
+### v1.168.0 · 2026-12-25 · pass 198 · ITC Wave 3: risk dashboards
+
+**Risk dashboards (shadow, not validated).** Recession risk, liquidity risk, S&P 500 risk and business cycle cards on Macro & Markets, and time-in-zone views on the Risk v2 card (§8a). 52 new series (158 in all: 4 FRED, 48 derived). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.167.0.
+
+
 ### v1.167.0 · 2026-12-24 · pass 197 · ITC Wave 1, batch 2: sentiment and tracked-coin market cap
 
 **Sentiment and tracked-coin market cap (shadow).** Two blocks on Price & Risk: Fear & Greed, stablecoin supply and supply ratio; tracked-coin market cap, BTC share, altcoin season index and calculator (§8a). Tracked coins cover about 74% of the usual total. Nine new series (106 in all), a new 01:20 UTC job, migration 0081. No endpoint, alert or tab; composite unchanged. Supersedes v1.166.2.
+
+
 
 ### v1.166.2 · 2026-12-23 · pass 196 · SC-54 row corrected
 
 **The spec now says chart frames are read for every new video.** §12 had called SC-54 a proof of concept on a handful of digests; the daily sweep and the Jordi watcher read every new public Jordi and Cowen video. Feeding the Cowen snapshot columns is still not built. Text only. Supersedes v1.166.1.
 
 
+
+
 ### v1.166.1 · 2026-12-23 · pass 195 · Members-only videos are skipped
 
 **The morning video job no longer fails on members-only videos.** They report `skipped (members only)`; other fetch errors still fail the run. No binary change. Supersedes v1.166.0.
+
+
 
 
 
@@ -492,9 +507,13 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
+
 ### v1.165.1 · 2026-12-23 · pass 193 · Risk v2 card: one date for groups and inputs
 
 **Risk v2 card values as at the score's date.** Both groups and all five inputs are shown as at the score's date, so they average to it; before, price values were a day newer than the score (§8a). Groups and percentiles show one decimal. With no score, rows keep their own newest date. Card only: score, series and composite unchanged. Supersedes v1.165.0.
+
+
 
 
 
@@ -509,9 +528,13 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
+
 ### v1.164.0 · 2026-12-23 · pass 191 · ITC Wave 1, batch 1: chart groups and valuation
 
 **Price engine groups and S&P 500 valuation (shadow).** Momentum, volatility, correlation, ratios; log regression, rainbow, FT corridor; returns and seasonality; cycle and event ROI; extras, all in the price engine. S&P 500 valuation on TradFi replaces the two CAPE panels (§8a). Seven new stored series (97 in all). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.163.0.
+
+
 
 
 
@@ -530,33 +553,10 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.162.0 · 2026-12-22 · pass 189 · Risk v2 phase R2: BTC cycle score card
-
-**Risk v2 card (shadow, not validated).** Read-only card at the top of Crypto Indicators > Price & Risk: score, zone, groups, inputs with percentiles, day counts, zone history and the "where it would have misled" table. A stale input shows "No score" and why (§8a). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.161.1.
-
-
-
-
-
-
-
-
-
-### v1.161.1 · 2026-12-22 · pass 188 · Spec correction: monthly LLM cap
-
-**Documentation only.** §1 now gives the live monthly LLM cap, $15 (code default $5); daily cap unchanged at $0.50. No code, setting or schema change. Supersedes v1.161.0.
-
-
-
-
-
-
-
-
 
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.167.0 -->
+<!-- END FT-master-spec v1.169.0 -->
