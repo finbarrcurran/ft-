@@ -100,4 +100,5 @@ export const CRYPTO_PAGES = [
   },
   // more: a chart id opens the picker on that chart
   { id: 'derivatives', label: 'Derivatives', more: 'btc-funding', panels: [] },
+  { id: 'breadth', label: 'Breadth', more: 'above-ma', panels: [] },
 ];
