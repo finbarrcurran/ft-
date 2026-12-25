@@ -269,7 +269,9 @@ func (r *Runner) deriveOne(ctx context.Context, d Def, opt Options) Result {
 		}
 		in[id] = obs
 	}
-	out, err := Derive(*d.Derive, in)
+	spec := *d.Derive
+	spec.Today = r.now()
+	out, err := Derive(spec, in)
 	if err != nil {
 		res.Err = truncate(err.Error(), 300)
 		r.setState(ctx, d, "", res.Err)

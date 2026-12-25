@@ -5830,6 +5830,9 @@ body.demo-active a[href^="/api/export.csv"] { display: none !important; }
 .rv2-details summary { cursor: pointer; color: rgb(var(--color-text-muted)); }
 .rv2-details dt { font-weight: 600; margin-top: 0.4rem; }
 .rv2-details dd { margin: 0; color: rgb(var(--color-text-muted)); }
+.dash-good { color: rgb(var(--color-green)); }
+.dash-mid { color: rgb(var(--color-amber)); }
+.dash-bad { color: rgb(var(--color-red)); }
 .rv2-misled h4 { margin: 0.4rem 0 0.3rem; font-size: 0.88rem; }
 
 /* ----- MSTR watch (Crypto Indicators sub-tab) ------------------------- */

@@ -71,7 +71,7 @@ export async function loadAsset(id) {
   };
 }
 
-function renderTable(t) {
+export function renderTable(t) {
   const box = el('div', 'pe-table');
   if (t.title) box.append(el('h4', null, t.title));
   const wrap = el('div', 'macro-table-wrap');
@@ -85,7 +85,7 @@ function renderTable(t) {
     const tr = el('tr');
     row.forEach((c, i) => {
       const cell = c !== null && typeof c === 'object' ? c : { text: c };
-      const td = el('td', cell.cls || (i ? 'num' : null), cell.text === null || cell.text === undefined ? '–' : String(cell.text));
+      const td = el('td', cell.cls ?? (i ? 'num' : null), cell.text === null || cell.text === undefined ? '–' : String(cell.text));
       if (cell.bg) td.style.background = cell.bg;
       tr.append(td);
     });

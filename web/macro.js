@@ -13,6 +13,13 @@ import { renderPriceEngine } from '/price-engine.js';
 import { renderSentiment } from '/sentiment.js';
 import { renderMarket } from '/market.js';
 import { renderValuation } from '/valuation.js';
+import { guard } from '/dash.js';
+import { renderRecession } from '/recession.js';
+
+// The risk dashboards a page can ask for by name (dash: [...] in macro-pages.js), drawn at the top in that order.
+const DASHBOARDS = {
+  recession: ['Recession risk', renderRecession],
+};
 
 const BANNER = `${SHADOW_LABEL}. Free public data, shown for research. Personal use only, not investment advice.`;
 
@@ -161,6 +168,11 @@ export async function renderPage(body, page) {
   }
   if (body.dataset.token !== token) return;
   loading.remove();
+  for (const name of page.dash || []) {
+    const [title, render] = DASHBOARDS[name];
+    await guard(body, title, () => render(body, list));
+    if (body.dataset.token !== token) return;
+  }
   if (page.riskV2) {
     await renderRiskV2(body, list);
     if (body.dataset.token !== token) return;
