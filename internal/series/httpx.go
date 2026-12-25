@@ -1,6 +1,7 @@
 package series
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -52,6 +53,15 @@ type getter struct {
 }
 
 func (g *getter) get(ctx context.Context, u string) ([]byte, error) {
+	return g.do(ctx, http.MethodGet, u, nil)
+}
+
+// post sends a JSON question, for an API that reads that way. It must be safe to repeat.
+func (g *getter) post(ctx context.Context, u string, payload []byte) ([]byte, error) {
+	return g.do(ctx, http.MethodPost, u, payload)
+}
+
+func (g *getter) do(ctx context.Context, method, u string, payload []byte) ([]byte, error) {
 	attempts := g.retries + 1
 	back := g.backoff
 	var last error
@@ -61,12 +71,15 @@ func (g *getter) get(ctx context.Context, u string) ([]byte, error) {
 				return nil, err
 			}
 		}
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+		req, err := http.NewRequestWithContext(ctx, method, u, bytes.NewReader(payload))
 		if err != nil {
 			return nil, cleanErr(err, g.secrets...)
 		}
 		req.Header.Set("User-Agent", userAgent)
 		req.Header.Set("Accept", "application/json")
+		if method == http.MethodPost {
+			req.Header.Set("Content-Type", "application/json")
+		}
 		for k, v := range g.headers {
 			req.Header.Set(k, v)
 		}

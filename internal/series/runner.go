@@ -43,7 +43,8 @@ func NewRunner(db *sql.DB, fredKey string) *Runner {
 			ProviderMempool: NewMempool(),
 			ProviderBreadth: NewBreadth(NewCoinMetrics()),
 
-			ProviderBlockchain: NewBlockchainCom(),
+			ProviderBlockchain:  NewBlockchainCom(),
+			ProviderHyperliquid: NewHyperliquid(),
 		},
 		Now:     time.Now,
 		Overlap: 7 * 24 * time.Hour,
