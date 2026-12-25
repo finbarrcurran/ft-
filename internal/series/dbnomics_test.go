@@ -40,6 +40,25 @@ func TestDBnomicsDropsForecastsAndBlanks(t *testing.T) {
 	}
 }
 
+func TestDBnomicsStopsAtTheEditionOfTheOutlook(t *testing.T) {
+	now := time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC)
+	doc := func(dataset string) []byte {
+		series := fmt.Sprintf(dbDoc, "monthly", "2026-12-09T02:55:18.781Z", `"2026-04-01","2026-05-01","2026-06-01","2026-11-01"`, `1,2,3,4`)
+		return []byte(`{"datasets":{` + dataset + `},` + strings.TrimPrefix(series, "{"))
+	}
+	// the June edition, read again in December: June and later are its forecasts
+	o, err := parseDBnomics(doc(`"EIA/STEO":{"updated_at":"2026-06-09T16:02:19-04:00"}`), now)
+	if err != nil || len(o) != 2 || o[1].Date != "2026-05-01" {
+		t.Fatalf("%v %v", o, err)
+	}
+	if o, err := parseDBnomics(doc(`"EIA/STEO":{}`), now); err == nil {
+		t.Fatalf("no edition date, yet %v", o)
+	}
+	if o, err := parseDBnomics(doc(`"ECB/MIR":{"updated_at":"2026-06-09T16:02:19-04:00"}`), now); err != nil || len(o) != 4 {
+		t.Fatalf("other datasets keep the read date: %v %v", o, err)
+	}
+}
+
 func TestDBnomicsFetch(t *testing.T) {
 	calls := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

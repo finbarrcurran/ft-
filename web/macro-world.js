@@ -3,7 +3,7 @@
 
 import { fmtNum } from '/chartmath.js';
 import { periodText } from '/intl-charts.js';
-import { COLUMNS, sortRows, shades } from '/macro-world-math.js';
+import { COLUMNS, figureWhen, sortRows, shades } from '/macro-world-math.js';
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -38,7 +38,7 @@ export async function world(host, chart, ctx) {
   }
   bar.append(pick);
   const wrap = el('div', 'macro-table-wrap world-wrap');
-  host.append(bar, wrap, el('div', 'macro-note', 'Red: the high end of the countries shown (for growth, the low end). Growth, inflation, unemployment and GDP are yearly, from the World Bank; policy rate and debt are newer, from BIS, for about 40 economies. Euro-area members share one policy rate, shown for the euro area. Point at a figure for its period.'),
+  host.append(bar, wrap, el('div', 'macro-note', 'Red: the high end of the countries shown (for growth, the low end). Growth, inflation and GDP are yearly, from the World Bank. Unemployment is yearly, from the ILO, with its year: from 2025 only figures from a country’s own data; “modelled” is an ILO estimate for an earlier year. Policy rate and debt are newer, from BIS, for about 40 economies. Euro-area members share one policy rate, shown for the euro area. Point at a figure for its period.'),
     el('div', 'macro-note', 'Shadow: not in the composite. Personal use only, not investment advice.'));
 
   const draw = () => {
@@ -68,7 +68,8 @@ export async function world(host, chart, ctx) {
       for (const col of COLUMNS) {
         const f = c.figures[col.key];
         const td = el('td', f ? 'num' : 'num dim', f ? fmtNum(f.value, col.unit) : '–');
-        if (f) td.title = `${c.name}, ${col.label}: ${when(col.key, f.period)}`;
+        if (f) td.title = `${c.name}, ${col.label}: ${figureWhen(f, when(col.key, f.period))}`;
+        if (f && col.year) td.append(el('span', 'intl-period', figureWhen(f, when(col.key, f.period))));
         const s = shade.get(col.key).get(c.code);
         if (s !== undefined) td.style.background = s >= 0.5 ? `rgba(245,80,110,${((s - 0.5) * 0.7).toFixed(2)})` : `rgba(16,200,124,${((0.5 - s) * 0.5).toFixed(2)})`;
         tr.append(td);

@@ -3,7 +3,7 @@
 
 import { makeChart, fetchHistory, seriesFor } from '/chart.js';
 import { applyTransform, minusSeries } from '/chartmath.js';
-import { CHARTS } from '/macro-charts.js';
+import { CHARTS, offered } from '/macro-charts.js';
 import { CRYPTO_CHARTS } from '/crypto-charts.js';
 import { INTL_CHARTS, periodOf } from '/intl-charts.js';
 import { CUSTOM } from '/macro-custom.js';
@@ -74,7 +74,7 @@ async function plain(host, chart, ctx) {
 /** renderMore(host, { page, list, recessions, table, open }) adds the picker. table is macro.js's series table; open is the id
  * of the chart to start with (nothing loads without it). */
 export function renderMore(host, { page, list, recessions, table, open }) {
-  const charts = [...CHARTS, ...CRYPTO_CHARTS, ...INTL_CHARTS].filter((c) => c.page === page);
+  const charts = offered([...CHARTS, ...CRYPTO_CHARTS, ...INTL_CHARTS], page);
   if (!charts.length) return;
   const box = el('section', 'pe-card');
   const bar = el('div', 'pe-controls');

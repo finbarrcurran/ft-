@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import './loader.mjs';
 
-const macroCharts = (await import('../web/macro-charts.js')).CHARTS;
+const { CHARTS: macroCharts, offered } = await import('../web/macro-charts.js');
 const { CRYPTO_CHARTS } = await import('../web/crypto-charts.js');
 const { INTL_CHARTS } = await import('../web/intl-charts.js');
 const CHARTS = [...macroCharts, ...CRYPTO_CHARTS, ...INTL_CHARTS];
@@ -51,6 +51,11 @@ test('year on year and trailing sums match a separate calculation, and never use
   const n = 800;
   const part = applyTransform({ dates: E.daily.dates.slice(0, n), values: E.daily.values.slice(0, n) }, 'yoy');
   assert.deepEqual(part.values, applyTransform(E.daily, 'yoy').values.slice(0, part.values.length));
+});
+
+test('hidden charts are not offered; every other chart is', () => {
+  const shown = new Set([...MACRO_PAGES, ...CRYPTO_PAGES].flatMap((p) => offered(CHARTS, p.id).map((c) => c.id)));
+  assert.deepEqual(CHARTS.filter((c) => !shown.has(c.id)).map((c) => c.id), ['eia-crude-stocks', 'eia-crude-imports', 'eia-refinery', 'eia-gasoline-stocks', 'eia-gasoline-output', 'eia-distillate-stocks', 'eia-distillate-output', 'rigs', 'rigs-regions']);
 });
 
 test('a page that opens on a chart names one of its own', () => {
