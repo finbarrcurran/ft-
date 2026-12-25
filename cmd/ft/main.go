@@ -559,7 +559,7 @@ func runServe() {
 	}()
 
 	// Jordi-46 Part B: ONE keyed /coins/markets call every 30 minutes for the index tokens, and a daily close from
-	// that snapshot at 00:35 UTC. Both stay dormant (no call) until the preference coingecko_partb_enabled is on;
+	// that snapshot at 00:35 UTC, followed by a catch-up for days a close missed. All stay dormant (no call) until the preference coingecko_partb_enabled is on;
 	// every call is gated again at the moment it is made.
 	go func() {
 		v46 := visser46.New(st)
@@ -570,9 +570,19 @@ func runServe() {
 			res, err := v46.DailyClose(ctx)
 			if err != nil {
 				slog.Warn("visser46 daily close failed", "err", err)
-				return
+			} else {
+				slog.Info("visser46 daily close", "date", res.Date, "appended", res.Appended, "missing", res.MissingTokens, "stocks", res.StocksUpdated, "stockErrors", res.StockErrors)
 			}
-			slog.Info("visser46 daily close", "date", res.Date, "appended", res.Appended, "missing", res.MissingTokens, "stocks", res.StocksUpdated, "stockErrors", res.StockErrors)
+			// then fill any earlier day a close missed (no call when there is none)
+			cctx, ccancel := context.WithTimeout(bgCtx, 10*time.Minute)
+			defer ccancel()
+			cu, err := v46.CatchUp(cctx)
+			if err != nil {
+				slog.Warn("visser46 catch-up failed", "err", err)
+			}
+			if cu != nil && (cu.Calls > 0 || cu.StoppedBy != nil) {
+				slog.Info("visser46 catch-up", "calls", cu.Calls, "filled", cu.Filled, "unfilled", cu.Unfilled, "failed", cu.Failed, "stoppedBy", cu.StoppedBy)
+			}
 		})
 	}()
 

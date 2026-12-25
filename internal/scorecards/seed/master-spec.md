@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.173.0 · 2026-12-25** — latest change: ITC Wave 6: International (shadow) (§13).
+> **Current version: v1.173.1 · 2026-12-25** — latest change: A daily close missed at 00:35 UTC is filled the next night (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.173.0 2026-12-25 -->
+<!-- reference_reviewed: v1.173.1 2026-12-25 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -163,7 +163,7 @@ Latest migration `0078_crypto_tracking.sql`.
 | Crypto Indicators | 00:30, plus ~30 s after boot | Refresh all indicators + composite snapshot |
 | Macro Regime | 01:00, plus ~75 s after boot | FRED refresh + regime snapshot |
 | Legislators / committees | 02:00, self-gated to the first day of each quarter | Signals reference data, from `unitedstates.github.io/congress-legislators` (current members and committee seats) |
-| Visser 46 (Part B) | refresh every 30 min; daily close 00:35 | ONE keyed `/coins/markets` call for the 42 index tokens into `crypto_index_snapshot`; the close appends from it, insert-only, skipping held coins (no call; above the soft stop ONE exempt `partb_dailyclose_exempt` call a day). Dormant unless `coingecko_partb_enabled` = `on`; gated before every call (key, month's keyed calls below `coingecko_partb_soft_stop`). CLI `ft visser46-backfill [--dry-run]`, `ft visser46-report` |
+| Visser 46 (Part B) | refresh every 30 min; daily close 00:35 | ONE keyed `/coins/markets` call for the 42 index tokens into `crypto_index_snapshot`; the close appends from it, insert-only, skipping held coins (no call; above the soft stop ONE exempt `partb_dailyclose_exempt` call a day). Then a catch-up (v1.173.1) fills days a close missed in the last 14 completed days: one `partb_catchup` `market_chart` call per coin with a gap, none otherwise, never today, insert-only, not held coins. Dormant unless `coingecko_partb_enabled` = `on`; gated before every call (key, month's keyed calls below `coingecko_partb_soft_stop`). CLI `ft visser46-backfill [--dry-run]`, `ft visser46-report` |
 | Shadow series (ITC Phase 0) | 00:45 | `series.RunDaily` (§8a): refresh the shared series, one `shadow_snapshots` row each. Own 15-min timeout; writes only its own tables; idle while the switch is off |
 | Tracked-coin market cap (ITC Wave 1) | 01:20 | `series.RunBasket` (§8a): one Coin Metrics download, the five `bk_*` series and `d_bk_log_trend_gap`. Own 15-min timeout; same shadow switch; the 00:45 job leaves these out |
 | Display series (ITC Wave 2) | 01:30 | `series.RunMacro` (§8a): national macro series every night, then on Saturdays the state series, the weekly and international ones, and the world table. Same shadow switch; no snapshot |
@@ -499,13 +499,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.173.1 · 2026-12-25 · pass 204 · Visser 46: missed daily closes are filled in
+
+**A daily close missed at 00:35 UTC is filled the next night.** After the close, a catch-up looks for gaps in the last 14 completed days of the non-held index coins and makes one keyed call per coin with a gap, none otherwise. Insert-only, never today, same kill switch and soft stop; held coins stay with the 04:00 job. No migration, endpoint, alert or tab. Supersedes v1.173.0.
+
 ### v1.173.0 · 2026-12-25 · pass 203 · ITC Wave 6: International
 
 **ITC Wave 6: International (shadow).** New International sub-tab on Macro & Markets: a table of 42 indicators for the US, euro area, UK, Japan and China, each with its period, their charts behind the picker, a sortable world table of about 210 countries, and a GDP-weighted policy rate, inflation and unemployment with the share of world GDP covered (W6-01 to W6-03). 219 more series in `macro_seed.json`, fetched on Saturdays, from OECD, BIS, World Bank, Eurostat, Bank of Japan, ONS and DBnomics, none with a key. Migration 0085 adds `world_figures`. Composite, weights and bands unchanged. Supersedes v1.172.0.
 
+
 ### v1.172.0 · 2026-12-25 · pass 202 · ITC Wave 5: simulators, politics, company figures, energy, sector heatmap
 
 **ITC Wave 5: simulators, politics, company figures, energy, sector heatmap (shadow).** W5-01: simulators in the price engine (regular buying, selling in steps, asset against benchmark). W5-02: markets by presidential term and Congress control (TradFi). W5-03: company figures as first filed with the SEC on the stock detail page, fetched on Saturdays at 03:00 UTC (`internal/stockfacts`, migration 0083). W5-04: 25 weekly energy, food and rig series, fetched on Saturdays after the states. Composite, weights and bands unchanged. Supersedes v1.171.0.
+
 
 
 ### v1.171.0 · 2026-12-25 · pass 201 · ITC Wave 4: more crypto charts
@@ -514,9 +520,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.170.0 · 2026-12-25 · pass 200 · ITC Wave 2: more macro charts
 
 **ITC Wave 2: more macro charts (shadow).** About 135 more charts and tables on Macro & Markets, behind a "More charts" picker on each sub-tab; nothing new loads until one is chosen. Rates and credit, money and stress, inflation, labor, growth, recessions, housing, credit and debt, and the 50 states with DC (W2-01 to W2-09). 399 display series in `macro_seed.json`, fetched at 01:30 UTC (the state ones on Saturdays), with no snapshot and no alert check. Migration 0082 adds `schedule` and `snapshot` to `series_def`. Composite, weights and bands unchanged. Supersedes v1.169.0.
+
 
 
 
@@ -529,9 +537,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.168.0 · 2026-12-25 · pass 198 · ITC Wave 3: risk dashboards
 
 **Risk dashboards (shadow, not validated).** Recession risk, liquidity risk, S&P 500 risk and business cycle cards on Macro & Markets, and time-in-zone views on the Risk v2 card (§8a). 52 new series (158 in all: 4 FRED, 48 derived). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.167.0.
+
 
 
 
@@ -548,9 +558,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.166.2 · 2026-12-23 · pass 196 · SC-54 row corrected
 
 **The spec now says chart frames are read for every new video.** §12 had called SC-54 a proof of concept on a handful of digests; the daily sweep and the Jordi watcher read every new public Jordi and Cowen video. Feeding the Cowen snapshot columns is still not built. Text only. Supersedes v1.166.1.
+
 
 
 
@@ -571,21 +583,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.166.0 · 2026-12-23 · pass 194 · BTC cycle score on the MSTR watch
-
-**BTC cycle score beside funding health (shadow, information only).** Score, zone, date and both groups on Crypto Indicators > MSTR watch, read from `/api/series` with the Risk v2 card's own code, plus a link to the full card. A stale input shows "No score" and why; funding health still shows (§8a). No combined verdict, prompt or alert; `/api/mstr-watch`, `status.json` and alerts unchanged. Supersedes v1.165.1.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.173.0 -->
+<!-- END FT-master-spec v1.173.1 -->

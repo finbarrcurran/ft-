@@ -25,6 +25,8 @@ type Client struct {
 const (
 	FeatureRefresh  = "partb_refresh"
 	FeatureBackfill = "partb_backfill"
+	// FeatureCatchUp tags the calls that fill days the daily close missed.
+	FeatureCatchUp = "partb_catchup"
 	// FeatureDailyCloseExempt tags the single call a day the daily close may make above the soft stop.
 	FeatureDailyCloseExempt = "partb_dailyclose_exempt"
 )
@@ -108,6 +110,10 @@ func (c *Client) MarketsExempt(ctx context.Context, st interface {
 
 // MarketChart makes one keyed /coins/{id}/market_chart call and returns the daily closes (one per UTC date).
 func (c *Client) MarketChart(ctx context.Context, id string, days int) ([]market.DailyClose, error) {
+	return c.marketChart(ctx, FeatureBackfill, id, days)
+}
+
+func (c *Client) marketChart(ctx context.Context, feature, id string, days int) ([]market.DailyClose, error) {
 	q := url.Values{}
 	q.Set("vs_currency", "usd")
 	q.Set("days", fmt.Sprintf("%d", days))
@@ -115,7 +121,7 @@ func (c *Client) MarketChart(ctx context.Context, id string, days int) ([]market
 	var data struct {
 		Prices [][]float64 `json:"prices"` // [unix_ms, price]
 	}
-	if err := c.get(ctx, FeatureBackfill, "/coins/"+url.PathEscape(id)+"/market_chart", q, &data); err != nil {
+	if err := c.get(ctx, feature, "/coins/"+url.PathEscape(id)+"/market_chart", q, &data); err != nil {
 		return nil, err
 	}
 	out := make([]market.DailyClose, 0, len(data.Prices))
