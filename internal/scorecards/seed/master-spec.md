@@ -6,13 +6,13 @@
 >
 > **Editing.** `Edit` updates inline; `Save as new version` records the changelog.
 >
-> **Current version: v1.168.0 · 2026-12-25** — latest change: Risk dashboards (shadow, not validated) (§13).
+> **Current version: v1.169.0 · 2026-12-25** — latest change: Live card readings and a steadier cycle label (shadow) (§13).
 >
 > Sections 1–12 are the current state of FT. §13 lists the ten newest changes in short form; every older entry, and the full text of these, is in the archive — `docs/spec-archive/` in the repo (`INDEX.md` maps every version and pass to its file), mirrored to Drive at `FT-Bridge/spec/archive/`.
 
 ---
 
-<!-- reference_reviewed: v1.168.0 2026-12-25 -->
+<!-- reference_reviewed: v1.169.0 2026-12-25 -->
 
 > **Sections 1–12 were re-derived from the running build on 2026-10-09 (v1.76.0)** and have been kept current since (each bump updates the affected parts). Items marked *(carried over)* were not re-verified in that pass. **These sections are the current state.**
 
@@ -446,7 +446,7 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 | SC-52 P2 transcripts | Full transcripts stored and searchable | **Built (v1.88.0).** Every complete package is stored by the daily sweep (and `ft transcripts sync`), digested or not; plain-text 22v Whisper transcripts load with `ft transcripts import` (SC-67, id `22v-<n>`, no timestamps). Keyword and phrase search only (FTS5): CLI, `GET /api/transcripts/search` and the `search_transcripts` connector tool; there is no search box in the web UI. |
 | SC-52 P1 login regime card | Jordi regime proposal on login | **Built (v1.92.0).** Cowen has no card (manual). |
 | SC-43 P3 / P4 | Mention-to-holdings linking (P3); digest query tool (P4) | **P3 built (SC-80/81), panel OFF:** `video_links` (nightly, exact alias/symbol or trusted resolved ticker; no fuzzy, no LLM; D6, D7) and the holding-detail panel "What Jordi & Cowen said" (`GET /api/holdings/{kind}/{id}/commentary`), off until `video_links_panel` = on, which waits for a 100-link audit at 98% precision. P4 not built. |
-| ITC indicator expansion, Phases 1-4 | Charts, tabs, Risk v2, cycle-phase layer, regime alerts, shared Telegram gate, scoring of shadow series | **Phase 0 (v1.147.0), Phase 1 charts and tabs (v1.149.0-v1.157.2) Risk v2 series and card (v1.161.0-v1.162.0) and the ITC Wave 1 price engine, its extra chart groups, S&P 500 valuation, sentiment and tracked-coin market cap (v1.163.0-v1.167.0), and the Wave 3 risk dashboards (v1.168.0) built, §8a.** The rest waits on Fin. The 9e Phase 2/3 extras (MVRV-Z, Global M2, funding/OI, TOTAL3, backtest view, weights UI) are not built |
+| ITC indicator expansion, Phases 1-4 | Charts, tabs, Risk v2, cycle-phase layer, regime alerts, shared Telegram gate, scoring of shadow series | **Phase 0 (v1.147.0), Phase 1 charts and tabs (v1.149.0-v1.157.2) Risk v2 series and card (v1.161.0-v1.162.0) and the ITC Wave 1 price engine, its extra chart groups, S&P 500 valuation, sentiment and tracked-coin market cap (v1.163.0-v1.167.0), and the Wave 3 risk dashboards (v1.168.0-v1.169.0) built, §8a.** The rest waits on Fin. The 9e Phase 2/3 extras (MVRV-Z, Global M2, funding/OI, TOTAL3, backtest view, weights UI) are not built |
 | SC-04 batch automation | Thesis updates at scale | Parked pending Fin's decisions on model / scope / sourcing |
 | Cron scrapers (Farside) | Restore on the Lenovo, or replace | **Farside: fixed 2026-10-11** — three post-migration causes: cron logs pointed at `/var/log` (now `~curran/logs`); `curran` could not write `/var/lib/ft/data/{farside,capitol-trades}` (joined group `ft`, dirs `curran:ft` 2775; `/var/lib/ft` stays 750); Playwright and Chromium were missing (installed v1.60; all in `ops/scrapers/install.sh`, logrotate keeps 8 weekly logs). **Capitol Trades: replaced by Bargo (SC-47, 2026-10-11)** — the cron was removed. Farside: the ETF-flow **card** stays live regardless (FT ignores a cache file older than 36 h and fetches directly), but the **chart** reads the cache file with no freshness check, so a stale file shows silently |
 | Manual eToro statement fallback | Retire or keep as break-glass | Kept (permanent break-glass). Fixed 2026-10-11: wallet scoping, live units, SU/SU.PA matching, audit rows (see §5). Remaining limit: a statement can't see partial closes (when live data exists it no longer proposes updates from the statement). Still open: the performance importer's handling of multi-year statements (whole statement attributed to the End-Date year), "Income from Refunds" in the Financial Summary, and its €-only reconciliation warning — ai to spec |
@@ -466,13 +466,19 @@ Current as of 2026-10-12 (verified against the code and the repo unless marked):
 
 The ten newest changes, newest first, short form (≤ 800 characters). Full text and every older change: `docs/spec-archive/` (`INDEX.md` maps versions to files), mirrored to Drive `FT-Bridge/spec/archive/`. Anything that must stay true is in sections 1–12.
 
+### v1.169.0 · 2026-12-25 · pass 199 · Live card readings and a steadier cycle label
+
+**Live card readings and a steadier cycle label (shadow).** The four risk cards now show the newest published figures. `/api/series` adds `live` to the stored risk series: the same definitions run in memory without the publication delays (`internal/series/live.go`), never stored. Stored history, snapshots, charts and tests keep the delays, so what the record shows is still what could be known on the day. The business cycle label changes only after 3 months in a row in the new phase. No migration, new series, endpoint, alert or tab. Composite, weights and bands unchanged. Supersedes v1.168.0.
+
 ### v1.168.0 · 2026-12-25 · pass 198 · ITC Wave 3: risk dashboards
 
 **Risk dashboards (shadow, not validated).** Recession risk, liquidity risk, S&P 500 risk and business cycle cards on Macro & Markets, and time-in-zone views on the Risk v2 card (§8a). 52 new series (158 in all: 4 FRED, 48 derived). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.167.0.
 
+
 ### v1.167.0 · 2026-12-24 · pass 197 · ITC Wave 1, batch 2: sentiment and tracked-coin market cap
 
 **Sentiment and tracked-coin market cap (shadow).** Two blocks on Price & Risk: Fear & Greed, stablecoin supply and supply ratio; tracked-coin market cap, BTC share, altcoin season index and calculator (§8a). Tracked coins cover about 74% of the usual total. Nine new series (106 in all), a new 01:20 UTC job, migration 0081. No endpoint, alert or tab; composite unchanged. Supersedes v1.166.2.
+
 
 
 ### v1.166.2 · 2026-12-23 · pass 196 · SC-54 row corrected
@@ -481,9 +487,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.166.1 · 2026-12-23 · pass 195 · Members-only videos are skipped
 
 **The morning video job no longer fails on members-only videos.** They report `skipped (members only)`; other fetch errors still fail the run. No binary change. Supersedes v1.166.0.
+
 
 
 
@@ -496,9 +504,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.165.1 · 2026-12-23 · pass 193 · Risk v2 card: one date for groups and inputs
 
 **Risk v2 card values as at the score's date.** Both groups and all five inputs are shown as at the score's date, so they average to it; before, price values were a day newer than the score (§8a). Groups and percentiles show one decimal. With no score, rows keep their own newest date. Card only: score, series and composite unchanged. Supersedes v1.165.0.
+
 
 
 
@@ -515,9 +525,11 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
+
 ### v1.164.0 · 2026-12-23 · pass 191 · ITC Wave 1, batch 1: chart groups and valuation
 
 **Price engine groups and S&P 500 valuation (shadow).** Momentum, volatility, correlation, ratios; log regression, rainbow, FT corridor; returns and seasonality; cycle and event ROI; extras, all in the price engine. S&P 500 valuation on TradFi replaces the two CAPE panels (§8a). Seven new stored series (97 in all). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.163.0.
+
 
 
 
@@ -538,21 +550,9 @@ The ten newest changes, newest first, short form (≤ 800 characters). Full text
 
 
 
-### v1.162.0 · 2026-12-22 · pass 189 · Risk v2 phase R2: BTC cycle score card
-
-**Risk v2 card (shadow, not validated).** Read-only card at the top of Crypto Indicators > Price & Risk: score, zone, groups, inputs with percentiles, day counts, zone history and the "where it would have misled" table. A stale input shows "No score" and why (§8a). No migration, endpoint, alert or tab; composite unchanged. Supersedes v1.161.1.
-
-
-
-
-
-
-
-
-
 
 ---
 
 *Personal use only. Not investment advice.*
 
-<!-- END FT-master-spec v1.168.0 -->
+<!-- END FT-master-spec v1.169.0 -->
