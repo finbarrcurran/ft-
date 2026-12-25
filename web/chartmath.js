@@ -175,6 +175,17 @@ export function trailingSum(h, n) {
   return out;
 }
 
+// momPct is the percent change on the month before (monthly series). A month whose previous month is missing is left out.
+export function momPct(h) {
+  const out = { dates: [], values: [] };
+  for (let i = 1; i < h.dates.length; i++) {
+    if (toTs(h.dates[i]) - toTs(h.dates[i - 1]) > 31 * 86400 || h.values[i - 1] <= 0) continue;
+    out.dates.push(h.dates[i]);
+    out.values.push((h.values[i] / h.values[i - 1] - 1) * 100);
+  }
+  return out;
+}
+
 // yoyPct compares each value with the newest one dated at least a year earlier, at most 10 days further back. Dates with
 // none, or with a base of zero or below, are left out.
 export function yoyPct(h) {
@@ -201,6 +212,7 @@ export function applyTransform(h, spec) {
   if (m) return { dates: h.dates, values: movingAverage(h.values, +m[1]), unit: h.unit };
   const sm = /^sum:(\d+)$/.exec(spec);
   if (sm) return { ...trailingSum(h, +sm[1]), unit: h.unit };
+  if (spec === 'mom') return { ...momPct(h), unit: '%' };
   if (spec === 'yoy') return { ...yoyPct(h), unit: '%' };
   throw new Error(`unknown transform ${spec}`);
 }

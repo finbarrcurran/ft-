@@ -45,3 +45,10 @@ test('year on year and trailing sums match a separate calculation, and never use
   const part = applyTransform({ dates: E.daily.dates.slice(0, n), values: E.daily.values.slice(0, n) }, 'yoy');
   assert.deepEqual(part.values, applyTransform(E.daily, 'yoy').values.slice(0, part.values.length));
 });
+
+test('month on month uses the month before only', () => {
+  const h = { dates: ['2026-01-01', '2026-02-01', '2026-04-01', '2026-05-01'], values: [100, 110, 120, 90] };
+  const m = applyTransform(h, 'mom');
+  assert.deepEqual(m.dates, ['2026-02-01', '2026-05-01']);
+  assert.ok(Math.abs(m.values[0] - 10) < 1e-9 && Math.abs(m.values[1] + 25) < 1e-9);
+});
