@@ -34,3 +34,28 @@ func TestMempool(t *testing.T) {
 		t.Error("an unknown key was accepted")
 	}
 }
+
+func TestBlockchainCom(t *testing.T) {
+	ctx := context.Background()
+	b := NewBlockchainCom()
+	b.g.lim, b.now = nil, func() time.Time { return dayT("2026-12-24").Add(2 * time.Hour) }
+	b.BaseURL = exchange(t, func(path string, q map[string]string) string {
+		if path != "/charts/estimated-transaction-volume-usd" || q["sampled"] != "false" || q["timespan"] != "all" {
+			t.Errorf("asked for %s %v", path, q)
+		}
+		return `{"status":"ok","values":[{"x":1797897600,"y":5},{"x":1797984000,"y":0},{"x":1798070400,"y":9}]}`
+	})
+	key := Def{ProviderKey: "estimated-transaction-volume-usd"}
+	got, err := b.Fetch(ctx, key, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	closeTo(t, "volume", got, []Obs{{"2026-12-22", 5}}) // a zero is no figure; today is not over
+	b.BaseURL = exchange(t, func(string, map[string]string) string { return `{"status":"not-found","values":[]}` })
+	if _, err := b.Fetch(ctx, key, time.Time{}); err == nil {
+		t.Error("an error answer was accepted")
+	}
+	if _, err := b.Fetch(ctx, Def{ProviderKey: "../x"}, time.Time{}); err == nil {
+		t.Error("an unknown key was accepted")
+	}
+}
