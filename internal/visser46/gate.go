@@ -1,6 +1,6 @@
 // Package visser46 is Jordi-46 Part B: CoinGecko price data for the 46-name Visser-Labs index (crypto_index_members,
 // index_key visser46). It backfills a year of daily closes, refreshes one /coins/markets snapshot every 30
-// minutes, appends a daily close from that snapshot, and computes breadth from the stored closes.
+// minutes, appends a daily close from that snapshot, fills days the close missed, and computes breadth from the stored closes.
 //
 // Scope fence (Fin and ai, 2026-11-15): nothing here reads or writes the watchlist, stock_holdings,
 // crypto_holdings, theses, alerts or entry-zone logic, and Part B raises no price alert. The only writes are
