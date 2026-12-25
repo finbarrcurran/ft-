@@ -97,4 +97,10 @@ export const CHARTS = [
   { page: 'growth', group: 'Business and surveys', id: 'manufacturing-confidence', title: 'Manufacturing Confidence (OECD survey balance)', tip: 'Whether people and firms feel better or worse.', series: ['fred_bscicp02usm460s'], lines: [{ y: 0 }], note: 'The normalised version stopped in January 2024; this is the survey balance.' },
   { page: 'growth', group: 'Business and surveys', id: 'dallas-fed', title: 'Dallas Fed: Manufacturing, Services and Services Revenues', tip: 'Regional business surveys. Early but noisy.', series: ['fred_bactsamfrbdal', 'fred_tssosbactsamfrbdal', 'fred_tssosrevsamfrbdal'], lines: [{ y: 0 }] },
   { page: 'growth', group: 'Business and surveys', id: 'regional-feds', title: 'Philadelphia and New York Fed: Manufacturing', tip: 'Regional business surveys. Early but noisy.', series: ['fred_gacdfsa066msfrbphi', 'fred_gacdisa066msfrbny'], lines: [{ y: 0 }] },
+  { page: 'growth', group: 'Recessions', id: 'recession-stats', title: 'Past Recession Statistics', tip: 'How earlier recessions went.', series: ['fred_usrec', 'fred_unrate', 'shiller_price'], custom: 'recessionStats' },
+  { page: 'growth', group: 'Recessions', id: 'recession-prob', title: 'Smoothed Recession Probabilities (%)', tip: 'Model estimates of being in recession.', series: ['fred_recprousm156n'] },
+  { page: 'growth', group: 'Recessions', id: 'sahm', title: 'Sahm Rule (pct pts)', tip: 'Model estimates of being in recession.', series: ['fred_sahmrealtime'], lines: [{ y: 0.5 }] },
+  { page: 'growth', group: 'Recessions', id: 'gdp-recession', title: 'RGDP Recession Indicator (%)', tip: 'A GDP-based estimate, published late.', series: ['fred_jhgdpbrindx'] },
+  { page: 'growth', group: 'Recessions', id: 'cli', title: 'Leading Indicator (CLI), normal = 100', tip: 'Blends meant to lead or track the economy.', series: ['fred_usalolitoaastsam'], lines: [{ y: 100 }] },
+  { page: 'growth', group: 'Recessions', id: 'coincident', title: 'Coincident Index (2007 = 100)', tip: 'Blends meant to lead or track the economy.', series: ['fred_usphci'], yoy: true },
 ];

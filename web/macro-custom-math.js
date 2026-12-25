@@ -73,3 +73,32 @@ export function nextRecession(usrec, date) {
 }
 
 export const daysBetween = days;
+
+// recessionStats: for each run of 1s in the monthly NBER series: first and last month, length, the rise in unemployment
+// (lowest rate in the 12 months up to and including the first month, to the highest from the first month until 12 months
+// after the last) and the largest fall of the price from a high to a later low, from 12 months before the first month to the last.
+export function recessionStats(usrec, unrate, price) {
+  const runs = [];
+  usrec.values.forEach((v, i) => {
+    if (!v) return;
+    const open = i && usrec.values[i - 1] ? runs[runs.length - 1] : null;
+    if (open) { open.end = usrec.dates[i]; open.months++; } else runs.push({ start: usrec.dates[i], end: usrec.dates[i], months: 1 });
+  });
+  const newest = usrec.dates[usrec.dates.length - 1];
+  const between = (h, a, b) => h.values.filter((_, i) => h.dates[i] >= a && h.dates[i] <= b);
+  return runs.map((r) => {
+    const from = shiftDate(r.start, 12);
+    const before = unrate.dates[0] <= from ? between(unrate, from, r.start) : [];
+    const rise = before.length ? Math.max(...between(unrate, r.start, shiftDate(r.end, -12))) - Math.min(...before) : null;
+    let fall = null;
+    if (price.dates[0] <= from) {
+      let high = 0;
+      fall = 0;
+      for (const v of between(price, from, r.end)) {
+        high = Math.max(high, v);
+        fall = Math.min(fall, (v / high - 1) * 100);
+      }
+    }
+    return { ...r, end: r.end === newest ? null : r.end, rise, fall };
+  });
+}
