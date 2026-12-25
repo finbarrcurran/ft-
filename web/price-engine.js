@@ -21,6 +21,8 @@ import { RETURNS_VIEWS } from '/price-returns.js';
 import { CYCLE_VIEWS } from '/price-cycles.js';
 // extras views
 import { EXTRAS_VIEWS } from '/price-extras.js';
+// simulator views
+import { SIM_VIEWS } from '/price-sims.js';
 
 export const ASSETS = [
   { id: 'btc', series: 'cm_btc_price_usd', name: 'BTC', crypto: true },
@@ -45,9 +47,11 @@ export const VIEWS = [
   ...CYCLE_VIEWS,
   // extras
   ...EXTRAS_VIEWS,
+  // simulators
+  ...SIM_VIEWS,
 ];
 
-const GROUPS = ['Trend', 'Momentum', 'Risk', 'Returns', 'Cycles'];
+const GROUPS = ['Trend', 'Momentum', 'Risk', 'Returns', 'Cycles', 'Simulators'];
 const DEFAULT = 'default';
 
 function el(tag, cls, text) {
@@ -108,12 +112,12 @@ function renderControls(view, opt, onChange) {
       i.checked = !!opt[c.key];
       i.addEventListener('change', () => { opt[c.key] = i.checked; onChange(); });
       lab.append(i, document.createTextNode(c.label));
-    } else if (c.type === 'number') {
+    } else if (c.type === 'number' || c.type === 'date' || c.type === 'text') {
       const i = el('input');
-      i.type = 'number';
+      i.type = c.type;
       if (c.min !== undefined) i.min = c.min;
       i.value = opt[c.key];
-      i.addEventListener('change', () => { opt[c.key] = Number(i.value); onChange(); });
+      i.addEventListener('change', () => { opt[c.key] = c.type === 'number' ? Number(i.value) : i.value; onChange(); });
       lab.append(document.createTextNode(c.label), i);
     } else {
       const s = el('select');
