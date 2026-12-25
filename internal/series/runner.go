@@ -45,6 +45,9 @@ func NewRunner(db *sql.DB, fredKey string) *Runner {
 
 			ProviderBlockchain:  NewBlockchainCom(),
 			ProviderHyperliquid: NewHyperliquid(),
+
+			ProviderDBnomics:   NewDBnomics(),
+			ProviderGasStorage: NewGasStorage(),
 		},
 		Now:     time.Now,
 		Overlap: 7 * 24 * time.Hour,
@@ -493,11 +496,11 @@ func nullS(v sql.NullString) any {
 // RunDaily is the 00:45 UTC job.
 func (r *Runner) RunDaily(ctx context.Context) error { return r.RunJob(ctx, ScheduleDaily) }
 
-// RunMacro is the 01:30 UTC job for display series: the national ones every night, then the states on Saturdays.
+// RunMacro is the 01:30 UTC job for display series: the national ones every night, then the states and the weekly ones on Saturdays.
 func (r *Runner) RunMacro(ctx context.Context) error {
 	err := r.RunJob(ctx, ScheduleNational)
 	if r.now().Weekday() == time.Saturday {
-		err = errors.Join(err, r.RunJob(ctx, ScheduleStates))
+		err = errors.Join(err, r.RunJob(ctx, ScheduleStates), r.RunJob(ctx, ScheduleWeekly))
 	}
 	return err
 }

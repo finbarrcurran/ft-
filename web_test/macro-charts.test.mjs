@@ -34,7 +34,7 @@ test('every display series is used by a chart or by another series, and has a la
   for (const s of [...macro, ...crypto]) for (const i of (s.derive || {}).inputs || []) used.add(i);
   for (const s of [...macro, ...crypto]) {
     assert.ok(used.has(s.id), `${s.id} is fetched but never shown`);
-    assert.ok((crypto.includes(s) ? ['crypto'] : ['national', 'states']).includes(s.schedule), s.id);
+    assert.ok((crypto.includes(s) ? ['crypto'] : ['national', 'states', 'weekly']).includes(s.schedule), s.id);
     assert.ok(s.unit, `${s.id}: unit`);
   }
 });
@@ -65,4 +65,8 @@ test('month on month uses the month before only', () => {
 
 test('base100 sets the first value to 100', () => {
   assert.deepEqual(applyTransform({ dates: ['1', '2'], values: [4, 5] }, 'base100').values, [100, 125]);
+});
+
+test('the change on the period before, with none after a gap', () => {
+  assert.deepEqual(applyTransform({ dates: ['2026-01-01', '2026-02-01', '2026-04-15', '2026-05-15'], values: [10, 7, 9, 9.5], unit: 'x' }, 'chg'), { dates: ['2026-02-01', '2026-05-15'], values: [-3, 0.5], unit: 'x' });
 });
